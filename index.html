@@ -104,12 +104,15 @@
       -webkit-font-smoothing: antialiased;
     }
     .app-shell {
+      --safe-top: max(12px, calc(env(safe-area-inset-top, 0px) + 4px));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      --safe-left: max(12px, env(safe-area-inset-left, 0px));
+      --safe-right: max(12px, env(safe-area-inset-right, 0px));
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      width: 100dvw;
-      height: 100vh;
-      height: 100dvh;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       overflow: hidden;
       background: var(--map-bg, var(--ui-bg));
       color: var(--ui-ink);
@@ -148,21 +151,22 @@
       pointer-events: none;
     }
     .app-shell.immersive-clean .map-micro-hud {
-      bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+      bottom: var(--safe-bottom, max(16px, env(safe-area-inset-bottom, 0px))) !important;
     }
 
-    /* Floating Immersive Maximize Restore Pill (Always reachable on touchscreens when HUD is maximized!) */
+    /* Floating Immersive Maximize Restore Pill (Always reachable & clear of iPhone curved corners!) */
     .immersive-restore-bar {
       position: fixed;
-      top: max(10px, calc(env(safe-area-inset-top, 0px) + 2px));
-      right: max(10px, env(safe-area-inset-right, 0px));
+      top: var(--safe-top, max(12px, calc(env(safe-area-inset-top, 0px) + 4px)));
+      right: var(--safe-right, max(14px, env(safe-area-inset-right, 0px)));
       z-index: 68;
       display: none;
       align-items: stretch;
       height: 34px;
       background: var(--ui-surface);
       border: 1px solid var(--ui-border-hi);
-      border-radius: 3px;
+      border-radius: 9px;
+      overflow: hidden;
       box-shadow: var(--ui-shadow);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -1584,15 +1588,17 @@
       .cap-kbd, .kbd { display: none !important; }
     }
 
-    /* Portrait & Narrow Mobile Field Instrument Layout (320px .. 820px) */
+    /* Portrait & Narrow Mobile Field Instrument Layout (320px .. 820px) — Curved-OLED-Safe Geometry */
     @media (max-width: 820px) {
       #topLeftCapsule {
-        top: max(8px, calc(env(safe-area-inset-top, 0px) + 2px));
-        left: max(8px, env(safe-area-inset-left, 0px));
-        right: max(8px, env(safe-area-inset-right, 0px));
+        top: var(--safe-top, max(12px, calc(env(safe-area-inset-top, 0px) + 4px)));
+        left: var(--safe-left, max(12px, env(safe-area-inset-left, 0px)));
+        right: var(--safe-right, max(12px, env(safe-area-inset-right, 0px)));
         max-width: none;
         height: 42px;
         display: flex;
+        border-radius: 11px;
+        overflow: hidden;
       }
       #btnPopScenario {
         flex: 1 1 auto;
@@ -1605,23 +1611,24 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font-size: 11.8px;
+        font-size: 11.6px;
       }
       #btnPopSearch {
         flex: 0 0 auto;
-        min-width: 68px;
+        min-width: 66px;
         justify-content: center;
-        padding: 0 9px;
-        font-size: 11.8px;
+        padding: 0 8px;
+        font-size: 11.6px;
       }
       #btnTopFullscreen {
         flex: 0 0 auto;
-        min-width: 42px;
+        min-width: 40px;
         min-height: 42px;
-        padding: 0 10px;
+        padding: 0 9px;
       }
       .immersive-restore-bar {
         height: 40px;
+        border-radius: 11px;
       }
       .immersive-restore-bar .cap-btn {
         min-height: 40px;
@@ -1630,12 +1637,13 @@
       }
 
       #topRightCapsule {
-        top: calc(max(8px, calc(env(safe-area-inset-top, 0px) + 2px)) + 46px);
-        left: max(8px, env(safe-area-inset-left, 0px));
-        right: max(8px, env(safe-area-inset-right, 0px));
+        top: calc(var(--safe-top, max(12px, calc(env(safe-area-inset-top, 0px) + 4px))) + 46px);
+        left: var(--safe-left, max(12px, env(safe-area-inset-left, 0px)));
+        right: var(--safe-right, max(12px, env(safe-area-inset-right, 0px)));
         max-width: none;
         height: 38px;
         display: flex;
+        border-radius: 10px;
         overflow-x: auto;
         overflow-y: hidden;
         scrollbar-width: none;
@@ -1651,18 +1659,18 @@
         min-height: 38px;
       }
 
-      /* 2-Row Thumb-First Bottom Transport Card */
+      /* 2-Row Thumb-First Bottom Transport Card (Clears iPhone 55pt Curved Bottom Corners & Home Bar!) */
       .transport-pill {
-        left: max(8px, env(safe-area-inset-left, 0px));
-        right: max(8px, env(safe-area-inset-right, 0px));
-        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        left: var(--safe-left, max(14px, env(safe-area-inset-left, 0px)));
+        right: var(--safe-right, max(14px, env(safe-area-inset-right, 0px)));
+        bottom: var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px)));
         transform: none;
         width: auto;
         flex-wrap: wrap;
-        padding: 7px 9px;
+        padding: 8px 11px;
         row-gap: 6px;
         column-gap: 7px;
-        border-radius: 4px;
+        border-radius: 14px;
       }
       .transport-track-col {
         order: 1;
@@ -1711,9 +1719,9 @@
 
       /* Lift Bottom-Left Geodetic Readout & Follow Chip cleanly above Transport Card */
       .map-micro-hud {
-        left: max(10px, env(safe-area-inset-left, 0px));
-        right: max(10px, env(safe-area-inset-right, 0px));
-        bottom: calc(var(--mobile-transport-h, 88px) + max(8px, env(safe-area-inset-bottom, 0px)) + 5px);
+        left: var(--safe-left, max(14px, env(safe-area-inset-left, 0px)));
+        right: var(--safe-right, max(14px, env(safe-area-inset-right, 0px)));
+        bottom: calc(var(--mobile-transport-h, 88px) + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))) + 6px);
         max-width: none;
       }
       #microCursor {
@@ -1721,25 +1729,25 @@
         gap: 4px;
       }
       .follow-chip {
-        right: max(10px, env(safe-area-inset-right, 0px));
-        bottom: calc(var(--mobile-transport-h, 88px) + max(8px, env(safe-area-inset-bottom, 0px)) + 6px);
+        right: var(--safe-right, max(14px, env(safe-area-inset-right, 0px)));
+        bottom: calc(var(--mobile-transport-h, 88px) + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))) + 6px);
         min-height: 34px;
       }
 
       /* Floating Marey & Story Sheets sit cleanly above Transport Card */
       .marey-wrap, .reader-board {
-        left: max(8px, env(safe-area-inset-left, 0px));
-        right: max(8px, env(safe-area-inset-right, 0px));
+        left: var(--safe-left, max(14px, env(safe-area-inset-left, 0px)));
+        right: var(--safe-right, max(14px, env(safe-area-inset-right, 0px)));
         width: auto;
         transform: none;
-        bottom: calc(var(--mobile-transport-h, 88px) + max(8px, env(safe-area-inset-bottom, 0px)) + 6px);
-        border-radius: 4px;
+        bottom: calc(var(--mobile-transport-h, 88px) + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))) + 6px);
+        border-radius: 10px;
       }
       .marey-wrap { height: 132px; }
       .marey-hdr .sub { display: none; }
       .reader-board { max-height: 170px; }
       .reader-board.stacked-above-marey {
-        bottom: calc(var(--mobile-transport-h, 88px) + max(8px, env(safe-area-inset-bottom, 0px)) + 144px);
+        bottom: calc(var(--mobile-transport-h, 88px) + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))) + 144px);
       }
 
       /* Native-Feel iOS / ATAK Bottom Sheets for Popovers, Contextual Inspector & Long-Press Menu */
@@ -1751,13 +1759,13 @@
         bottom: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
-        max-height: min(76dvh, calc(100dvh - 96px)) !important;
-        border-radius: 10px 10px 0 0;
+        max-height: min(74dvh, calc(100dvh - 108px)) !important;
+        border-radius: 20px 20px 0 0;
         border-left: none;
         border-right: none;
         border-bottom: none;
         border-top: 2px solid var(--ui-border-hi);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-bottom: 0;
         z-index: 75;
       }
       .inspector-sheet {
@@ -1769,17 +1777,22 @@
         width: 100% !important;
         max-width: 100% !important;
         max-height: min(50dvh, 410px) !important;
-        border-radius: 10px 10px 0 0;
+        border-radius: 20px 20px 0 0;
         border-left: none;
         border-right: none;
         border-bottom: none;
         border-top: 2.5px solid var(--ui-focal);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-bottom: 0;
         z-index: 72;
+      }
+      .pop-sheet .pop-body, .inspector-sheet .insp-scroll {
+        padding-left: max(16px, var(--safe-left, 14px));
+        padding-right: max(16px, var(--safe-right, 14px));
+        padding-bottom: calc(14px + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))));
       }
       .pop-hdr, .insp-sheet-hdr {
         position: relative;
-        padding: 12px 12px 9px 12px;
+        padding: 13px 16px 9px 16px;
         touch-action: none;
       }
       .pop-hdr::before, .insp-sheet-hdr::before {
@@ -1795,18 +1808,18 @@
         opacity: 0.75;
       }
       .ctx-menu {
-        left: max(8px, env(safe-area-inset-left, 0px)) !important;
-        right: max(8px, env(safe-area-inset-right, 0px)) !important;
-        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        left: max(16px, var(--safe-left, 14px)) !important;
+        right: max(16px, var(--safe-right, 14px)) !important;
+        bottom: var(--safe-bottom, max(20px, env(safe-area-inset-bottom, 0px))) !important;
         top: auto !important;
         width: auto !important;
         max-width: none !important;
-        border-radius: 8px;
-        padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px)) 0;
+        border-radius: 14px;
+        padding: 6px 0;
       }
       .toast {
-        bottom: calc(var(--mobile-transport-h, 88px) + max(12px, env(safe-area-inset-bottom, 0px)) + 8px);
-        max-width: calc(100vw - 24px);
+        bottom: calc(var(--mobile-transport-h, 88px) + var(--safe-bottom, max(18px, env(safe-area-inset-bottom, 0px))) + 10px);
+        max-width: calc(100vw - 32px);
         text-align: center;
       }
     }
@@ -1821,19 +1834,21 @@
       }
     }
 
-    /* Compact Phone Landscape (e.g. iPhone 844x390 / 932x430 w/ 59px Dynamic Island side insets): Single-Row Zero-Collision Header */
+    /* Compact Phone Landscape (e.g. iPhone 844x390 / 852x393 / 932x430 w/ 55pt curved corners & Dynamic Island): Zero-Collision Header */
     @media (max-width: 960px) and (max-height: 520px) {
       .app-shell {
-        --avail-land-w: calc(100dvw - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px)) - 10px);
+        --avail-land-w: calc(100vw - var(--safe-left, 22px) - var(--safe-right, 22px) - 10px);
       }
       #topLeftCapsule {
-        top: max(6px, env(safe-area-inset-top, 0px));
-        left: max(8px, env(safe-area-inset-left, 0px));
+        top: var(--safe-top, max(10px, env(safe-area-inset-top, 0px)));
+        left: var(--safe-left, max(22px, env(safe-area-inset-left, 0px)));
         right: auto;
         width: auto;
-        max-width: calc(var(--avail-land-w, 818px) * 0.48);
+        max-width: calc(var(--avail-land-w, 760px) * 0.48);
         height: 38px;
         display: flex;
+        border-radius: 10px;
+        overflow: hidden;
       }
       #btnPopScenario {
         flex: 1 1 auto;
@@ -1846,12 +1861,12 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font-size: 11.3px;
+        font-size: 11.2px;
       }
       #btnPopSearch {
         flex: 0 0 auto;
         padding: 0 8px;
-        font-size: 11.3px;
+        font-size: 11.2px;
       }
       #btnTopFullscreen {
         flex: 0 0 auto;
@@ -1860,12 +1875,13 @@
         padding: 0 8px;
       }
       #topRightCapsule {
-        top: max(6px, env(safe-area-inset-top, 0px));
-        right: max(8px, env(safe-area-inset-right, 0px));
+        top: var(--safe-top, max(10px, env(safe-area-inset-top, 0px)));
+        right: var(--safe-right, max(22px, env(safe-area-inset-right, 0px)));
         left: auto;
         width: auto;
-        max-width: calc(var(--avail-land-w, 818px) * 0.52);
+        max-width: calc(var(--avail-land-w, 760px) * 0.52);
         height: 38px;
+        border-radius: 10px;
         overflow-x: auto;
         overflow-y: hidden;
         scrollbar-width: none;
@@ -1873,34 +1889,35 @@
       #topRightCapsule::-webkit-scrollbar { display: none; }
       .transport-pill {
         left: auto;
-        right: max(8px, env(safe-area-inset-right, 0px));
-        bottom: max(6px, env(safe-area-inset-bottom, 0px));
+        right: var(--safe-right, max(22px, env(safe-area-inset-right, 0px)));
+        bottom: var(--safe-bottom, max(16px, env(safe-area-inset-bottom, 0px)));
         transform: none;
-        width: min(490px, calc(100dvw - max(8px, env(safe-area-inset-left, 0px)) - max(8px, env(safe-area-inset-right, 0px)) - 196px));
+        width: min(470px, calc(100vw - var(--safe-left, 22px) - var(--safe-right, 22px) - 196px));
         flex-wrap: nowrap;
         min-height: 40px;
-        padding: 4px 9px;
+        padding: 4px 10px;
+        border-radius: 12px;
       }
-      .transport-track-col { order: 0; flex: 1 1 140px; width: auto; justify-content: center; }
+      .transport-track-col { order: 0; flex: 1 1 130px; width: auto; justify-content: center; }
       .jump-ticks { display: none; }
-      .play-btn { order: 0; min-height: 32px; min-width: 68px; padding: 3px 8px; }
+      .play-btn { order: 0; min-height: 32px; min-width: 66px; padding: 3px 8px; }
       .speed-menu-wrap { order: 0; }
       .speed-pill-btn { min-height: 32px; min-width: 50px; padding: 3px 7px; }
       .clock-readout { order: 0; margin-left: 0; font-size: 11.2px; }
       .map-micro-hud {
-        left: max(8px, env(safe-area-inset-left, 0px));
+        left: var(--safe-left, max(22px, env(safe-area-inset-left, 0px)));
         right: auto;
-        bottom: max(6px, env(safe-area-inset-bottom, 0px));
+        bottom: var(--safe-bottom, max(16px, env(safe-area-inset-bottom, 0px)));
         max-width: 188px;
       }
       .inspector-sheet {
-        top: 48px !important;
-        right: max(8px, env(safe-area-inset-right, 0px)) !important;
+        top: calc(var(--safe-top, 12px) + 42px) !important;
+        right: var(--safe-right, max(22px, env(safe-area-inset-right, 0px))) !important;
         left: auto !important;
-        bottom: 52px !important;
+        bottom: calc(var(--safe-bottom, 18px) + 46px) !important;
         width: min(320px, 46vw) !important;
         max-height: none !important;
-        border-radius: 3px;
+        border-radius: 10px;
       }
     }
     </style>
@@ -20088,7 +20105,18 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
         // Corner-only safe zones & dynamic mobile lift above #transportPill (ZERO scalebar / #microCursor / transport overlap!)
         const isNarrowMobile = viewW <= 820 && viewH > 520;
-        const topReserveH = isNarrowMobile ? 92 : (state.layers.mgrsGrid ? 20 : 6);
+        const isCompactLandscape = viewW <= 960 && viewH <= 520;
+        const cRectNow = canvas.getBoundingClientRect();
+        let topReserveH = isNarrowMobile ? 96 : (state.layers.mgrsGrid ? 20 : 6);
+        if ((isNarrowMobile || isCompactLandscape) && !state.layout.focusMode) {
+          const trElNow = document.getElementById("topRightCapsule");
+          if (trElNow && cRectNow.height > 0) {
+            const trRectNow = trElNow.getBoundingClientRect();
+            if (trRectNow.height > 0) {
+              topReserveH = Math.max(topReserveH, Math.round(trRectNow.bottom - cRectNow.top + 4));
+            }
+          }
+        }
         const tpElForSb = document.getElementById("transportPill");
         if (tpElForSb && isNarrowMobile) {
           const tpH = Math.max(64, Math.round(tpElForSb.offsetHeight || 86));
@@ -20097,15 +20125,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const microHudEl = document.querySelector(".map-micro-hud");
         const microHudH = Math.max(isNarrowMobile ? 20 : 42, microHudEl ? microHudEl.offsetHeight : 32);
         let sby = Math.max(topReserveH + 26, viewH - microHudH - 18);
+        let sbx = isNarrowMobile ? 16 : 12;
         if (microHudEl) {
-          const cRectNow = canvas.getBoundingClientRect();
           const mRectNow = microHudEl.getBoundingClientRect();
           if (cRectNow.height > 0 && mRectNow.height > 0 && mRectNow.top > cRectNow.top + 40) {
             sby = Math.max(topReserveH + 26, Math.round((mRectNow.top - cRectNow.top) - 10));
+            sbx = Math.max(12, Math.round(mRectNow.left - cRectNow.left) + 2);
           }
         }
         const scalebarTopY = sby - 17;
-        const bottomReserveY = Math.max(topReserveH + 24, isNarrowMobile ? (scalebarTopY - 6) : (viewH - 8));
+        const bottomReserveY = Math.max(topReserveH + 24, (isNarrowMobile || isCompactLandscape) ? (scalebarTopY - 6) : (viewH - 8));
         const niceStepsM = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
         let barM = niceStepsM[niceStepsM.length - 1];
         for (let si = 0; si < niceStepsM.length; si++) {
@@ -20117,7 +20146,6 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         }
         const barW = barM * sPx;
-        const sbx = 12;
         const scalebarBox = [sbx - 5, sby - 16, sbx - 5 + barW + 52, sby + 9];
 
         // Deferred queues routed through Step 21 unified collision solver (ZERO overlapping canvas pills!)
@@ -20574,7 +20602,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                 : (isPen
                   ? (cam.zoom < 1.5 ? `${pl.name} (N 3925)` : `${pl.name} (N 3925 · 4m↔10m)`)
                   : (isAnn ? `${pl.name} (N 3903.5)` : pl.name));
-              const lx = Math.max(state.layers.mgrsGrid ? 42 : 10, topLeft[0] + 10);
+              const lx = Math.max(state.layers.mgrsGrid ? 42 : sbx, topLeft[0] + 10);
               const clampedPy = Math.max(topReserveH + 10, Math.min(bottomReserveY - 10, py));
               deferredPills.phaseLines.push({
                 ax: lx, ay: clampedPy,
@@ -25134,6 +25162,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       function applyLayoutState(persist = true) {
         syncCompactResponsiveChrome();
+        syncCurvedBezelSafeInsets();
         const L = state.layout;
         state.tocFullscreen = Boolean(L.focusMode);
         const shell = document.getElementById("appShell");
@@ -25242,10 +25271,61 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       function isStandaloneWebApp() {
         try {
+          if (new URLSearchParams(window.location.search || "").get("sim_standalone") === "1") return true;
           if (window.navigator && window.navigator.standalone === true) return true;
           if (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches)) return true;
         } catch (_) {}
         return false;
+      }
+
+      function syncCurvedBezelSafeInsets() {
+        const shell = document.getElementById("appShell");
+        if (!shell) return;
+        const w = window.innerWidth || viewW || 390;
+        const h = window.innerHeight || viewH || 844;
+        const isLand = w > h;
+        const minDim = Math.min(w, h);
+        const maxDim = Math.max(w, h);
+        const ios = detectIosMobileBrowser();
+        const simStandalone = new URLSearchParams(window.location.search || "").get("sim_standalone") === "1";
+        const isStandalone = isStandaloneWebApp();
+        const isCurvedPhone = minDim <= 520 && (ios.isIPhone || simStandalone || maxDim >= 780);
+
+        if (minDim > 520) {
+          shell.style.setProperty("--safe-top", "max(12px, calc(env(safe-area-inset-top, 0px) + 4px))");
+          shell.style.setProperty("--safe-bottom", "max(12px, env(safe-area-inset-bottom, 0px))");
+          shell.style.setProperty("--safe-left", "max(12px, env(safe-area-inset-left, 0px))");
+          shell.style.setProperty("--safe-right", "max(12px, env(safe-area-inset-right, 0px))");
+          return;
+        }
+
+        if (!isLand) {
+          // Portrait Phone: clear both Dynamic Island (59pt) & 55pt curved OLED corners at top and bottom!
+          if (isStandalone && isCurvedPhone) {
+            shell.style.setProperty("--safe-top", "max(58px, calc(env(safe-area-inset-top, 0px) + 4px))");
+            shell.style.setProperty("--safe-bottom", "max(32px, calc(env(safe-area-inset-bottom, 0px) + 4px))");
+            shell.style.setProperty("--safe-left", "max(14px, env(safe-area-inset-left, 0px))");
+            shell.style.setProperty("--safe-right", "max(14px, env(safe-area-inset-right, 0px))");
+          } else {
+            shell.style.setProperty("--safe-top", "max(12px, calc(env(safe-area-inset-top, 0px) + 4px))");
+            shell.style.setProperty("--safe-bottom", "max(18px, calc(env(safe-area-inset-bottom, 0px) + 4px))");
+            shell.style.setProperty("--safe-left", "max(12px, env(safe-area-inset-left, 0px))");
+            shell.style.setProperty("--safe-right", "max(12px, env(safe-area-inset-right, 0px))");
+          }
+        } else {
+          // Landscape Phone: clear 55pt curved corners on all 4 corners + side Dynamic Island (59pt)!
+          if (isStandalone && isCurvedPhone) {
+            shell.style.setProperty("--safe-top", "max(12px, env(safe-area-inset-top, 0px))");
+            shell.style.setProperty("--safe-bottom", "max(22px, calc(env(safe-area-inset-bottom, 0px) + 2px))");
+            shell.style.setProperty("--safe-left", "max(56px, calc(env(safe-area-inset-left, 0px) + 6px))");
+            shell.style.setProperty("--safe-right", "max(56px, calc(env(safe-area-inset-right, 0px) + 6px))");
+          } else {
+            shell.style.setProperty("--safe-top", "max(10px, env(safe-area-inset-top, 0px))");
+            shell.style.setProperty("--safe-bottom", "max(16px, calc(env(safe-area-inset-bottom, 0px) + 2px))");
+            shell.style.setProperty("--safe-left", "max(24px, calc(env(safe-area-inset-left, 0px) + 4px))");
+            shell.style.setProperty("--safe-right", "max(24px, calc(env(safe-area-inset-right, 0px) + 4px))");
+          }
+        }
       }
 
       function detectIosMobileBrowser() {
@@ -29437,8 +29517,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
     </script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      let __swRefreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (__swRefreshing) return;
+        __swRefreshing = true;
+        window.location.reload();
+      });
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then((reg) => {
+          reg.update().catch(() => {});
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") reg.update().catch(() => {});
+          });
+        }).catch(() => {});
       });
     }
   </script>
