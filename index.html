@@ -1436,6 +1436,29 @@
 
     .insp-title { font-size: calc(12.6px * var(--ui-scale)); font-weight: 800; color: var(--ui-ink); margin-bottom: 2px; }
     .insp-sub { font-size: calc(10.6px * var(--ui-scale)); color: var(--ui-ink-2); margin-bottom: 5px; }
+    .insp-action-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 2px 0 6px 0;
+    }
+    .insp-action-bar .ctl-btn {
+      flex: 1 1 auto;
+      min-height: 30px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: calc(10px * var(--ui-scale));
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    @media (pointer: coarse), (max-width: 820px) {
+      .insp-action-bar .ctl-btn {
+        min-height: 36px;
+        font-size: 11px;
+        padding: 5px 10px;
+      }
+    }
     .insp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5px; margin-bottom: 5px; }
     .kpi-box { background: var(--ui-surface-2); border: 1px solid var(--ui-border); border-radius: 2px; padding: 4.5px 6px; }
     .kpi-box-lbl { font-size: calc(9.4px * var(--ui-scale)); text-transform: uppercase; letter-spacing: 0.03em; color: var(--ui-ink-2); font-weight: 700; }
@@ -1857,15 +1880,7 @@
       }
     }
 
-    @media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
-      .pop-sheet.open, .inspector-sheet.open {
-        animation: mobileSheetUp 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      @keyframes mobileSheetUp {
-        from { transform: translateY(100%); }
-        to { transform: translateY(0); }
-      }
-    }
+    /* Portrait Bottom-Sheet entrance is driven in JS RAF (animateSheetEntrance) so WebGL1 Liquid Glass tracks 1:1 every frame */
 
     /* Compact Phone Landscape (e.g. iPhone 844x390 / 852x393 / 932x430 w/ 55pt curved corners & Dynamic Island): Zero-Collision Header */
     @media (max-width: 960px) and (max-height: 520px) {
@@ -3134,7 +3149,7 @@
       <!-- iOS iPhone Safari & Microsoft Edge Edge-to-Edge Fullscreen Helper Sheet -->
       <section class="pop-sheet left-anchor" id="iosFullscreenSheet" aria-label="iPhone Edge-to-Edge Fullscreen Guide">
         <div class="pop-hdr">
-          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v34</span>
+          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v35</span>
           <button type="button" class="pop-close" id="btnIosFsClose" title="Close">&times;</button>
         </div>
         <div class="pop-body" style="gap:8px;">
@@ -24288,9 +24303,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const wasOpen = sheet.classList.contains("open");
           if (hasSel !== wasOpen) {
             resetSheetFidgetInline(sheet);
-            scheduleLiquidGlassAnim(230);
           }
           sheet.classList.toggle("open", hasSel);
+          if (hasSel && !wasOpen) {
+            requestAnimationFrame(() => animateSheetEntrance(sheet));
+          } else if (!hasSel && wasOpen) {
+            requestAnimationFrame(() => renderLiquidGlassLenses(false));
+          }
         }
         if (!hasSel) {
           body.innerHTML = "";
@@ -24490,11 +24509,26 @@ window.__createStep3IsvS2Edge = function(ctx) {
             const enRouteNote = !bp && endCtx.tr && endCtx.tr.bp_arrive_min !== undefined
               ? ` · Planned Endgame (${escHtml(fmtClock(endCtx.tr.bp_arrive_min))})`
               : "";
+            const extPreview = computeUnitExtentBox({ unitId: selUid, pltId: state.selectedBpPltId, bnId: uFb.bn_id, rolloverRef: state.selectedRolloverTarget }, frameData);
+            const fitBtnLbl = plt
+              ? `⛶ Fit Plt${extPreview ? ` (${extPreview.spanLabel})` : ""}`
+              : `⛶ Fit Extent${extPreview ? ` (${extPreview.spanLabel})` : ""}`;
+            const parentBnId = uFb.bn_id || null;
+            const isFollowLocked = Boolean(parentBnId && state.followBnId === parentBnId);
+            const unitActionBarHtml =
+              `<div class="insp-action-bar">` +
+              `<button type="button" class="ctl-btn focal-solid" data-insp-act="fit-self">${escHtml(fitBtnLbl)}</button>` +
+              (plt ? `<button type="button" class="ctl-btn" data-insp-act="fit-co">⤢ Fit Co</button>` : "") +
+              (parentBnId ? `<button type="button" class="ctl-btn" data-insp-act="fit-bn">⤢ Fit BN</button>` : "") +
+              (parentBnId ? `<button type="button" class="ctl-btn${isFollowLocked ? " active" : ""}" data-insp-act="follow-bn">${isFollowLocked ? "✓ Following" : "◎ Follow"}</button>` : "") +
+              (state.prevUnitZoomCam ? `<button type="button" class="ctl-btn" data-insp-act="prev-view" title="Return to previous map overview">↩ Back</button>` : "") +
+              `</div>`;
             body.innerHTML =
               `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:2px;">` +
               `<div class="insp-title" style="margin:0;">${escHtml(liveProf ? liveProf.header : titleTxt)}</div>` +
               `<span class="status-pill ${badgeCls}">${badgeLbl}</span></div>` +
               `<div class="insp-sub">${escHtml(mgrs)} · ${vehN} veh · ${plts.length} Platoons/Secs · ${escHtml(cleanDisplay(uFb.bn_name || uFb.short || ""))}${enRouteNote}</div>` +
+              unitActionBarHtml +
               liveBoxHtml +
               `<div class="insp-grid">` +
               `<div class="kpi-box"><div class="kpi-box-lbl">${bp ? "Hull-Down Class" : "Planned BP Class"}</div><div class="kpi-box-val" style="font-size:calc(11px * var(--ui-scale));">${escHtml(hdCls)}</div></div>` +
@@ -24508,20 +24542,30 @@ window.__createStep3IsvS2Edge = function(ctx) {
               voaBoxHtml +
               step1PhysHtml +
               varShiftBanner;
+            bindInspectorExtentActions(body, { unitId: selUid, pltId: state.selectedBpPltId, bnId: parentBnId });
             body.querySelectorAll("[data-bp-unit]").forEach((el) => {
               el.addEventListener("click", () => {
                 const uid = el.dataset.bpUnit;
                 const pid = el.dataset.bpPlt || null;
                 state.selectedRolloverTarget = null;
-                selectBattlePosition(uid, pid, { zoomClose: true });
+                selectBattlePosition(uid, pid, { zoomClose: false });
+                zoomToUnitExtent({ unitId: uid, pltId: pid }, { smooth: true });
               });
             });
             return;
           } else if (liveProf) {
+            const parentBnId2 = uFb.bn_id || null;
+            const extPreview2 = computeUnitExtentBox({ unitId: selUid, pltId: state.selectedBpPltId, bnId: parentBnId2, rolloverRef: state.selectedRolloverTarget }, frameData);
             body.innerHTML =
               `<div class="insp-title">${escHtml(liveProf.header)}</div>` +
               `<div class="insp-sub">${escHtml(liveProf.subHeader)}</div>` +
+              `<div class="insp-action-bar">` +
+              `<button type="button" class="ctl-btn focal-solid" data-insp-act="fit-self">${escHtml(`⛶ Fit Extent${extPreview2 ? ` (${extPreview2.spanLabel})` : ""}`)}</button>` +
+              (parentBnId2 ? `<button type="button" class="ctl-btn" data-insp-act="fit-bn">⤢ Fit BN</button>` : "") +
+              (state.prevUnitZoomCam ? `<button type="button" class="ctl-btn" data-insp-act="prev-view">↩ Back</button>` : "") +
+              `</div>` +
               liveBoxHtml;
+            bindInspectorExtentActions(body, { unitId: selUid, pltId: state.selectedBpPltId, bnId: parentBnId2 });
             return;
           }
         }
@@ -24537,11 +24581,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
             body.innerHTML =
               `<div class="insp-title">${escHtml(cleanDisplay(paa.name || paa.code))}</div>` +
               `<div class="insp-sub">${escHtml(paa.mgrs || "")} · ${escHtml(paa.unit || "")} · ${Number(paa.slope_deg || 0).toFixed(1)}° DEM-Flat</div>` +
+              `<div class="insp-action-bar">` +
+              `<button type="button" class="ctl-btn focal-solid" data-insp-act="fit-paa">⛶ Fit PAA Extent</button>` +
+              (state.prevUnitZoomCam ? `<button type="button" class="ctl-btn" data-insp-act="prev-view">↩ Back</button>` : "") +
+              `</div>` +
               `<div class="insp-grid">` +
               `<div class="kpi-box"><div class="kpi-box-lbl">Weapon Systems</div><div class="kpi-box-val">${escHtml(paa.systems || "")}</div></div>` +
               `<div class="kpi-box"><div class="kpi-box-lbl">Range / Scoot</div><div class="kpi-box-val">${paa.range_km} km / ${paa.scoot_sec}s</div></div></div>` +
               `<div class="insp-note"><strong>Target Zone:</strong> ${escHtml(cleanDisplay(paa.target_zone || ""))}<br/><strong>Footprint:</strong> ${Math.round(Number(paa.width_m || 700))}&times;${Math.round(Number(paa.height_m || 450))}m (${Math.round(Number(paa.elev_m || 800))}m elev)</div>` +
               rCcHtml;
+            bindInspectorExtentActions(body, { redPaaId: paa.id });
             return;
           }
         }
@@ -24552,10 +24601,15 @@ window.__createStep3IsvS2Edge = function(ctx) {
             body.innerHTML =
               `<div class="insp-title">${escHtml(cleanDisplay(en.name || en.code))}</div>` +
               `<div class="insp-sub">${escHtml(en.mgrs || "")} · OPFOR Collection NAI (${escHtml(en.short_code || en.code)})</div>` +
+              `<div class="insp-action-bar">` +
+              `<button type="button" class="ctl-btn focal-solid" data-insp-act="fit-enai">⛶ Fit NAI Extent</button>` +
+              (state.prevUnitZoomCam ? `<button type="button" class="ctl-btn" data-insp-act="prev-view">↩ Back</button>` : "") +
+              `</div>` +
               `<div class="insp-grid">` +
               `<div class="kpi-box"><div class="kpi-box-lbl">OPFOR Sensor</div><div class="kpi-box-val">${escHtml(cleanDisplay(en.sensor || ""))}</div></div>` +
               `<div class="kpi-box"><div class="kpi-box-lbl">Box Radius</div><div class="kpi-box-val">${(Number(en.rad_x || 1800) / 1000).toFixed(1)}&times;${(Number(en.rad_y || 1200) / 1000).toFixed(1)} km</div></div></div>` +
               `<div class="insp-note"><strong>OPFOR Trigger:</strong> ${escHtml(cleanDisplay(en.trigger || ""))}</div>`;
+            bindInspectorExtentActions(body, { redEnaiId: en.id });
             return;
           }
         }
@@ -24634,9 +24688,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (state.selectedBnId && frameData.bnMap[state.selectedBnId]) {
           setKind("BATTALION SPEC");
           const bn = frameData.bnMap[state.selectedBnId];
+          const bnExt = computeUnitExtentBox({ bnId: state.selectedBnId }, frameData);
+          const isFollowBn = (state.followBnId === state.selectedBnId);
           body.innerHTML =
             `<div class="insp-title">${escHtml(cleanDisplay(bn.bn_name))}</div>` +
             `<div class="insp-sub">${escHtml(cleanDisplay(bn.btg_name))} · ${formatRegimeBadge(bn.regime).label}</div>` +
+            `<div class="insp-action-bar">` +
+            `<button type="button" class="ctl-btn focal-solid" data-insp-act="fit-bn">${escHtml(`⛶ Fit Extent${bnExt ? ` (${bnExt.spanLabel})` : ""}`)}</button>` +
+            `<button type="button" class="ctl-btn${isFollowBn ? " active" : ""}" data-insp-act="follow-bn">${isFollowBn ? "✓ Following" : "◎ Follow"}</button>` +
+            (state.prevUnitZoomCam ? `<button type="button" class="ctl-btn" data-insp-act="prev-view" title="Return to previous map overview">↩ Back</button>` : "") +
+            `</div>` +
             `<div class="insp-grid">` +
             `<div class="kpi-box"><div class="kpi-box-lbl">Active Vehicles</div><div class="kpi-box-val">${bn.activeVeh} / ${bn.totalVeh}</div></div>` +
             `<div class="kpi-box"><div class="kpi-box-lbl">2D Frontage / Depth</div><div class="kpi-box-val">${(bn.widthKm || 0).toFixed(1)}k / ${(bn.stretchKm || 0).toFixed(1)}k</div></div>` +
@@ -24644,6 +24705,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             `<div class="kpi-box"><div class="kpi-box-lbl">TacAI Reverse</div><div class="kpi-box-val">${Math.round(bn.reverseFallbackM || 60)}m (180°)</div></div></div>` +
             `<div class="insp-note"><strong>CMBS Optics:</strong> ${escHtml(cleanDisplay(bn.opticsLabel || "T4 Thermal"))}<br/>` +
             `<strong>Smoke Spec:</strong> ${escHtml(cleanDisplay(bn.smokeLabel || "Optical HC Smoke"))}${bn.hasLwr ? " · LWR Auto-Pop" : ""}</div>`;
+          bindInspectorExtentActions(body, { bnId: state.selectedBnId });
           return;
         }
         if (sheet) sheet.classList.remove("open");
@@ -25574,6 +25636,352 @@ window.__createStep3IsvS2Edge = function(ctx) {
         return res;
       }
 
+      /* ==================== v35 SHEET-AWARE LIVE UNIT EXTENT FRAMING (PLT / CO / BN / PAA / ENAI) ==================== */
+      function computeUnobstructedMapWindow(expectInspectorOpen) {
+        const wrapRect = canvas.getBoundingClientRect();
+        let topPx = 16;
+        let botPx = 18;
+        let leftPx = 18;
+        let rightPx = 18;
+
+        if (!(state.layout && state.layout.focusMode)) {
+          const tl = document.getElementById("topLeftCapsule");
+          const tr = document.getElementById("topRightCapsule");
+          let maxCapBot = 0;
+          [tl, tr].forEach((el) => {
+            if (!el) return;
+            const cs = window.getComputedStyle(el);
+            if (cs.display === "none" || parseFloat(cs.opacity || "1") < 0.1) return;
+            const r = el.getBoundingClientRect();
+            if (r.height > 4) maxCapBot = Math.max(maxCapBot, r.bottom - wrapRect.top);
+          });
+          if (maxCapBot > 0) topPx = Math.max(topPx, Math.round(maxCapBot + 12));
+        }
+
+        const insp = document.getElementById("inspectorSheet");
+        const inspOpen = Boolean((insp && insp.classList.contains("open")) || expectInspectorOpen);
+        const isPortraitMob = (viewW <= 820 && viewH > 520);
+
+        if (isPortraitMob) {
+          if (inspOpen) {
+            const ir = insp && insp.classList.contains("open") ? insp.getBoundingClientRect() : null;
+            const inspH = (ir && ir.height > 40) ? ir.height : Math.min(Math.round(viewH * 0.45), 390);
+            botPx = Math.max(botPx, Math.round(inspH + 14));
+          } else if (!(state.layout && state.layout.focusMode)) {
+            const tp = document.getElementById("transportPill");
+            if (tp) {
+              const tr = tp.getBoundingClientRect();
+              if (tr.height > 4) botPx = Math.max(botPx, Math.round(viewH - (tr.top - wrapRect.top) + 12));
+            }
+          }
+        } else {
+          if (inspOpen && insp) {
+            const ir = insp.classList.contains("open") ? insp.getBoundingClientRect() : null;
+            const usedRight = (ir && ir.width > 40) ? (viewW - (ir.left - wrapRect.left) + 14) : 346;
+            rightPx = Math.max(rightPx, Math.min(Math.round(viewW * 0.54), Math.round(usedRight)));
+          }
+          if (!(state.layout && state.layout.focusMode)) {
+            const tp = document.getElementById("transportPill");
+            if (tp) {
+              const tr = tp.getBoundingClientRect();
+              if (tr.height > 4) botPx = Math.max(botPx, Math.round(viewH - (tr.top - wrapRect.top) + 12));
+            }
+          }
+        }
+
+        const availW = Math.max(120, viewW - leftPx - rightPx);
+        const availH = Math.max(100, viewH - topPx - botPx);
+        return {
+          leftPx,
+          rightPx,
+          topPx,
+          botPx,
+          availW,
+          availH,
+          screenCx: leftPx + availW * 0.5,
+          screenCy: topPx + availH * 0.5
+        };
+      }
+
+      function fmtSpanMeters(m) {
+        const v = Math.max(1, Number(m || 0));
+        return v >= 1000 ? `${(v / 1000).toFixed(1)} km` : `${Math.round(v / 10) * 10}m`;
+      }
+
+      function computeUnitExtentBox(spec, frameData) {
+        const fd = frameData || lastFrameData || renderFrame();
+        if (!fd) return null;
+        const s = spec || {};
+        const unitId = s.unitId !== undefined ? s.unitId : (state.selectedBpUnitId || state.selectedUnitId || null);
+        const pltId = s.pltId !== undefined ? s.pltId : (state.selectedBpPltId || null);
+        const bnId = s.bnId !== undefined ? s.bnId : (state.selectedBnId || (unitId && UNIT_BY_ID[unitId] ? UNIT_BY_ID[unitId].bn_id : null));
+        const redPaaId = s.redPaaId !== undefined ? s.redPaaId : state.selectedRedPaaId;
+        const redEnaiId = s.redEnaiId !== undefined ? s.redEnaiId : state.selectedRedEnaiId;
+        const rollRef = s.rolloverRef || null;
+
+        let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, count = 0;
+        const addPt = (x, y, rx = 0, ry = 0) => {
+          const nx = Number(x), ny = Number(y), nrx = Math.max(0, Number(rx || 0)), nry = Math.max(0, Number(ry || 0));
+          if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
+          if (nx - nrx < minX) minX = nx - nrx;
+          if (nx + nrx > maxX) maxX = nx + nrx;
+          if (ny - nry < minY) minY = ny - nry;
+          if (ny + nry > maxY) maxY = ny + nry;
+          count += 1;
+        };
+
+        // 1. Peeled Foothill Recon OP direct hit
+        if (rollRef && rollRef.kind === "op" && rollRef.opObj) {
+          addPt(rollRef.opObj.x, rollRef.opObj.y, 130, 130);
+          const spanM = Math.max(260, Math.hypot(maxX - minX, maxY - minY));
+          return {
+            minX, maxX, minY, maxY,
+            cx: 0.5 * (minX + maxX), cy: 0.5 * (minY + maxY),
+            spanM, spanLabel: fmtSpanMeters(spanM),
+            minBoxM: 320, padMult: 1.4, maxZoom: 28.0,
+            label: cleanDisplay(rollRef.opObj.label || "Recon OP")
+          };
+        }
+
+        // 2. Platoon or Company / Battery / Serial
+        if (unitId) {
+          const endCtx = resolveUnitEndgameContext(unitId, fd);
+          const uObj = endCtx.u || UNIT_BY_ID[unitId] || {};
+          const plts = (fd.occupiedBpByUnit && fd.occupiedBpByUnit[unitId] && fd.occupiedBpByUnit[unitId].platoons) || endCtx.bpPlts || [];
+          const pIdx = pltId ? plts.findIndex((p) => String(p.plt_id) === String(pltId)) : -1;
+          const clInfo = buildLivePlatoonClusters(fd);
+
+          if (pltId && pIdx >= 0) {
+            const cl = clInfo.byKey[`${unitId}:${pIdx}`];
+            if (cl && cl.vehs && cl.vehs.length) {
+              cl.vehs.forEach((v) => addPt(v.x, v.y, 18, 18));
+            }
+            (fd.dismountSquads || []).forEach((ds) => {
+              if (ds.unitId === unitId && Number(ds.pltIdx) === pIdx && (ds.spawnAlpha === undefined || ds.spawnAlpha >= 0.08)) {
+                addPt(ds.x, ds.y, 24, 24);
+              }
+            });
+            const occBp = fd.occupiedBpByUnit ? fd.occupiedBpByUnit[unitId] : null;
+            const pltBp = (occBp && occBp.platoons && occBp.platoons[pIdx]) || plts[pIdx];
+            if (pltBp && (occBp || count === 0)) {
+              addPt(pltBp.cx, pltBp.cy, Math.max(70, Number(pltBp.rad_x || 95) * 0.85), Math.max(60, Number(pltBp.rad_y || 75) * 0.85));
+            }
+            if (count > 0) {
+              const rawSpan = Math.max(90, Math.max(maxX - minX, maxY - minY));
+              return {
+                minX, maxX, minY, maxY,
+                cx: 0.5 * (minX + maxX), cy: 0.5 * (minY + maxY),
+                spanM: rawSpan, spanLabel: fmtSpanMeters(rawSpan),
+                minBoxM: 250, padMult: 1.48, maxZoom: 34.0,
+                label: cleanDisplay((pltBp && pltBp.label) || `${ordinalPltName(pIdx)} · ${uObj.short || unitId}`)
+              };
+            }
+          }
+
+          // Company / Battery / Serial full live spread
+          const uc = clInfo.byUnit[unitId];
+          if (uc && uc.vehs && uc.vehs.length) {
+            uc.vehs.forEach((v) => addPt(v.x, v.y, 22, 22));
+          }
+          (fd.dismountSquads || []).forEach((ds) => {
+            if (ds.unitId === unitId && (ds.spawnAlpha === undefined || ds.spawnAlpha >= 0.08)) {
+              addPt(ds.x, ds.y, 26, 26);
+            }
+          });
+          (fd.peeledOps || []).forEach((op) => {
+            if (op.unitId === unitId) addPt(op.x, op.y, 45, 45);
+          });
+          const occBpCo = fd.occupiedBpByUnit ? fd.occupiedBpByUnit[unitId] : null;
+          if (occBpCo) {
+            (occBpCo.platoons || []).forEach((p) => addPt(p.cx, p.cy, Math.max(65, Number(p.rad_x || 90) * 0.75), Math.max(55, Number(p.rad_y || 70) * 0.75)));
+          } else if (count === 0 && plts.length) {
+            plts.forEach((p) => addPt(p.cx, p.cy, Math.max(70, Number(p.rad_x || 95)), Math.max(60, Number(p.rad_y || 75))));
+          }
+          const paaBox = fd.paaBoxes && fd.paaBoxes[unitId];
+          if (paaBox && Number.isFinite(Number(paaBox.cx))) {
+            addPt(paaBox.cx, paaBox.cy, Math.max(140, Number(paaBox.radLat || 220) * 0.75), Math.max(120, Number(paaBox.radFwd || 180) * 0.75));
+          }
+          if (count > 0) {
+            const rawSpan = Math.max(180, Math.max(maxX - minX, maxY - minY));
+            return {
+              minX, maxX, minY, maxY,
+              cx: 0.5 * (minX + maxX), cy: 0.5 * (minY + maxY),
+              spanM: rawSpan, spanLabel: fmtSpanMeters(rawSpan),
+              minBoxM: 520, padMult: 1.40, maxZoom: 22.0,
+              label: cleanDisplay(uObj.short || uObj.name || unitId)
+            };
+          }
+        }
+
+        // 3. Battalion full live column / defense sector / Pre-LD staging pad
+        if (bnId && fd.bnMap && fd.bnMap[bnId]) {
+          const bn = fd.bnMap[bnId];
+          if (bn.activeVeh > 0 && Array.isArray(bn.pts) && bn.pts.length) {
+            bn.pts.forEach((p) => addPt(p[0], p[1], 35, 35));
+            (fd.dismountSquads || []).forEach((ds) => {
+              if (ds.bnId === bnId && (ds.spawnAlpha === undefined || ds.spawnAlpha >= 0.08)) addPt(ds.x, ds.y, 35, 35);
+            });
+          } else {
+            (fd.stagedVeh || []).forEach((sv) => {
+              if (sv.bnId === bnId) addPt(sv.x, sv.y, 28, 28);
+            });
+            if (count === 0 && bn.stagingPad && Array.isArray(bn.stagingPad.xy)) {
+              addPt(bn.stagingPad.xy[0], bn.stagingPad.xy[1], Math.max(320, Number(bn.stagingPad.rad_x || 450)), Math.max(240, Number(bn.stagingPad.rad_y || 320)));
+            }
+            if (count === 0) {
+              const sp = currentSpacingObj();
+              const tracks = (sp && sp.serial_tracks) || {};
+              for (let i = 0; i < (bn.serials || []).length; i++) {
+                const tr = tracks[bn.serials[i].id];
+                if (tr && tr.axis_id) {
+                  const s0 = sampleAxisAtS(tr.axis_id, 0.0);
+                  if (s0) { addPt(s0.x, s0.y, 480, 480); break; }
+                }
+              }
+            }
+          }
+          if (count > 0) {
+            const rawSpan = Math.max(450, Math.max(maxX - minX, maxY - minY));
+            return {
+              minX, maxX, minY, maxY,
+              cx: 0.5 * (minX + maxX), cy: 0.5 * (minY + maxY),
+              spanM: rawSpan, spanLabel: fmtSpanMeters(rawSpan),
+              minBoxM: 1050, padMult: 1.36, maxZoom: 12.0,
+              label: cleanDisplay(bn.bn_name || bnId)
+            };
+          }
+        }
+
+        // 4. OPFOR Artillery PAA or Collection E-NAI
+        if (redPaaId) {
+          const paa = RED_PAAS.find((p) => p.id === redPaaId);
+          if (paa && Array.isArray(paa.xy)) {
+            const rx = Math.max(350, Number(paa.width_m || 700) * 0.65);
+            const ry = Math.max(260, Number(paa.height_m || 450) * 0.65);
+            addPt(paa.xy[0], paa.xy[1], rx, ry);
+            return {
+              minX, maxX, minY, maxY, cx: paa.xy[0], cy: paa.xy[1],
+              spanM: Math.max(rx * 2, ry * 2), spanLabel: fmtSpanMeters(Math.max(rx * 2, ry * 2)),
+              minBoxM: 950, padMult: 1.4, maxZoom: 14.0,
+              label: cleanDisplay(paa.name || paa.code)
+            };
+          }
+        }
+        if (redEnaiId) {
+          const en = RED_ENAIS.find((e) => e.id === redEnaiId);
+          if (en && Array.isArray(en.xy)) {
+            const rx = Math.max(800, Number(en.rad_x || 1800));
+            const ry = Math.max(600, Number(en.rad_y || 1200));
+            addPt(en.xy[0], en.xy[1], rx, ry);
+            return {
+              minX, maxX, minY, maxY, cx: en.xy[0], cy: en.xy[1],
+              spanM: Math.max(rx * 2, ry * 2), spanLabel: fmtSpanMeters(Math.max(rx * 2, ry * 2)),
+              minBoxM: 1800, padMult: 1.35, maxZoom: 9.0,
+              label: cleanDisplay(en.name || en.code)
+            };
+          }
+        }
+        return null;
+      }
+
+      function zoomToUnitExtent(spec, opts) {
+        const o = opts || {};
+        const fd = lastFrameData || renderFrame();
+        const ext = computeUnitExtentBox(spec, fd);
+        if (!ext) return null;
+
+        if (o.recordBack && !state.prevUnitZoomCam) {
+          state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
+        }
+
+        state.followBnId = null;
+        state.activeBookmark = "";
+        updateBookmarkUI();
+        updateFollowChip();
+
+        const win = computeUnobstructedMapWindow(o.expectInspectorOpen !== false);
+        const padMult = Number(o.padMult || ext.padMult || 1.38);
+        const boxW = Math.max(ext.minBoxM || 320, (ext.maxX - ext.minX) * padMult);
+        const boxH = Math.max(ext.minBoxM || 320, (ext.maxY - ext.minY) * padMult);
+        const bPx = Math.max(1e-6, basePxPerM());
+        const targetScale = Math.min(win.availW / boxW, win.availH / boxH);
+        const zFit = Math.max(cam.minZoom || 1.0, Math.min(o.maxZoom || ext.maxZoom || 34.0, targetScale / bPx));
+        const sFit = bPx * zFit;
+
+        // Offset camera target so ext.(cx, cy) lands dead-center inside the unobstructed map window above/beside #inspectorSheet!
+        const camTargetX = ext.cx - (win.screenCx - viewW * 0.5) / sFit;
+        const camTargetY = ext.cy + (win.screenCy - viewH * 0.5) / sFit;
+
+        if (o.smooth === false) {
+          setZoom(zFit, camTargetX, camTargetY);
+          renderAll();
+        } else {
+          flyToUtmSmooth(camTargetX, camTargetY, zFit, Number(o.durationMs || 260));
+          renderUI(fd);
+        }
+        return { label: ext.label, spanM: ext.spanM, spanLabel: ext.spanLabel, zoom: zFit, cx: camTargetX, cy: camTargetY };
+      }
+
+      function zoomToSelectedExtent(opts) {
+        return zoomToUnitExtent({
+          unitId: state.selectedBpUnitId || state.selectedUnitId || null,
+          pltId: state.selectedBpPltId || null,
+          bnId: state.selectedBnId || null,
+          redPaaId: state.selectedRedPaaId || null,
+          redEnaiId: state.selectedRedEnaiId || null,
+          rolloverRef: state.selectedRolloverTarget || null
+        }, opts);
+      }
+
+      function restorePrevUnitZoomCam() {
+        const prev = state.prevUnitZoomCam;
+        if (!prev) return false;
+        state.prevUnitZoomCam = null;
+        state.followBnId = null;
+        state.activeBookmark = prev.bookmark || "";
+        updateBookmarkUI();
+        updateFollowChip();
+        flyToUtmSmooth(prev.cx, prev.cy, prev.zoom, 240);
+        if (lastFrameData) renderUI(lastFrameData);
+        return true;
+      }
+
+      function bindInspectorExtentActions(container, ctx) {
+        if (!container) return;
+        const c = ctx || {};
+        container.querySelectorAll("[data-insp-act]").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const act = btn.getAttribute("data-insp-act");
+            if (act === "fit-self") {
+              zoomToSelectedExtent({ smooth: true, recordBack: true });
+            } else if (act === "fit-co" && c.unitId) {
+              state.selectedBpPltId = null;
+              state.selectedRolloverTarget = null;
+              renderAll();
+              zoomToUnitExtent({ unitId: c.unitId, pltId: null }, { smooth: true, recordBack: true });
+            } else if (act === "fit-bn" && c.bnId) {
+              state.selectedUnitId = null;
+              state.selectedBpUnitId = null;
+              state.selectedBpPltId = null;
+              state.selectedRolloverTarget = null;
+              state.selectedBnId = c.bnId;
+              renderAll();
+              zoomToUnitExtent({ bnId: c.bnId, unitId: null, pltId: null }, { smooth: true, recordBack: true });
+            } else if (act === "follow-bn" && c.bnId) {
+              const nextLock = (state.followBnId === c.bnId) ? null : c.bnId;
+              followUnit(nextLock);
+            } else if (act === "fit-paa" && c.redPaaId) {
+              zoomToUnitExtent({ redPaaId: c.redPaaId, unitId: null, bnId: null }, { smooth: true, recordBack: true });
+            } else if (act === "fit-enai" && c.redEnaiId) {
+              zoomToUnitExtent({ redEnaiId: c.redEnaiId, unitId: null, bnId: null }, { smooth: true, recordBack: true });
+            } else if (act === "prev-view") {
+              restorePrevUnitZoomCam();
+            }
+          });
+        });
+      }
+
       function zoomToBattalion(bid, mode) {
         const m = String(mode || "fit").toLowerCase();
         const fd = lastFrameData || renderFrame();
@@ -25584,65 +25992,29 @@ window.__createStep3IsvS2Edge = function(ctx) {
         state.selectedGateId = null;
         state.selectedPassId = null;
         state.selectedUnitId = null;
+        state.selectedBpUnitId = null;
+        state.selectedBpPltId = null;
+        state.selectedRolloverTarget = null;
         state.activeBookmark = "";
+        renderAll();
 
-        if (bn.activeVeh > 0 && Array.isArray(bn.pts) && bn.pts.length > 0) {
-          let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-          bn.pts.forEach((p) => {
-            if (p[0] < minX) minX = p[0];
-            if (p[0] > maxX) maxX = p[0];
-            if (p[1] < minY) minY = p[1];
-            if (p[1] > maxY) maxY = p[1];
-          });
-          const cx = 0.5 * (minX + maxX), cy = 0.5 * (minY + maxY);
-          if (m === "close") {
-            setZoom(5.5, cx, cy);
-          } else {
-            const rawW = Math.max(1100, (maxX - minX) * 1.35);
-            const rawH = Math.max(1100, (maxY - minY) * 1.35);
-            const targetScale = Math.min((viewW - 44) / rawW, (viewH - 44) / rawH);
-            const zFit = Math.max(2.2, Math.min(7.5, targetScale / Math.max(1e-6, basePxPerM())));
-            setZoom(zFit, cx, cy);
+        if (m === "close") {
+          const extC = computeUnitExtentBox({ bnId: bid, unitId: null, pltId: null }, fd);
+          if (extC) {
+            const win = computeUnobstructedMapWindow(true);
+            const zClose = 5.5;
+            const sC = Math.max(1e-6, basePxPerM() * zClose);
+            setZoom(zClose, extC.cx - (win.screenCx - viewW * 0.5) / sC, extC.cy + (win.screenCy - viewH * 0.5) / sC);
+            updateBookmarkUI(); updateFollowChip(); renderMareyDiagram(); renderUI(lastFrameData);
+            return { bnId: bid, mode: m, staged: bn.activeVeh === 0, zoom: cam.zoom, cx: cam.cx, cy: cam.cy };
           }
-          updateBookmarkUI();
-          updateFollowChip();
-          renderMareyDiagram();
-          renderUI(lastFrameData);
-          return { bnId: bid, mode: m, staged: false, zoom: cam.zoom, cx: cam.cx, cy: cam.cy };
         }
-
-        // PRE-LD (staged, 0 active vehicles): frame its visible coiled pad inside TAA NORTH / AA EAST!
-        if (bn.stagingPad && Array.isArray(bn.stagingPad.xy)) {
-          const pad = bn.stagingPad;
-          const px = Number(pad.xy[0]), py = Number(pad.xy[1]);
-          const zPad = m === "close" ? 5.5 : Math.max(3.4, Math.min(5.5, Math.min((viewW - 48) / Math.max(1200, Number(pad.rad_x || 450) * 3.0), (viewH - 48) / Math.max(1000, Number(pad.rad_y || 320) * 3.0)) / Math.max(1e-6, basePxPerM())));
-          setZoom(zPad, px, py);
-          updateBookmarkUI();
-          updateFollowChip();
-          renderMareyDiagram();
-          renderUI(lastFrameData);
+        const res = zoomToUnitExtent({ bnId: bid, unitId: null, pltId: null }, { smooth: false, expectInspectorOpen: true });
+        if (bn.activeVeh === 0 && bn.stagingPad) {
           const aaLbl = (fd.stagingArea && fd.stagingArea.id === "TAA_NORTH") ? "TAA NORTH" : "AA EAST";
           showToast(`${cleanDisplay(bn.bn_name)} staged in ${aaLbl} — zoomed to pad`);
-          return { bnId: bid, mode: m, staged: true, zoom: cam.zoom, cx: cam.cx, cy: cam.cy };
         }
-        const sp = currentSpacingObj();
-        const tracks = sp.serial_tracks || {};
-        let ldX = 543500, ldY = 3934100;
-        for (let i = 0; i < (bn.serials || []).length; i++) {
-          const u = bn.serials[i];
-          const tr = tracks[u.id];
-          if (tr && tr.axis_id) {
-            const s0 = sampleAxisAtS(tr.axis_id, 0.0);
-            if (s0) { ldX = s0.x; ldY = s0.y; break; }
-          }
-        }
-        setZoom(3.8, ldX, ldY);
-        updateBookmarkUI();
-        updateFollowChip();
-        renderMareyDiagram();
-        renderUI(lastFrameData);
-        showToast(`${cleanDisplay(bn.bn_name)} staged — zoomed to LD`);
-        return { bnId: bid, mode: m, staged: true, zoom: cam.zoom, cx: cam.cx, cy: cam.cy };
+        return res ? { bnId: bid, mode: m, staged: bn.activeVeh === 0, zoom: cam.zoom, cx: cam.cx, cy: cam.cy } : null;
       }
 
       function copyTextWithToast(txt, toastMsg) {
@@ -25876,8 +26248,11 @@ window.__createStep3IsvS2Edge = function(ctx) {
           clearInspectorSelection(true);
         }
         document.querySelectorAll(".pop-sheet").forEach((el) => {
-          resetSheetFidgetInline(el);
-          el.classList.toggle("open", el.id === state.openPopover);
+          const wasOpen = el.classList.contains("open");
+          const nowOpen = (el.id === state.openPopover);
+          if (wasOpen !== nowOpen) resetSheetFidgetInline(el);
+          el.classList.toggle("open", nowOpen);
+          if (nowOpen && !wasOpen) animateSheetEntrance(el);
         });
         document.querySelectorAll("[data-pop-btn]").forEach((b) => {
           b.classList.toggle("active", b.dataset.popBtn === state.openPopover);
@@ -29316,7 +29691,24 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const tPad = isTouch ? 12 : 0;
         if (isTouch) clearRolloverHud(false);
         const onMobileSheet = (viewW <= 820 && viewH > 520);
-        const hit = lastHitTargets.find((h) => sx >= h.x0 - tPad && sx <= h.x1 + tPad && sy >= h.y0 - tPad && sy <= h.y1 + tPad);
+        let hit = null;
+        let bestExactDist = 1e9;
+        let bestPadDist = 1e9;
+        let padHit = null;
+        for (let hi = 0; hi < lastHitTargets.length; hi++) {
+          const h = lastHitTargets[hi];
+          if (sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1) {
+            const hcx = (h.x0 + h.x1) * 0.5, hcy = (h.y0 + h.y1) * 0.5;
+            const d0 = Math.hypot(sx - hcx, sy - hcy);
+            if (d0 < bestExactDist) { bestExactDist = d0; hit = h; }
+          } else if (tPad > 0 && sx >= h.x0 - tPad && sx <= h.x1 + tPad && sy >= h.y0 - tPad && sy <= h.y1 + tPad) {
+            const dx = Math.max(h.x0 - sx, 0, sx - h.x1);
+            const dy = Math.max(h.y0 - sy, 0, sy - h.y1);
+            const dp = Math.hypot(dx, dy);
+            if (dp < bestPadDist) { bestPadDist = dp; padHit = h; }
+          }
+        }
+        if (!hit) hit = padHit;
         if (hit && (hit.type === "reader_ptr" || hit.type === "c2_node" || hit.type === "sentinel" || hit.type === "gate" || hit.type === "pass" || hit.type === "red_paa" || hit.type === "red_enai")) {
           if (onMobileSheet) closeAllPopovers(true);
           state.selectedRedPaaId = null; state.selectedRedEnaiId = null;
@@ -29328,14 +29720,15 @@ window.__createStep3IsvS2Edge = function(ctx) {
           else if (hit.type === "sentinel") { state.selectedSentinelId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
           else if (hit.type === "gate") { selectPassOrGate(hit.id, { openInspector: true }); return true; }
           else if (hit.type === "pass") { selectPassOrGate(hit.id, { openInspector: true }); return true; }
-          else if (hit.type === "red_paa") { state.selectedRedPaaId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
-          else if (hit.type === "red_enai") { state.selectedRedEnaiId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
+          else if (hit.type === "red_paa") { if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedPaaId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); return true; }
+          else if (hit.type === "red_enai") { if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedEnaiId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); return true; }
           renderAll();
           return true;
         }
         const rollHit = lastFrameData ? hitTestRolloverAtScreen(sx, sy, lastFrameData, isTouch ? { radiusMult: 1.85 } : undefined) : null;
         if (rollHit && rollHit.kind === "battalion" && rollHit.bnId) {
           if (onMobileSheet) closeAllPopovers(true);
+          if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
           state.selectedRedPaaId = null; state.selectedRedEnaiId = null;
           state.selectedBpUnitId = null; state.selectedBpPltId = null;
           state.selectedUnitId = null; state.selectedRolloverTarget = null;
@@ -29344,10 +29737,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
           state.selectedBnId = rollHit.bnId;
           setRightTab("salute");
           renderAll();
+          zoomToSelectedExtent({ smooth: true, recordBack: true });
           return true;
         }
         if (rollHit && rollHit.unitId) {
           if (onMobileSheet) closeAllPopovers(true);
+          if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
           const uSel = UNIT_BY_ID[rollHit.unitId] || {};
           state.selectedRedPaaId = null; state.selectedRedEnaiId = null;
           state.selectedC2NodeId = null; state.selectedSentinelId = null;
@@ -29359,10 +29754,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
           state.selectedRolloverTarget = rollHit;
           setRightTab("salute");
           renderAll();
+          zoomToSelectedExtent({ smooth: true, recordBack: true });
           return true;
         }
         if (hit) {
           if (onMobileSheet) closeAllPopovers(true);
+          if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
           state.selectedRedPaaId = null; state.selectedRedEnaiId = null;
           state.selectedBpUnitId = null; state.selectedBpPltId = null;
           state.selectedRolloverTarget = null;
@@ -29372,6 +29769,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           else if (hit.type === "bn") { state.selectedBnId = hit.id; state.selectedUnitId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
           else if (hit.type === "unit") { state.selectedBnId = hit.bnId; state.selectedUnitId = hit.id; state.selectedBpUnitId = hit.id; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
           renderAll();
+          zoomToSelectedExtent({ smooth: true, recordBack: true });
           return true;
         }
         const wClick = screenToWorld(sx, sy);
@@ -29389,8 +29787,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
           });
           if (bestPlt) {
             if (onMobileSheet) closeAllPopovers(true);
+            if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
             state.selectedRolloverTarget = null;
             selectBattlePosition(bestPlt.unitId, bestPlt.pltId);
+            zoomToSelectedExtent({ smooth: true, recordBack: true });
             handledGeo = true;
           }
           if (!handledGeo) {
@@ -29402,8 +29802,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
             });
             if (bestCo) {
               if (onMobileSheet) closeAllPopovers(true);
+              if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" };
               state.selectedRolloverTarget = null;
               selectBattlePosition(bestCo, null);
+              zoomToSelectedExtent({ smooth: true, recordBack: true });
               handledGeo = true;
             }
           }
@@ -29411,8 +29813,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (!handledGeo && state.layers.redPaaNais) {
           const hitPaa = RED_PAAS.find((p) => p.xy && Math.abs(wClick[0] - p.xy[0]) <= Math.max(450, p.rad_x || 350) && Math.abs(wClick[1] - p.xy[1]) <= Math.max(350, p.rad_y || 225));
           const hitEn = !hitPaa && RED_ENAIS.find((e) => e.xy && Math.hypot((wClick[0] - e.xy[0]) / Math.max(800, e.rad_x || 1800), (wClick[1] - e.xy[1]) / Math.max(600, e.rad_y || 1200)) <= 1.0);
-          if (hitPaa) { if (onMobileSheet) closeAllPopovers(true); state.selectedRedPaaId = hitPaa.id; state.selectedRedEnaiId = null; state.selectedBnId = null; state.selectedUnitId = null; state.selectedGateId = null; state.selectedPassId = null; state.selectedBpUnitId = null; state.selectedBpPltId = null; setRightTab("salute"); renderAll(); handledGeo = true; }
-          else if (hitEn) { if (onMobileSheet) closeAllPopovers(true); state.selectedRedEnaiId = hitEn.id; state.selectedRedPaaId = null; state.selectedBnId = null; state.selectedUnitId = null; state.selectedGateId = null; state.selectedPassId = null; state.selectedBpUnitId = null; state.selectedBpPltId = null; setRightTab("salute"); renderAll(); handledGeo = true; }
+          if (hitPaa) { if (onMobileSheet) closeAllPopovers(true); if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedPaaId = hitPaa.id; state.selectedRedEnaiId = null; state.selectedBnId = null; state.selectedUnitId = null; state.selectedGateId = null; state.selectedPassId = null; state.selectedBpUnitId = null; state.selectedBpPltId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); handledGeo = true; }
+          else if (hitEn) { if (onMobileSheet) closeAllPopovers(true); if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedEnaiId = hitEn.id; state.selectedRedPaaId = null; state.selectedBnId = null; state.selectedUnitId = null; state.selectedGateId = null; state.selectedPassId = null; state.selectedBpUnitId = null; state.selectedBpPltId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); handledGeo = true; }
         }
         // On touch/mobile, tapping empty desert terrain cleanly dismisses open popovers or bottom-sheet inspector
         if (!handledGeo && (isTouch || onMobileSheet)) {
@@ -29790,13 +30192,51 @@ window.__createStep3IsvS2Edge = function(ctx) {
         _lgSheenY = 0.0;
       }
 
+      function animateSheetEntrance(sh) {
+        if (!sh || !(viewW <= 820 && viewH > 520)) {
+          renderLiquidGlassLenses(false);
+          return;
+        }
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          sh.style.transform = "";
+          renderLiquidGlassLenses(false);
+          return;
+        }
+        cancelSheetSpring(sh);
+        const startDy = Math.min(260.0, Math.max(120.0, sh.offsetHeight * 0.65 || 200.0));
+        const durMs = 165.0;
+        const t0 = performance.now();
+        const stateObj = { raf: 0 };
+        _sheetSpringMap.set(sh, stateObj);
+        sh.style.transform = `translate3d(0, ${startDy.toFixed(1)}px, 0)`;
+        renderLiquidGlassLenses(false);
+
+        const step = (now) => {
+          const p = Math.min(1.0, (now - t0) / durMs);
+          const ease = 1.0 - Math.pow(1.0 - p, 3.0);
+          if (p >= 1.0) {
+            _sheetSpringMap.delete(sh);
+            sh.style.transform = "";
+            _lgSheenY = 0.0;
+            renderLiquidGlassLenses(false);
+            return;
+          }
+          const dy = startDy * (1.0 - ease);
+          sh.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+          _lgSheenY = Math.min(0.28, dy / 320.0);
+          renderLiquidGlassLenses(false);
+          stateObj.raf = requestAnimationFrame(step);
+        };
+        stateObj.raf = requestAnimationFrame(step);
+      }
+
       function dismissSheetFast(sh, hdrEl, fromDy, initVelPxPerMs, targetDy, onDismiss) {
         if (!sh) return;
         cancelSheetSpring(sh);
         const startY = fromDy;
         const dist = Math.max(24.0, targetDy - startY);
-        // Fast velocity-matched exit (75..95ms) so flick-to-hide feels instant and completes well inside 150ms!
-        const durMs = Math.max(65.0, Math.min(95.0, dist / Math.max(2.6, initVelPxPerMs * 1.35)));
+        // Fast velocity-matched exit (55..85ms) so flick-to-hide feels instant and completes well inside 150ms!
+        const durMs = Math.max(55.0, Math.min(85.0, dist / Math.max(2.8, initVelPxPerMs * 1.45)));
         const t0 = performance.now();
         const stateObj = { raf: 0 };
         _sheetSpringMap.set(sh, stateObj);
@@ -29975,11 +30415,11 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
           const cardH = Math.max(180, sh.getBoundingClientRect().height || 360);
           const projectedDy = curDy + vy * 150.0;
-          // Flicked downward actively (vy >= 0.38 px/ms & >= 40px) OR dropped past 45% of card height without pulling back up -> Hide!
-          // Otherwise -> Snap back to open position (dy = 0) with live iOS spring bounce!
+          // Flicked downward actively (vy >= 0.22 px/ms & >= 44px) OR dropped past 42% of card height without pulling back up -> Hide!
+          // Holding stationary (vy ~ 0) above 42% or pulling back upward (vy < 0) -> Snap back to open position (dy = 0) with live iOS spring bounce!
           const shouldHide = !cancelled && (
-            (vy >= 0.38 && curDy >= 40) ||
-            (curDy > cardH * 0.45 && projectedDy > cardH * 0.42 && vy > -0.12)
+            (vy >= 0.22 && curDy >= 44) ||
+            (curDy > cardH * 0.42 && projectedDy > cardH * 0.38 && vy > -0.12)
           );
 
           if (shouldHide) {
@@ -30689,6 +31129,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
       window.setLiquidGlassFinish = setLiquidGlassFinish;
       window.renderLiquidGlassLenses = renderLiquidGlassLenses;
       window.handleCanvasPrimaryTap = handleCanvasPrimaryTap;
+      window.zoomToUnitExtent = zoomToUnitExtent;
+      window.zoomToSelectedExtent = zoomToSelectedExtent;
+      window.computeUnitExtentBox = computeUnitExtentBox;
+      window.restorePrevUnitZoomCam = restorePrevUnitZoomCam;
       window.__extStep1 = extStep1;
       window.__extStep2 = extStep2;
       window.__extStep3 = extStep3;
@@ -30786,6 +31230,15 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (sandboxPaneEl) extStep4.mountSandboxRehearsalUI(sandboxPaneEl);
       }
       renderAll();
+      const shellForLg = document.getElementById("appShell");
+      if (shellForLg) {
+        const syncLgAfterCss = () => {
+          renderLiquidGlassLenses(false);
+          requestAnimationFrame(() => renderLiquidGlassLenses(false));
+        };
+        shellForLg.addEventListener("animationend", syncLgAfterCss);
+        shellForLg.addEventListener("transitionend", syncLgAfterCss);
+      }
       requestAnimationFrame(() => renderLiquidGlassLenses(false));
     }
     if (window.__NORTH_MARCH_DATA__) {
@@ -30796,9 +31249,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
     </script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      const __hadSwController = Boolean(navigator.serviceWorker.controller);
       let __swRefreshing = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (__swRefreshing) return;
+        if (!__hadSwController || __swRefreshing) return;
         __swRefreshing = true;
         window.location.reload();
       });
