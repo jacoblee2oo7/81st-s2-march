@@ -15,8 +15,12 @@
   <style>
     :root {
       --ui-scale: 1;
+      --in-oklab: ;
       --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+    }
+    @supports (background: linear-gradient(in oklab, white, black)) {
+      :root { --in-oklab: in oklab; }
     }
     #appShell,
     #appShell[data-ui-theme="titanium"] {
@@ -1927,10 +1931,420 @@
         border-radius: 10px;
       }
     }
+
+    /* ==================== v31 APPLE "LIQUID GLASS" MATERIAL SYSTEM (MOBILE & PWA) ==================== */
+    /* Preserves 81st Smoked Titanium Carbon + Tactical Ember (#e04f16) & Archival Vellum color schemes
+       while replacing flat matte bars with refractive iOS 26 Liquid Glass lenses, 45-deg specular rims,
+       inner caustic thickness, oklab gradients, and tactile ember-glass jewels. */
+    #appShell[data-apple-glass="1"] {
+      --sheen-x: 26%;
+      --lg-blur-bar: blur(24px) saturate(195%) contrast(106%);
+      --lg-blur-sheet: blur(28px) saturate(205%) contrast(106%);
+      --lg-lens-bg:
+        radial-gradient(170px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 72%),
+        linear-gradient(165deg var(--in-oklab), rgba(54, 51, 46, 0.56) 0%, rgba(25, 24, 22, 0.48) 50%, rgba(15, 15, 13, 0.60) 100%);
+      --lg-sheet-bg:
+        radial-gradient(240px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.0) 70%),
+        linear-gradient(170deg var(--in-oklab), rgba(44, 42, 38, 0.68) 0%, rgba(22, 21, 19, 0.62) 52%, rgba(14, 14, 13, 0.74) 100%);
+      --lg-well-bg: linear-gradient(165deg var(--in-oklab), rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.045) 100%);
+      --lg-well-hover: linear-gradient(165deg var(--in-oklab), rgba(255, 255, 255, 0.175) 0%, rgba(255, 255, 255, 0.085) 100%);
+      --lg-hdr-bg: linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
+      --lg-rim-border: rgba(255, 255, 255, 0.25);
+      --lg-well-border: rgba(255, 255, 255, 0.145);
+      --lg-sep-color: rgba(255, 255, 255, 0.14);
+      --lg-grabber: rgba(255, 255, 255, 0.48);
+      --lg-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.42);
+      --lg-specular-shadow:
+        0 14px 34px -6px rgba(0, 0, 0, 0.42),
+        0 3px 10px rgba(0, 0, 0, 0.22),
+        inset 0 1.2px 0 0 rgba(255, 255, 255, 0.48),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.20),
+        inset 0 12px 22px -12px rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.11);
+      --lg-sheet-shadow:
+        0 -16px 42px rgba(0, 0, 0, 0.46),
+        inset 0 1.3px 0 0 rgba(255, 255, 255, 0.46),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.16),
+        inset 0 16px 28px -14px rgba(255, 255, 255, 0.16);
+      --lg-jewel-bg: linear-gradient(165deg var(--in-oklab), rgba(246, 108, 48, 0.90) 0%, rgba(220, 74, 20, 0.80) 54%, rgba(186, 52, 12, 0.90) 100%);
+      --lg-jewel-border: rgba(255, 214, 188, 0.62);
+      --lg-jewel-shadow:
+        0 6px 18px -3px rgba(224, 79, 22, 0.46),
+        inset 0 1.2px 0 rgba(255, 242, 232, 0.66),
+        inset 0 -1px 0 rgba(110, 26, 4, 0.36);
+      --lg-active-well-bg: linear-gradient(165deg var(--in-oklab), rgba(224, 79, 22, 0.34) 0%, rgba(224, 79, 22, 0.16) 100%);
+      --lg-active-well-border: rgba(248, 130, 78, 0.60);
+      --lg-track-bg: rgba(255, 255, 255, 0.20);
+      --ui-ink: #faf8f2;
+      --ui-ink-2: #dad5c9;
+      --ui-ink-3: #aea89b;
+    }
+
+    /* Frosted Quartz Archival Vellum Liquid Glass (Daylight Mode) */
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"] {
+      --lg-lens-bg:
+        radial-gradient(170px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.0) 72%),
+        linear-gradient(165deg var(--in-oklab), rgba(255, 252, 245, 0.66) 0%, rgba(241, 235, 221, 0.54) 52%, rgba(230, 222, 205, 0.64) 100%);
+      --lg-sheet-bg:
+        radial-gradient(240px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.0) 70%),
+        linear-gradient(170deg var(--in-oklab), rgba(253, 250, 243, 0.74) 0%, rgba(241, 235, 222, 0.66) 54%, rgba(231, 223, 207, 0.76) 100%);
+      --lg-well-bg: linear-gradient(165deg var(--in-oklab), rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%);
+      --lg-well-hover: linear-gradient(165deg var(--in-oklab), rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.48) 100%);
+      --lg-hdr-bg: linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.16) 100%);
+      --lg-rim-border: rgba(255, 255, 255, 0.78);
+      --lg-well-border: rgba(24, 22, 18, 0.13);
+      --lg-sep-color: rgba(24, 22, 18, 0.12);
+      --lg-grabber: rgba(24, 22, 18, 0.30);
+      --lg-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+      --lg-specular-shadow:
+        0 12px 30px -6px rgba(32, 28, 20, 0.20),
+        0 2px 8px rgba(32, 28, 20, 0.10),
+        0 0 0 0.5px rgba(24, 22, 18, 0.11),
+        inset 0 1.4px 0 0 rgba(255, 255, 255, 0.92),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.58),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.38);
+      --lg-sheet-shadow:
+        0 -14px 36px rgba(32, 28, 20, 0.18),
+        0 0 0 0.5px rgba(24, 22, 18, 0.12),
+        inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94),
+        inset 0 14px 24px -12px rgba(255, 255, 255, 0.65);
+      --lg-jewel-bg: linear-gradient(165deg var(--in-oklab), rgba(202, 58, 45, 0.90) 0%, rgba(176, 42, 31, 0.82) 55%, rgba(148, 32, 22, 0.90) 100%);
+      --lg-jewel-border: rgba(255, 212, 206, 0.68);
+      --lg-jewel-shadow:
+        0 6px 16px -3px rgba(184, 50, 39, 0.34),
+        inset 0 1.2px 0 rgba(255, 238, 235, 0.65),
+        inset 0 -1px 0 rgba(95, 18, 12, 0.30);
+      --lg-active-well-bg: linear-gradient(165deg var(--in-oklab), rgba(184, 50, 39, 0.20) 0%, rgba(184, 50, 39, 0.09) 100%);
+      --lg-active-well-border: rgba(184, 50, 39, 0.48);
+      --lg-track-bg: rgba(24, 22, 18, 0.16);
+      --ui-ink: #151513;
+      --ui-ink-2: #4a463e;
+      --ui-ink-3: #706a5e;
+    }
+
+    /* Floating Liquid Glass Capsules, Transport Dock, Restore Pill & Status Chips */
+    #appShell[data-apple-glass="1"] .float-capsule,
+    #appShell[data-apple-glass="1"] .immersive-restore-bar,
+    #appShell[data-apple-glass="1"] .transport-pill,
+    #appShell[data-apple-glass="1"] .follow-chip,
+    #appShell[data-apple-glass="1"] .micro-pill:not(#microCursor),
+    #appShell[data-apple-glass="1"] .doors-legend,
+    #appShell[data-apple-glass="1"] .toast {
+      background: var(--lg-lens-bg);
+      border: 1px solid var(--lg-rim-border);
+      box-shadow: var(--lg-specular-shadow);
+      -webkit-backdrop-filter: var(--lg-blur-bar);
+      backdrop-filter: var(--lg-blur-bar);
+    }
+
+    /* Concentric Apple Pill & Super-Ellipse Capsule Radii */
+    #appShell[data-apple-glass="1"] #topLeftCapsule {
+      border-radius: 21px;
+    }
+    #appShell[data-apple-glass="1"] #topRightCapsule {
+      border-radius: 19px;
+    }
+    #appShell[data-apple-glass="1"] .immersive-restore-bar,
+    #appShell[data-apple-glass="1"] .follow-chip,
+    #appShell[data-apple-glass="1"] .toast {
+      border-radius: 999px;
+    }
+    #appShell[data-apple-glass="1"] .transport-pill {
+      border-radius: 24px;
+      padding: 9px 13px;
+    }
+    @media (max-width: 960px) and (max-height: 520px) {
+      #appShell[data-apple-glass="1"] #topLeftCapsule,
+      #appShell[data-apple-glass="1"] #topRightCapsule {
+        border-radius: 19px;
+      }
+      #appShell[data-apple-glass="1"] .transport-pill {
+        border-radius: 20px;
+        padding: 4px 11px;
+      }
+    }
+
+    /* Capsule Buttons, Hairline Dividers & Crisp Specular Text Legibility */
+    #appShell[data-apple-glass="1"] .cap-btn {
+      border-right-color: var(--lg-sep-color);
+      text-shadow: var(--lg-text-shadow);
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+    #appShell[data-apple-glass="1"] .cap-sep {
+      background: var(--lg-sep-color);
+    }
+    #appShell[data-apple-glass="1"] .cap-btn:hover {
+      background: rgba(255, 255, 255, 0.10);
+    }
+    #appShell[data-apple-glass="1"] .cap-btn.active {
+      background: var(--lg-active-well-bg);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 232, 216, 0.34),
+        inset 0 -1.5px 0 var(--lg-active-well-border);
+    }
+    @media (max-width: 820px) {
+      #appShell[data-apple-glass="1"] #topRightCapsule .cap-btn {
+        padding: 0 9.5px;
+        font-size: 11.4px;
+      }
+    }
+    #appShell[data-apple-glass="1"] .cap-unit-crest {
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    }
+    #appShell[data-apple-glass="1"] .clock-readout,
+    #appShell[data-apple-glass="1"] .tick-btn {
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .jump-ticks {
+      gap: 1px;
+    }
+    #appShell[data-apple-glass="1"] .tick-btn {
+      border-radius: 999px;
+      padding: 2px 2.5px;
+      font-size: 8.7px;
+      letter-spacing: -0.02em;
+    }
+    #appShell[data-apple-glass="1"] .tick-btn.near {
+      background: var(--lg-active-well-bg);
+      padding: 2px 5px;
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px var(--lg-active-well-border);
+    }
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"] .tick-btn.near {
+      color: var(--ui-opfor);
+    }
+
+    /* Glowing Tactical Ember Liquid Glass Jewel Buttons & Pill Speed Control */
+    #appShell[data-apple-glass="1"] .play-btn,
+    #appShell[data-apple-glass="1"] .ctl-btn.focal-solid,
+    #appShell[data-apple-glass="1"] .follow-btn.locked,
+    #appShell[data-apple-glass="1"] .follow-chip button {
+      background: var(--lg-jewel-bg);
+      border: 1px solid var(--lg-jewel-border);
+      color: #ffffff;
+      border-radius: 999px;
+      box-shadow: var(--lg-jewel-shadow);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
+    }
+    #appShell[data-apple-glass="1"] .speed-pill-btn {
+      background: var(--lg-well-bg);
+      border: 1px solid var(--lg-rim-border);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .speed-pill-btn:hover,
+    #appShell[data-apple-glass="1"] .speed-pill-btn.open {
+      background: var(--lg-well-hover);
+    }
+
+    /* iOS 26 Liquid Glass Scrubber Groove & Specular White-Glass Spherical Thumb */
+    #appShell[data-apple-glass="1"] #marchSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      height: 22px;
+    }
+    #appShell[data-apple-glass="1"] #marchSlider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--lg-track-bg);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.36),
+        0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    #appShell[data-apple-glass="1"] #marchSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #ffffff 0%, #f3efe6 58%, #ded8ca 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.42),
+        0 0 0 2px rgba(224, 79, 22, 0.38),
+        inset 0 1.5px 2px #ffffff;
+    }
+    #appShell[data-apple-glass="1"] #marchSlider::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--lg-track-bg);
+    }
+    #appShell[data-apple-glass="1"] #marchSlider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #ffffff 0%, #f3efe6 58%, #ded8ca 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Refractive Liquid Glass Bottom Sheets, Marey / Story Sheets, Speed Menu & Rollover Card */
+    #appShell[data-apple-glass="1"] .pop-sheet,
+    #appShell[data-apple-glass="1"] .inspector-sheet,
+    #appShell[data-apple-glass="1"] .marey-wrap,
+    #appShell[data-apple-glass="1"] .reader-board,
+    #appShell[data-apple-glass="1"] .ctx-menu,
+    #appShell[data-apple-glass="1"] .speed-pop,
+    #appShell[data-apple-glass="1"] .unit-rollover-hud {
+      background: var(--lg-sheet-bg);
+      border-color: var(--lg-rim-border);
+      box-shadow: var(--lg-sheet-shadow);
+      -webkit-backdrop-filter: var(--lg-blur-sheet);
+      backdrop-filter: var(--lg-blur-sheet);
+    }
+    @media (max-width: 820px) {
+      #appShell[data-apple-glass="1"] .pop-sheet,
+      #appShell[data-apple-glass="1"] .inspector-sheet {
+        border-radius: 28px 28px 0 0;
+        border-top: 1px solid var(--lg-rim-border);
+      }
+      #appShell[data-apple-glass="1"] .marey-wrap,
+      #appShell[data-apple-glass="1"] .reader-board,
+      #appShell[data-apple-glass="1"] .ctx-menu {
+        border-radius: 20px;
+      }
+    }
+    #appShell[data-apple-glass="1"] .speed-pop {
+      border-radius: 16px;
+      padding: 5px;
+    }
+    #appShell[data-apple-glass="1"] .speed-opt {
+      border-radius: 10px;
+    }
+
+    /* Seamless Translucent Sheet Headers, Grabber Pill & Segmented Tab Bar */
+    #appShell[data-apple-glass="1"] .pop-hdr,
+    #appShell[data-apple-glass="1"] .insp-sheet-hdr {
+      background: var(--lg-hdr-bg);
+      border-bottom: 1px solid var(--lg-sep-color);
+    }
+    #appShell[data-apple-glass="1"] .pop-hdr::before,
+    #appShell[data-apple-glass="1"] .insp-sheet-hdr::before {
+      background: var(--lg-grabber);
+      opacity: 1;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.20);
+    }
+    #appShell[data-apple-glass="1"] .pop-close,
+    #appShell[data-apple-glass="1"] .insp-close-btn {
+      border-radius: 999px;
+      background: var(--lg-well-bg);
+      border: 1px solid var(--lg-well-border);
+      color: var(--ui-ink);
+    }
+    #appShell[data-apple-glass="1"] .seg-bar {
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--lg-sep-color);
+    }
+    #appShell[data-apple-glass="1"] .seg-tab {
+      border-right-color: var(--lg-sep-color);
+    }
+    #appShell[data-apple-glass="1"] .seg-tab.active {
+      background: var(--lg-active-well-bg);
+      box-shadow: inset 0 -2.5px 0 var(--ui-opfor);
+    }
+
+    /* Nested Smoked-Crystal Glass Wells inside Sheets (Zero Jarring Solid Matte Boxes!) */
+    #appShell[data-apple-glass="1"] .sec-card,
+    #appShell[data-apple-glass="1"] .adv-details,
+    #appShell[data-apple-glass="1"] .ios-appicon-preview-row,
+    #appShell[data-apple-glass="1"] .ios-fs-step,
+    #appShell[data-apple-glass="1"] .pass-xsec-wrap,
+    #appShell[data-apple-glass="1"] #mareySvg {
+      background: var(--lg-well-bg);
+      border-color: var(--lg-well-border);
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    #appShell[data-apple-glass="1"] .card-2line,
+    #appShell[data-apple-glass="1"] .ctl-btn:not(.focal-solid),
+    #appShell[data-apple-glass="1"] .mt-btn,
+    #appShell[data-apple-glass="1"] .step2-preset-btn,
+    #appShell[data-apple-glass="1"] .qs-item,
+    #appShell[data-apple-glass="1"] .kpi-box,
+    #appShell[data-apple-glass="1"] .tel-kv,
+    #appShell[data-apple-glass="1"] .bn-card,
+    #appShell[data-apple-glass="1"] .gate-item,
+    #appShell[data-apple-glass="1"] .salute-item,
+    #appShell[data-apple-glass="1"] .gameism-banner,
+    #appShell[data-apple-glass="1"] .insp-note,
+    #appShell[data-apple-glass="1"] .rb-chip,
+    #appShell[data-apple-glass="1"] .rb-nav-btn,
+    #appShell[data-apple-glass="1"] .strip-tab,
+    #appShell[data-apple-glass="1"] .bp-plt-chip {
+      background: var(--lg-well-bg);
+      border-color: var(--lg-well-border);
+      border-radius: 11px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    #appShell[data-apple-glass="1"] .spot-input,
+    #appShell[data-apple-glass="1"] .quick-search-input {
+      background: rgba(0, 0, 0, 0.24);
+      border-color: var(--lg-rim-border);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.30);
+    }
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"] .spot-input,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"] .quick-search-input {
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow: inset 0 1px 2px rgba(24, 22, 18, 0.10);
+    }
+
+    /* Active Ember-Glass & Crimson-Glass Selection Highlights inside Sheets (100% Concentric Rounded Glass Rims) */
+    #appShell[data-apple-glass="1"] .card-2line.active,
+    #appShell[data-apple-glass="1"] .ctl-btn.active:not(.focal-solid),
+    #appShell[data-apple-glass="1"] .mt-btn.active,
+    #appShell[data-apple-glass="1"] .step2-preset-btn.active,
+    #appShell[data-apple-glass="1"] .speed-opt.active,
+    #appShell[data-apple-glass="1"] .bn-card.selected,
+    #appShell[data-apple-glass="1"] .gate-item.active {
+      background: var(--lg-active-well-bg);
+      border-color: var(--lg-active-well-border);
+      box-shadow:
+        0 4px 14px -4px rgba(224, 79, 22, 0.34),
+        inset 0 1px 0 rgba(255, 232, 216, 0.42),
+        inset 0 0 0 0.5px var(--lg-active-well-border);
+    }
+    #appShell[data-apple-glass="1"] .strip-tab.active,
+    #appShell[data-apple-glass="1"] .rb-nav-btn.active,
+    #appShell[data-apple-glass="1"] .bp-plt-chip.active {
+      background: var(--lg-jewel-bg);
+      border-color: var(--lg-jewel-border);
+      color: #ffffff;
+      box-shadow: var(--lg-jewel-shadow);
+    }
+
+    /* Accessibility Fallbacks: Reduced Transparency & High-Contrast Forced Colors */
+    @media (prefers-reduced-transparency: reduce) {
+      #appShell[data-apple-glass="1"] .float-capsule,
+      #appShell[data-apple-glass="1"] .immersive-restore-bar,
+      #appShell[data-apple-glass="1"] .transport-pill,
+      #appShell[data-apple-glass="1"] .pop-sheet,
+      #appShell[data-apple-glass="1"] .inspector-sheet,
+      #appShell[data-apple-glass="1"] .marey-wrap,
+      #appShell[data-apple-glass="1"] .reader-board,
+      #appShell[data-apple-glass="1"] .ctx-menu,
+      #appShell[data-apple-glass="1"] .speed-pop {
+        background: var(--ui-surface-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+    @media (forced-colors: active) {
+      #appShell[data-apple-glass="1"] .float-capsule,
+      #appShell[data-apple-glass="1"] .transport-pill,
+      #appShell[data-apple-glass="1"] .pop-sheet,
+      #appShell[data-apple-glass="1"] .inspector-sheet {
+        border: 1px solid CanvasText;
+      }
+    }
     </style>
 </head>
 <body>
-  <div class="app-shell" id="appShell" data-ui-theme="titanium">
+  <div class="app-shell" id="appShell" data-ui-theme="titanium" data-apple-glass="1">
     <div class="map-wrap">
       <canvas id="mapCanvas" role="img" aria-label="Interactive Fort Irwin 12-COA tactical map and approach march wargame canvas"></canvas>
 
@@ -2582,7 +2996,7 @@
       <!-- iOS iPhone Safari & Microsoft Edge Edge-to-Edge Fullscreen Helper Sheet -->
       <section class="pop-sheet left-anchor" id="iosFullscreenSheet" aria-label="iPhone Edge-to-Edge Fullscreen Guide">
         <div class="pop-hdr">
-          <span class="pop-title">iPhone Home Screen App &amp; Full Screen &middot; v30</span>
+          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v31</span>
           <button type="button" class="pop-close" id="btnIosFsClose" title="Close">&times;</button>
         </div>
         <div class="pop-body" style="gap:8px;">
@@ -25321,6 +25735,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const simStandalone = new URLSearchParams(window.location.search || "").get("sim_standalone") === "1";
         const isStandalone = isStandaloneWebApp();
         const isCurvedPhone = minDim <= 520 && (ios.isIPhone || simStandalone || maxDim >= 780);
+        const wantAppleGlass = Boolean(window.__MOBILE_FIELD_EDITION__) || w <= 820 || minDim <= 520;
+        if (wantAppleGlass) shell.setAttribute("data-apple-glass", "1");
+        else shell.removeAttribute("data-apple-glass");
 
         if (minDim > 520) {
           shell.style.setProperty("--safe-top", "max(12px, calc(env(safe-area-inset-top, 0px) + 4px))");
@@ -28791,6 +29208,27 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
       canvas.addEventListener("touchend", onCanvasTouchEnd, { passive: false });
       canvas.addEventListener("touchcancel", () => { clearTouchLongPress(); touchState = null; });
+
+      // Apple Liquid Glass dynamic specular rim shimmer (RAF-throttled touch/pointer light refraction)
+      let _lgSheenRaf = 0;
+      let _lgNextPct = 26;
+      const queueGlassSheen = (clientX) => {
+        const sh = document.getElementById("appShell");
+        if (!sh || sh.getAttribute("data-apple-glass") !== "1") return;
+        const w = Math.max(1, window.innerWidth || viewW || 393);
+        _lgNextPct = Math.max(12, Math.min(88, Math.round((clientX / w) * 100)));
+        if (_lgSheenRaf) return;
+        _lgSheenRaf = requestAnimationFrame(() => {
+          _lgSheenRaf = 0;
+          sh.style.setProperty("--sheen-x", `${_lgNextPct}%`);
+        });
+      };
+      window.addEventListener("pointermove", (ev) => {
+        if (Number.isFinite(ev.clientX)) queueGlassSheen(ev.clientX);
+      }, { passive: true });
+      window.addEventListener("touchmove", (ev) => {
+        if (ev.touches && ev.touches[0]) queueGlassSheen(ev.touches[0].clientX);
+      }, { passive: true });
 
       // Swipe-down-to-dismiss on Mobile Bottom Sheets (.pop-hdr & .insp-sheet-hdr)
       function bindBottomSheetSwipeDismiss(hdrEl, getSheetEl, onDismiss) {
