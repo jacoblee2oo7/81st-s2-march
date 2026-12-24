@@ -1,5 +1,5 @@
 // 81st MBCT S2 Tactical Workbench — Network-First + Instant Offline Cache Service Worker
-const CACHE_NAME = "81mbct-s2-march-2226f9940f";
+const CACHE_NAME = "81mbct-s2-march-db473d2581";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
