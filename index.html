@@ -95,13 +95,20 @@
 
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #141413; color: #eceae3;
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+      background: #e8e0cd; color: #eceae3;
       font-family: var(--sans);
       font-size: calc(12px * var(--ui-scale));
       line-height: 1.35;
       overflow: hidden;
+      overscroll-behavior: none;
       -webkit-font-smoothing: antialiased;
+    }
+    @media (display-mode: standalone), (display-mode: fullscreen) {
+      html, body {
+        width: 100vw !important;
+        height: 100vh !important;
+      }
     }
     .app-shell {
       --safe-top: max(12px, calc(env(safe-area-inset-top, 0px) + 4px));
@@ -2575,7 +2582,7 @@
       <!-- iOS iPhone Safari & Microsoft Edge Edge-to-Edge Fullscreen Helper Sheet -->
       <section class="pop-sheet left-anchor" id="iosFullscreenSheet" aria-label="iPhone Edge-to-Edge Fullscreen Guide">
         <div class="pop-hdr">
-          <span class="pop-title">iPhone Home Screen App &amp; Full Screen</span>
+          <span class="pop-title">iPhone Home Screen App &amp; Full Screen &middot; v30</span>
           <button type="button" class="pop-close" id="btnIosFsClose" title="Close">&times;</button>
         </div>
         <div class="pop-body" style="gap:8px;">
@@ -12277,7 +12284,31 @@ window.__createStep3IsvS2Edge = function(ctx) {
       function resizeCanvas() {
         const wrap = canvas.parentElement;
         if (!wrap) return;
-        const r = wrap.getBoundingClientRect();
+        let r = wrap.getBoundingClientRect();
+        // Work around iOS 17/18 Standalone Home-Screen PWA cold-start height shrink bug (innerHeight < screen.height):
+        // physically size #appShell to the full OLED glass dimensions so #mapCanvas extends all the way into the top & bottom curved corners!
+        try {
+          if (window.top === window.self && typeof isStandaloneWebApp === "function" && isStandaloneWebApp()) {
+            const uaNow = String((window.navigator && window.navigator.userAgent) || "");
+            if (/iPhone|iPod/i.test(uaNow) && window.screen) {
+              const scrMin = Math.min(Number(window.screen.width) || 0, Number(window.screen.height) || 0);
+              const scrMax = Math.max(Number(window.screen.width) || 0, Number(window.screen.height) || 0);
+              if (scrMin >= 320 && scrMax >= 568) {
+                const isLandNow = (window.innerWidth || r.width) > (window.innerHeight || r.height);
+                const targetW = isLandNow ? scrMax : scrMin;
+                const targetH = isLandNow ? scrMin : scrMax;
+                const shellEl = document.getElementById("appShell");
+                if (shellEl && (Math.round(r.height) < targetH || Math.round(r.width) < targetW)) {
+                  shellEl.style.width = `${targetW}px`;
+                  shellEl.style.height = `${targetH}px`;
+                  shellEl.style.right = "auto";
+                  shellEl.style.bottom = "auto";
+                  r = wrap.getBoundingClientRect();
+                }
+              }
+            }
+          }
+        } catch (_) {}
         viewW = Math.max(200, Math.round(r.width));
         viewH = Math.max(160, Math.round(r.height));
         dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -29430,15 +29461,14 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       function frameMobileFullBleed() {
         const bPxM = basePxPerM();
-        const covWM = bPxM > 0 ? (viewW / (bPxM * (XMAX - XMIN))) : 1.8;
-        const covHM = bPxM > 0 ? (viewH / (bPxM * (YMAX - YMIN))) : 1.8;
-        cam.zoom = Math.max(1.55, Math.min(2.65, Math.max(covWM, covHM) * 1.012));
+        const covWM = bPxM > 0 ? (viewW / (bPxM * (XMAX - XMIN))) : 1.9;
+        const covHM = bPxM > 0 ? (viewH / (bPxM * (YMAX - YMIN))) : 1.9;
+        // +10% bleed past physical screen height/width guarantees contours fill 100% into curved top & bottom iPhone corners!
+        cam.zoom = Math.max(1.65, Math.min(2.85, Math.max(covWM, covHM) * 1.10));
         if (viewH > viewW) {
-          // Portrait phone: fill 100% vertical edge-to-edge while centering active N-S corridor (TAA North -> Razish/Barasu -> Whale Gap)
           cam.cx = 548600;
-          cam.cy = (YMIN + YMAX) * 0.5 + 400;
+          cam.cy = (YMIN + YMAX) * 0.5;
         } else {
-          // Landscape phone: fill 100% horizontal edge-to-edge while centering active maneuver corridor
           cam.cx = (XMIN + XMAX) * 0.5;
           cam.cy = 3914600;
         }
@@ -29447,7 +29477,20 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       let lastIsLandscape = null;
       if (typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(() => { resizeCanvas(); renderFrame(); }).observe(canvas.parentElement);
+        new ResizeObserver(() => {
+          resizeCanvas();
+          syncCurvedBezelSafeInsets();
+          const isMobNow = Boolean(window.__MOBILE_FIELD_EDITION__) || viewW <= 820 || (viewW <= 960 && viewH <= 520);
+          if (isMobNow && state.activeBookmark === "THEATER") {
+            const boxWNow = pxPerM() * (XMAX - XMIN);
+            const boxHNow = pxPerM() * (YMAX - YMIN);
+            if (boxWNow < viewW * 1.02 || boxHNow < viewH * 1.02) {
+              frameMobileFullBleed();
+              updateZoomUI();
+            }
+          }
+          renderFrame();
+        }).observe(canvas.parentElement);
       }
       window.addEventListener("resize", () => {
         closeContextMenu();
