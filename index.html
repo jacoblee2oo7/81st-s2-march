@@ -442,7 +442,7 @@
       background: var(--ui-surface-solid);
       flex-shrink: 0;
     }
-    .seg-tab {
+    .seg-tab, .seg-btn {
       flex: 1;
       appearance: none;
       background: transparent;
@@ -458,9 +458,9 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .seg-tab:last-child { border-right: none; }
-    .seg-tab:hover { color: var(--ui-ink); background: var(--ui-surface-hover); }
-    .seg-tab.active {
+    .seg-tab:last-child, .seg-btn:last-child { border-right: none; }
+    .seg-tab:hover, .seg-btn:hover { color: var(--ui-ink); background: var(--ui-surface-hover); }
+    .seg-tab.active, .seg-btn.active {
       color: var(--ui-ink);
       background: var(--ui-surface-2);
       box-shadow: inset 0 -2px 0 var(--ui-opfor);
@@ -1600,7 +1600,7 @@
     }
     @media (pointer: coarse), (max-width: 820px) {
       .card-2line { min-height: 44px; padding: 7px 9px; }
-      .ctl-btn, .step2-preset-btn, .seg-tab, .speed-opt, .ctx-item { min-height: 42px; }
+      .ctl-btn, .step2-preset-btn, .seg-tab, .seg-btn, .speed-opt, .ctx-item { min-height: 42px; }
       .layer-toggle { min-height: 38px; padding: 4px 0; }
       .layer-toggle input { width: 17px; height: 17px; }
       .bn-card, .gate-item, .salute-item { min-height: 44px; padding: 7px 9px; }
@@ -1989,9 +1989,15 @@
     /* Smoothly tuck bottom transport dock & geodetic micro-readout aside when a Bottom Sheet covers the lower screen */
     @media (max-width: 820px) {
       #appShell[data-apple-glass="1"][data-sheet-open="1"] .transport-pill,
-      #appShell[data-apple-glass="1"][data-sheet-open="1"] .map-micro-hud {
-        opacity: 0;
-        pointer-events: none;
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .map-micro-hud,
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .marey-wrap,
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .reader-board,
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .follow-chip,
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .doors-legend,
+      #appShell[data-apple-glass="1"][data-sheet-open="1"] .spot-iso-legend {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
     }
 
@@ -2264,55 +2270,125 @@
       background: var(--lg-well-hover);
     }
 
-    /* Capillary Glass Scrubber Groove & Transparent Water-Drop Crystal Sphere Thumb */
-    #appShell[data-apple-glass="1"] #marchSlider {
+    /* Capillary Glass Scrubber Groove & Transparent Water-Drop Crystal Sphere Thumb (Transport + BDA / Sandbox Range Sliders) */
+    #appShell[data-apple-glass="1"] input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       background: transparent;
       height: 24px;
+      margin: 0;
     }
-    #appShell[data-apple-glass="1"] #marchSlider::-webkit-slider-runnable-track {
+    #appShell[data-apple-glass="1"] input[type="range"]::-webkit-slider-runnable-track {
       height: 6px;
       border-radius: 999px;
       background: var(--lg-track-bg);
       box-shadow:
-        inset 0 1.2px 2px rgba(0, 0, 0, 0.32),
-        0 1px 0 rgba(255, 255, 255, 0.78);
+        inset 0 1.2px 2px rgba(0, 0, 0, 0.36),
+        0 1px 0 rgba(255, 255, 255, 0.55);
     }
-    #appShell[data-apple-glass="1"] #marchSlider::-webkit-slider-thumb {
+    #appShell[data-apple-glass="1"] input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 22px;
-      height: 22px;
-      margin-top: -8px;
+      width: 21px;
+      height: 21px;
+      margin-top: -7.5px;
       border-radius: 50%;
       background: radial-gradient(
         circle at 32% 24%,
         #ffffff 0%,
         rgba(255, 255, 255, 0.90) 18%,
-        rgba(255, 255, 255, 0.16) 48%,
-        rgba(255, 255, 255, 0.08) 68%,
-        rgba(255, 246, 236, 0.80) 92%,
+        rgba(255, 255, 255, 0.20) 48%,
+        rgba(255, 255, 255, 0.10) 68%,
+        rgba(255, 246, 236, 0.82) 92%,
         #ffffff 100%
       );
       border: 1.4px solid rgba(255, 255, 255, 0.98);
       box-shadow:
-        0 4px 10px rgba(18, 16, 12, 0.34),
-        0 0 0 1.5px rgba(224, 79, 22, 0.42),
+        0 4px 10px rgba(18, 16, 12, 0.36),
+        0 0 0 1.5px rgba(224, 79, 22, 0.45),
         inset 0 -2px 3px rgba(255, 255, 255, 0.90);
     }
-    #appShell[data-apple-glass="1"] #marchSlider::-moz-range-track {
+    #appShell[data-apple-glass="1"] input[type="range"]::-moz-range-track {
       height: 6px;
       border-radius: 999px;
       background: var(--lg-track-bg);
     }
-    #appShell[data-apple-glass="1"] #marchSlider::-moz-range-thumb {
-      width: 22px;
-      height: 22px;
+    #appShell[data-apple-glass="1"] input[type="range"]::-moz-range-thumb {
+      width: 21px;
+      height: 21px;
       border-radius: 50%;
-      background: radial-gradient(circle at 32% 24%, #ffffff 0%, rgba(255, 255, 255, 0.22) 55%, #ffffff 100%);
+      background: radial-gradient(circle at 32% 24%, #ffffff 0%, rgba(255, 255, 255, 0.24) 55%, #ffffff 100%);
       border: 1.4px solid rgba(255, 255, 255, 0.98);
-      box-shadow: 0 4px 10px rgba(18, 16, 12, 0.34);
+      box-shadow: 0 4px 10px rgba(18, 16, 12, 0.36);
+    }
+    #appShell[data-apple-glass="1"] .range-row-hdr strong {
+      color: #ff9d6e;
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .sec-hdr .hint {
+      color: var(--ui-ink-2);
+      font-weight: 600;
+      opacity: 0.92;
+    }
+    #appShell[data-apple-glass="1"] .adv-details > summary {
+      color: var(--ui-ink);
+      font-weight: 600;
+      padding: 8px 11px;
+      cursor: pointer;
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .adv-details > .adv-details-body {
+      padding: 4px 11px 10px 11px;
+    }
+
+    /* Native iOS Liquid Glass Pill Toggle Switches for All Checkboxes */
+    #appShell[data-apple-glass="1"] .layer-toggle {
+      gap: 8px;
+      padding: 3px 0;
+      color: var(--ui-ink);
+      font-weight: 550;
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .layer-toggle input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      box-shadow:
+        inset 0 1.5px 3px rgba(0, 0, 0, 0.36),
+        0 1px 0 rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    #appShell[data-apple-glass="1"] .layer-toggle input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      left: 1.5px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, #ffffff 0%, rgba(250, 248, 244, 0.94) 65%, #e6e1d6 100%);
+      box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 #ffffff;
+      transition: transform 210ms ease-out;
+      transition-timing-function: linear(0, 0.45 15%, 1.07 38%, 0.98 62%, 1.01 82%, 1);
+    }
+    #appShell[data-apple-glass="1"] .layer-toggle input[type="checkbox"]:checked {
+      background: var(--lg-jewel-bg);
+      border-color: var(--lg-jewel-border);
+      box-shadow:
+        0 3px 10px rgba(224, 79, 22, 0.34),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+    #appShell[data-apple-glass="1"] .layer-toggle input[type="checkbox"]:checked::after {
+      transform: translate3d(14px, 0, 0);
     }
 
     /* Refractive Water-Clear Bottom Sheets, Popups & Rollover Cards */
@@ -2383,19 +2459,73 @@
       color: var(--ui-ink);
       box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.90);
     }
-    #appShell[data-apple-glass="1"] .seg-bar {
-      background: rgba(255, 255, 255, 0.12);
-      border-bottom: 1px solid var(--lg-sep-color);
-    }
-    #appShell[data-apple-glass="1"] .seg-tab {
-      color: var(--ui-ink-2);
-      text-shadow: var(--lg-text-shadow);
-      border-right-color: var(--lg-sep-color);
-    }
-    #appShell[data-apple-glass="1"] .seg-tab.active {
+    #appShell[data-apple-glass="1"] .mini-btn {
+      border-radius: 999px;
+      padding: 4px 8.5px;
+      background: var(--lg-well-bg);
+      border: 1px solid var(--lg-well-border);
       color: var(--ui-ink);
+      font-family: var(--sans);
+      font-size: 10.6px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-shadow: var(--lg-text-shadow);
+      box-shadow:
+        0 2px 6px rgba(18, 16, 12, 0.10),
+        inset 0 1.2px 0.8px rgba(255, 255, 255, 0.88);
+    }
+    #appShell[data-apple-glass="1"] .mini-btn:hover {
+      background: var(--lg-well-hover);
+    }
+    #appShell[data-apple-glass="1"] .mini-btn.active,
+    #appShell[data-apple-glass="1"] .mini-btn.active-crimson,
+    #appShell[data-apple-glass="1"] .mini-btn.active-amber {
+      background: var(--lg-jewel-bg);
+      border-color: var(--lg-jewel-border);
+      color: #ffffff;
+      box-shadow: var(--lg-jewel-shadow);
+    }
+    #appShell[data-apple-glass="1"] .mini-btn.active-emerald {
+      background: linear-gradient(165deg, rgba(34, 197, 94, 0.82) 0%, rgba(16, 138, 72, 0.84) 100%);
+      border-color: rgba(187, 247, 208, 0.82);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.36), inset 0 1.2px 0.8px rgba(255, 255, 255, 0.85);
+    }
+    #appShell[data-apple-glass="1"] .seg-bar {
+      padding: 3px;
+      gap: 3px;
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--lg-well-border);
+      box-shadow:
+        inset 0 1.5px 3px rgba(0, 0, 0, 0.32),
+        0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    #appShell[data-apple-glass="1"] .seg-tab,
+    #appShell[data-apple-glass="1"] .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: none !important;
+      background: transparent;
+      color: var(--ui-ink-2);
+      font-family: var(--sans);
+      font-size: 11.4px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      text-shadow: var(--lg-text-shadow);
+    }
+    #appShell[data-apple-glass="1"] .seg-tab.active,
+    #appShell[data-apple-glass="1"] .seg-btn.active {
+      color: #ffffff;
       background: var(--lg-active-well-bg);
-      box-shadow: inset 0 -2.5px 0 var(--ui-opfor);
+      box-shadow:
+        inset 0 1.2px 0.8px rgba(255, 255, 255, 0.78),
+        0 2px 8px rgba(224, 79, 22, 0.22);
     }
 
     /* Glossy Water-Drop Glass Bubbles inside Sheets */
@@ -2482,21 +2612,21 @@
     }
 
     /* ==================== v36 LIVING KINETIC OPTICS: SPRING SQUISH, RADIAL TOUCH BLOOM, SLIDING LIQUID PILL & TELEMETRY HEARTBEAT ==================== */
-    #appShell[data-apple-glass="1"] :where(.ctl-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn) {
+    #appShell[data-apple-glass="1"] :where(.ctl-btn, .mini-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .seg-btn, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn) {
       position: relative;
       overflow: hidden;
       transition: background 150ms ease-out, box-shadow 150ms ease-out, scale 220ms ease-out;
       transition-timing-function: linear(0, 0.45 15%, 1.07 38%, 0.98 62%, 1.01 82%, 1);
     }
-    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn):active {
+    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .mini-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .seg-btn, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn):active {
       scale: 0.962;
     }
-    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn):focus-visible {
+    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .mini-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .seg-btn, .bp-plt-chip, .qs-item, .bn-card, .gate-item, .pop-close, .insp-close-btn):focus-visible {
       outline: 2px solid #ffffff;
       outline-offset: 2px;
     }
     /* Radial touch-point caustic bloom inside pressed glass controls */
-    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .bp-plt-chip, .qs-item).lg-touch-bloom::after {
+    #appShell[data-apple-glass="1"] :where(.cap-btn, .ctl-btn, .mini-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .seg-btn, .bp-plt-chip, .qs-item).lg-touch-bloom::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -25352,11 +25482,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const isPortraitSheet = (viewW <= 820 && viewH > 520);
         const isCompactLand = (viewW <= 960 && viewH <= 520);
 
+        const hideLowerFloating = hasOpenBottomSheet && isPortraitSheet;
         const targets = [
-          { el: document.getElementById("mareyWrap"), r: 20, sheet: 1, flatBot: 0 },
-          { el: document.getElementById("readerBoard"), r: 20, sheet: 1, flatBot: 0 },
-          { el: document.getElementById("transportPill"), r: isCompactLand ? 20 : 24, sheet: 0, flatBot: 0 },
-          { el: document.getElementById("followChip"), r: 18, sheet: 0, flatBot: 0 },
+          { el: hideLowerFloating ? null : document.getElementById("mareyWrap"), r: 20, sheet: 1, flatBot: 0 },
+          { el: hideLowerFloating ? null : document.getElementById("readerBoard"), r: 20, sheet: 1, flatBot: 0 },
+          { el: hideLowerFloating ? null : document.getElementById("transportPill"), r: isCompactLand ? 20 : 24, sheet: 0, flatBot: 0 },
+          { el: hideLowerFloating ? null : document.getElementById("followChip"), r: 18, sheet: 0, flatBot: 0 },
           { el: document.getElementById("topLeftCapsule"), r: isCompactLand ? 19 : 21, sheet: 0, flatBot: 0 },
           { el: document.getElementById("topRightCapsule"), r: 19, sheet: 0, flatBot: 0 },
           { el: document.getElementById("immersiveRestoreBar"), r: 20, sheet: 0, flatBot: 0 },
@@ -25484,7 +25615,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       function syncAllLiquidGlidePills() {
         syncLiquidGlidePillForBar(document.getElementById("topRightCapsule"), ".cap-btn.active");
         document.querySelectorAll(".pop-sheet.open .seg-bar").forEach((sb) => {
-          syncLiquidGlidePillForBar(sb, ".seg-tab.active");
+          syncLiquidGlidePillForBar(sb, ".seg-tab.active, .seg-btn.active");
         });
         document.querySelectorAll("#inspectorSheet.open .bp-plt-chips").forEach((cb) => {
           syncLiquidGlidePillForBar(cb, ".bp-plt-chip.active");
@@ -25538,7 +25669,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         shell.addEventListener("pointerdown", (ev) => {
           if (shell.getAttribute("data-apple-glass") !== "1") return;
           const btn = ev.target && typeof ev.target.closest === "function"
-            ? ev.target.closest(".cap-btn, .ctl-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .bp-plt-chip, .qs-item, .pop-close, .insp-close-btn")
+            ? ev.target.closest(".cap-btn, .ctl-btn, .mini-btn, .play-btn, .speed-pill-btn, .card-2line, .seg-tab, .seg-btn, .bp-plt-chip, .qs-item, .pop-close, .insp-close-btn")
             : null;
           if (!btn) return;
           const r = btn.getBoundingClientRect();
@@ -26683,6 +26814,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         document.querySelectorAll("[data-fpane]").forEach((p) => {
           p.style.display = (p.dataset.fpane === t) ? "flex" : "none";
         });
+        requestAnimationFrame(() => syncAllLiquidGlidePills());
         return t;
       }
       function setWargameSubTab(tab) {
@@ -26698,6 +26830,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         } else if (t === "spotrep") {
           renderSpotrepPanel();
         }
+        requestAnimationFrame(() => syncAllLiquidGlidePills());
         return t;
       }
       function closeAllPopovers(skipRender) {
@@ -31308,8 +31441,22 @@ window.__createStep3IsvS2Edge = function(ctx) {
       bindClick("btnUnfollow", () => followUnit(null));
 
       // Bind Floating Capsule Drawer Toggles, Font Scaler & Reader Board
-      bindClick("btnDockMarey", () => setDockState({ mareyOpen: !state.layout.mareyOpen }));
-      bindClick("btnDockReader", () => setDockState({ readerOpen: !state.layout.readerOpen }));
+      bindClick("btnDockMarey", () => {
+        const nextOpen = !state.layout.mareyOpen;
+        if (nextOpen && viewW <= 820 && viewH > 520) {
+          closeAllPopovers(true);
+          clearInspectorSelection(true);
+        }
+        setDockState({ mareyOpen: nextOpen });
+      });
+      bindClick("btnDockReader", () => {
+        const nextOpen = !state.layout.readerOpen;
+        if (nextOpen && viewW <= 820 && viewH > 520) {
+          closeAllPopovers(true);
+          clearInspectorSelection(true);
+        }
+        setDockState({ readerOpen: nextOpen });
+      });
       bindClick("btnDockFocus", () => toggleFocusMode());
       bindClick("btnBrowserFull", () => toggleBrowserFullscreen());
       bindClick("btnTopFullscreen", () => toggleBrowserFullscreen());
