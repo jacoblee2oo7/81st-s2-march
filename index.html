@@ -1958,11 +1958,64 @@
       }
     }
 
-    /* Default: Pure Water-Clear Apple Liquid Glass over Light / Topographic Map (Adaptive Obsidian Ink + White Halo) */
+    /* Default Mobile Material (v33): Smoked Crystal WebGL Liquid Glass (Smoked Titanium + Tactical Ember + Pure White Ink) */
     #appShell[data-apple-glass="1"] {
       --sheen-x: 26%;
-      --lg-blur-bar: blur(2.5px) saturate(165%) brightness(104%);
-      --lg-blur-sheet: blur(5px) saturate(165%) brightness(104%);
+      --lg-blur-bar: blur(3px) saturate(175%) contrast(105%);
+      --lg-blur-sheet: blur(7px) saturate(180%) contrast(105%);
+      --lg-lens-bg:
+        radial-gradient(180px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.0) 68%),
+        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.18) 0%, rgba(28, 27, 24, 0.24) 46%, rgba(16, 16, 14, 0.32) 50%, rgba(36, 34, 30, 0.28) 100%);
+      --lg-sheet-bg:
+        radial-gradient(240px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.0) 70%),
+        linear-gradient(180deg var(--in-oklab), rgba(40, 38, 34, 0.52) 0%, rgba(20, 19, 17, 0.46) 52%, rgba(14, 14, 12, 0.56) 100%);
+      --lg-well-bg:
+        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 47%, rgba(0, 0, 0, 0.08) 51%, rgba(255, 255, 255, 0.13) 100%);
+      --lg-well-hover:
+        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.20) 100%);
+      --lg-hdr-bg: linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.025) 100%);
+      --lg-rim-border: rgba(255, 255, 255, 0.58);
+      --lg-well-border: rgba(255, 255, 255, 0.34);
+      --lg-sep-color: rgba(255, 255, 255, 0.26);
+      --lg-sep-shadow: rgba(0, 0, 0, 0.30);
+      --lg-grabber: rgba(255, 255, 255, 0.64);
+      --lg-text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.88),
+        0 0 8px rgba(0, 0, 0, 0.68);
+      --lg-drop-shadow:
+        0 14px 30px -6px rgba(14, 12, 10, 0.38),
+        0 3px 9px rgba(14, 12, 10, 0.22);
+      --lg-specular-shadow:
+        0 14px 30px -6px rgba(14, 12, 10, 0.38),
+        0 3px 9px rgba(14, 12, 10, 0.22),
+        inset 0 1.6px 1px 0 rgba(255, 255, 255, 0.78),
+        inset 1px 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -1.8px 2px 0 rgba(255, 246, 232, 0.42);
+      --lg-sheet-shadow:
+        0 -16px 40px rgba(10, 9, 8, 0.42),
+        inset 0 1.8px 1px 0 rgba(255, 255, 255, 0.76),
+        inset 0 14px 24px -12px rgba(255, 255, 255, 0.24);
+      --lg-jewel-bg:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.0) 48%, rgba(255, 210, 182, 0.24) 100%),
+        linear-gradient(165deg var(--in-oklab), rgba(244, 98, 38, 0.82) 0%, rgba(218, 68, 16, 0.72) 54%, rgba(188, 46, 10, 0.82) 100%);
+      --lg-jewel-border: rgba(255, 232, 216, 0.84);
+      --lg-jewel-shadow:
+        0 6px 18px -3px rgba(224, 79, 22, 0.44),
+        0 0 0 0.5px rgba(140, 34, 6, 0.40),
+        inset 0 1.6px 1px rgba(255, 255, 255, 0.88),
+        inset 0 -2px 3px rgba(255, 200, 168, 0.52);
+      --lg-active-well-bg:
+        linear-gradient(180deg var(--in-oklab), rgba(255, 168, 126, 0.36) 0%, rgba(224, 79, 22, 0.22) 48%, rgba(224, 79, 22, 0.34) 100%);
+      --lg-active-well-border: rgba(252, 146, 96, 0.80);
+      --lg-track-bg: rgba(255, 255, 255, 0.24);
+      --ui-ink: #ffffff;
+      --ui-ink-2: #ede8dc;
+      --ui-ink-3: #c8c2b4;
+    }
+
+    /* Optional Pure Water-Clear / Daylight Vellum Liquid Glass Mode (Obsidian Ink + White Halo over Light Map) */
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]),
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) {
       --lg-lens-bg:
         radial-gradient(180px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.0) 68%),
         linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 44%, rgba(255, 255, 255, 0.03) 47%, rgba(255, 255, 255, 0.16) 100%);
@@ -1984,31 +2037,6 @@
         0 -0.5px 0 rgba(255, 255, 255, 0.82),
         0 0 7px rgba(255, 255, 255, 0.90),
         0 0 14px rgba(255, 255, 255, 0.65);
-      --lg-drop-shadow:
-        0 12px 28px -6px rgba(22, 19, 14, 0.28),
-        0 3px 8px rgba(22, 19, 14, 0.14);
-      --lg-specular-shadow:
-        0 12px 28px -6px rgba(22, 19, 14, 0.26),
-        0 3px 8px rgba(22, 19, 14, 0.14),
-        0 0 0 0.5px rgba(24, 20, 14, 0.12),
-        inset 0 1.8px 1px 0 rgba(255, 255, 255, 0.96),
-        inset 1.2px 0 1px 0 rgba(255, 255, 255, 0.72),
-        inset 0 -2px 2.5px 0 rgba(255, 250, 238, 0.78),
-        inset 0 0 12px rgba(255, 255, 255, 0.28);
-      --lg-sheet-shadow:
-        0 -16px 38px rgba(22, 19, 14, 0.24),
-        0 0 0 0.5px rgba(24, 20, 14, 0.14),
-        inset 0 2px 1px 0 rgba(255, 255, 255, 0.96),
-        inset 0 14px 24px -12px rgba(255, 255, 255, 0.55);
-      --lg-jewel-bg:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0.0) 48%, rgba(255, 214, 188, 0.26) 100%),
-        linear-gradient(165deg var(--in-oklab), rgba(244, 98, 38, 0.78) 0%, rgba(218, 68, 16, 0.68) 54%, rgba(190, 48, 10, 0.78) 100%);
-      --lg-jewel-border: rgba(255, 240, 230, 0.92);
-      --lg-jewel-shadow:
-        0 6px 16px -3px rgba(224, 79, 22, 0.40),
-        0 0 0 0.5px rgba(180, 46, 8, 0.35),
-        inset 0 1.6px 1px rgba(255, 255, 255, 0.92),
-        inset 0 -2px 3px rgba(255, 205, 175, 0.58);
       --lg-active-well-bg:
         linear-gradient(180deg var(--in-oklab), rgba(255, 236, 224, 0.58) 0%, rgba(224, 79, 22, 0.18) 48%, rgba(224, 79, 22, 0.28) 100%);
       --lg-active-well-border: rgba(224, 79, 22, 0.74);
@@ -2016,38 +2044,6 @@
       --ui-ink: #11110f;
       --ui-ink-2: #35322b;
       --ui-ink-3: #595449;
-    }
-
-    /* Adaptive Pure-White Ink when over Dark TOC / Slate Map OR when Smoked Crystal finish is selected */
-    #appShell[data-apple-glass="1"][data-map-style="dark"],
-    #appShell[data-apple-glass="1"][data-map-style="slate"],
-    #appShell[data-apple-glass="1"][data-glass-finish="smoked"] {
-      --lg-lens-bg:
-        radial-gradient(180px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.0) 68%),
-        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.20) 0%, rgba(30, 30, 28, 0.18) 46%, rgba(16, 16, 15, 0.26) 49%, rgba(40, 38, 34, 0.24) 100%);
-      --lg-sheet-bg:
-        radial-gradient(240px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.0) 70%),
-        linear-gradient(180deg var(--in-oklab), rgba(44, 42, 38, 0.44) 0%, rgba(20, 20, 18, 0.38) 52%, rgba(14, 14, 13, 0.48) 100%);
-      --lg-well-bg:
-        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0.13) 100%);
-      --lg-well-hover:
-        linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.20) 100%);
-      --lg-hdr-bg: linear-gradient(180deg var(--in-oklab), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 100%);
-      --lg-rim-border: rgba(255, 255, 255, 0.62);
-      --lg-well-border: rgba(255, 255, 255, 0.36);
-      --lg-sep-color: rgba(255, 255, 255, 0.28);
-      --lg-sep-shadow: rgba(0, 0, 0, 0.28);
-      --lg-grabber: rgba(255, 255, 255, 0.62);
-      --lg-text-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.88),
-        0 0 8px rgba(0, 0, 0, 0.72);
-      --lg-active-well-bg:
-        linear-gradient(180deg var(--in-oklab), rgba(255, 170, 130, 0.34) 0%, rgba(224, 79, 22, 0.22) 48%, rgba(224, 79, 22, 0.34) 100%);
-      --lg-active-well-border: rgba(252, 146, 96, 0.78);
-      --lg-track-bg: rgba(255, 255, 255, 0.24);
-      --ui-ink: #ffffff;
-      --ui-ink-2: #ebe6da;
-      --ui-ink-3: #c4beb0;
     }
 
     /* CSS Fallback Glass (When WebGL is disabled, e.g. --disable-gpu unit test runner) */
@@ -2386,20 +2382,20 @@
     }
     #appShell[data-apple-glass="1"] .spot-input,
     #appShell[data-apple-glass="1"] .quick-search-input {
-      background: rgba(255, 255, 255, 0.48);
+      background: rgba(0, 0, 0, 0.28);
       border: 1px solid var(--lg-rim-border);
       color: var(--ui-ink);
       border-radius: 13px;
       box-shadow:
-        inset 0 1.5px 3px rgba(20, 18, 14, 0.12),
-        0 1px 0 rgba(255, 255, 255, 0.85);
+        inset 0 1.5px 3px rgba(0, 0, 0, 0.36),
+        0 1px 0 rgba(255, 255, 255, 0.22);
     }
-    #appShell[data-apple-glass="1"][data-map-style="dark"] .spot-input,
-    #appShell[data-apple-glass="1"][data-map-style="dark"] .quick-search-input,
-    #appShell[data-apple-glass="1"][data-glass-finish="smoked"] .spot-input,
-    #appShell[data-apple-glass="1"][data-glass-finish="smoked"] .quick-search-input {
-      background: rgba(0, 0, 0, 0.28);
-      box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.36);
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .spot-input,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .quick-search-input,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .spot-input,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .quick-search-input {
+      background: rgba(255, 255, 255, 0.48);
+      box-shadow: inset 0 1.5px 3px rgba(20, 18, 14, 0.12), 0 1px 0 rgba(255, 255, 255, 0.85);
     }
 
     /* Translucent Ruby-Ember Water-Glass Active Selection Bubbles */
@@ -3110,7 +3106,7 @@
       <!-- iOS iPhone Safari & Microsoft Edge Edge-to-Edge Fullscreen Helper Sheet -->
       <section class="pop-sheet left-anchor" id="iosFullscreenSheet" aria-label="iPhone Edge-to-Edge Fullscreen Guide">
         <div class="pop-hdr">
-          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v32</span>
+          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v33</span>
           <button type="button" class="pop-close" id="btnIosFsClose" title="Close">&times;</button>
         </div>
         <div class="pop-body" style="gap:8px;">
@@ -24753,9 +24749,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
             float luma = dot(col, vec3(0.299, 0.587, 0.114));
             col = clamp(mix(vec3(luma), col, 1.18), 0.0, 1.0);
 
-            // Pure Water-Clear transmission (~8.5% crystal veil on pills) vs optional Smoked Crystal tint
+            // Default Smoked Crystal Quartz transmission (~31% smoked optical absorption + 69% pure refracted map!)
             if (uSmokedMode > 0.5) {
-              col = mix(col * 0.92, vec3(0.14, 0.135, 0.125), (uIsSheet > 0.5) ? 0.48 : 0.28);
+              col = mix(col * 0.88, vec3(0.115, 0.11, 0.102), (uIsSheet > 0.5) ? 0.54 : 0.31);
             } else if (uDarkMap > 0.5) {
               col = mix(col * 1.10, vec3(0.84, 0.90, 0.98), (uIsSheet > 0.5) ? 0.18 : 0.075);
             } else {
@@ -24899,7 +24895,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
         gl.vertexAttribPointer(ctx.aUnitQuad, 2, gl.FLOAT, false, 0, 0);
 
         const isDarkMap = (state.mapStyle === "dark" || state.mapStyle === "slate") ? 1.0 : 0.0;
-        const isSmoked = (shell.getAttribute("data-glass-finish") === "smoked") ? 1.0 : 0.0;
+        const finishAttr = shell.getAttribute("data-glass-finish");
+        const isSmoked = (finishAttr === "clear" || ( !finishAttr && state.uiTheme === "vellum" )) ? 0.0 : 1.0;
         gl.uniform1i(ctx.uMapTex, 0);
         gl.uniform2f(ctx.uViewSize, viewW, viewH);
         gl.uniform1f(ctx.uDpr, dpr);
@@ -24966,10 +24963,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       function setLiquidGlassFinish(mode) {
         const shell = document.getElementById("appShell");
-        if (!shell) return "clear";
-        const next = (String(mode || "").toLowerCase() === "smoked") ? "smoked" : "clear";
-        if (next === "smoked") shell.setAttribute("data-glass-finish", "smoked");
-        else shell.removeAttribute("data-glass-finish");
+        if (!shell) return "smoked";
+        const next = (String(mode || "").toLowerCase() === "clear") ? "clear" : "smoked";
+        shell.setAttribute("data-glass-finish", next);
         renderLiquidGlassLenses(false);
         return next;
       }
