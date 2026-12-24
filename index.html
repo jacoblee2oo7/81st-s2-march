@@ -703,6 +703,7 @@
     }
     .qs-item {
       appearance: none;
+      flex-shrink: 0;
       width: 100%;
       background: var(--ui-surface-2);
       border: 1px solid var(--ui-border);
@@ -1803,20 +1804,41 @@
       }
       .pop-hdr, .insp-sheet-hdr {
         position: relative;
-        padding: 13px 16px 9px 16px;
+        padding: 15px 16px 9px 16px;
         touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+      }
+      .pop-hdr.is-dragging, .insp-sheet-hdr.is-dragging {
+        cursor: grabbing;
       }
       .pop-hdr::before, .insp-sheet-hdr::before {
         content: "";
         position: absolute;
-        top: 5px;
+        top: 6px;
         left: 50%;
         transform: translateX(-50%);
-        width: 36px;
-        height: 4px;
+        width: var(--grab-w, 38px);
+        height: var(--grab-h, 4.5px);
         border-radius: 999px;
         background: var(--ui-border-hi);
-        opacity: 0.75;
+        opacity: var(--grab-opacity, 0.78);
+        transition: width 0.12s ease, height 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+      }
+      .pop-hdr.is-dragging::before, .insp-sheet-hdr.is-dragging::before {
+        transition: none;
+      }
+      /* Extended bottom glass skirt below y=100% so upward rubber-band pulls never expose a gap at the bottom bezel */
+      .pop-sheet::after, .inspector-sheet::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 72px;
+        background: inherit;
+        pointer-events: none;
       }
       .ctx-menu {
         left: max(16px, var(--safe-left, 14px)) !important;
@@ -2314,8 +2336,14 @@
     #appShell[data-apple-glass="1"] .pop-hdr::before,
     #appShell[data-apple-glass="1"] .insp-sheet-hdr::before {
       background: var(--lg-grabber);
-      opacity: 1;
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.70);
+      opacity: var(--grab-opacity, 0.88);
+      box-shadow: var(--grab-shadow, 0 1px 1px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85));
+    }
+    #appShell[data-apple-glass="1"] .pop-hdr:hover::before,
+    #appShell[data-apple-glass="1"] .insp-sheet-hdr:hover::before {
+      --grab-w: 44px;
+      --grab-opacity: 1;
+      background: #ffffff;
     }
     #appShell[data-apple-glass="1"] .pop-close,
     #appShell[data-apple-glass="1"] .insp-close-btn {
@@ -3106,7 +3134,7 @@
       <!-- iOS iPhone Safari & Microsoft Edge Edge-to-Edge Fullscreen Helper Sheet -->
       <section class="pop-sheet left-anchor" id="iosFullscreenSheet" aria-label="iPhone Edge-to-Edge Fullscreen Guide">
         <div class="pop-hdr">
-          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v33</span>
+          <span class="pop-title">iPhone Home Screen App &amp; Liquid Glass &middot; v34</span>
           <button type="button" class="pop-close" id="btnIosFsClose" title="Close">&times;</button>
         </div>
         <div class="pop-body" style="gap:8px;">
@@ -24174,7 +24202,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
         state.selectedPassId = null;
         state.selectedBnId = null;
         const sheet = document.getElementById("inspectorSheet");
-        if (sheet) sheet.classList.remove("open");
+        if (sheet) {
+          resetSheetFidgetInline(sheet);
+          sheet.classList.remove("open");
+        }
         if (!skipRender) renderAll();
       }
 
@@ -24253,7 +24284,14 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const kindTag = document.getElementById("inspectorKindTag");
         if (!body) return;
         const hasSel = hasActiveInspectorSelection();
-        if (sheet) sheet.classList.toggle("open", hasSel);
+        if (sheet) {
+          const wasOpen = sheet.classList.contains("open");
+          if (hasSel !== wasOpen) {
+            resetSheetFidgetInline(sheet);
+            scheduleLiquidGlassAnim(230);
+          }
+          sheet.classList.toggle("open", hasSel);
+        }
         if (!hasSel) {
           body.innerHTML = "";
           return;
@@ -24638,6 +24676,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       let _lgGl = null;
       let _lgInitTried = false;
       let _lgSheenNorm = 0.26;
+      let _lgSheenY = 0.0;
       let _lgAnimUntil = 0;
       let _lgAnimRaf = 0;
 
@@ -24676,6 +24715,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           uniform float uDarkMap;
           uniform float uSmokedMode;
           uniform float uSheenX;
+          uniform float uSheenY;
 
           float sdRoundedBox4(vec2 p, vec2 b, vec4 r) {
             vec2 rr = (p.x > 0.0) ? r.xy : r.zw;
@@ -24767,8 +24807,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
             col += vec3(1.0) * (skyGloss + glossHorizon);
 
             // 3D glass wall depth trough + opposite-edge internal caustic focus + razor 1.6px top-left mercury rim
-            // (keeps u = 0.35..0.88 completely transparent so bent contour lines stay visible right into the curved bevel!)
-            vec2 lightDir = normalize(vec2(-0.56 + (uSheenX - 0.26) * 1.15, -0.83));
+            // (uSheenY tilts specular rim & opposite caustic arc dynamically as the user fidgets/drags the sheet!)
+            vec2 lightDir = normalize(vec2(-0.56 + (uSheenX - 0.26) * 1.15, -0.83 + uSheenY * 0.52));
             float wallTrough = exp(-pow((u - 0.72) / 0.13, 2.0)) * ((uDarkMap > 0.5 || uSmokedMode > 0.5) ? 0.19 : 0.125);
             col *= (1.0 - wallTrough);
 
@@ -24843,7 +24883,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
           uIsSheet: gl.getUniformLocation(prog, "uIsSheet"),
           uDarkMap: gl.getUniformLocation(prog, "uDarkMap"),
           uSmokedMode: gl.getUniformLocation(prog, "uSmokedMode"),
-          uSheenX: gl.getUniformLocation(prog, "uSheenX")
+          uSheenX: gl.getUniformLocation(prog, "uSheenX"),
+          uSheenY: gl.getUniformLocation(prog, "uSheenY")
         };
         shell.setAttribute("data-webgl-glass", "1");
         return _lgGl;
@@ -24903,6 +24944,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         gl.uniform1f(ctx.uDarkMap, isDarkMap);
         gl.uniform1f(ctx.uSmokedMode, isSmoked);
         gl.uniform1f(ctx.uSheenX, _lgSheenNorm);
+        gl.uniform1f(ctx.uSheenY, _lgSheenY);
 
         const wrapRect = canvas.getBoundingClientRect();
         const isPortraitSheet = (viewW <= 820 && viewH > 520);
@@ -24931,8 +24973,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
           const x0 = er.left - wrapRect.left;
           const y0 = er.top - wrapRect.top;
+          // When a Portrait Bottom Sheet is rubber-band pulled upward (er.bottom < viewH), extend its bottom glass skirt flush to viewH!
+          const effHeight = (t.flatBot && (y0 + er.height) < viewH) ? Math.max(er.height, viewH - y0) : er.height;
           const hx = er.width * 0.5;
-          const hy = er.height * 0.5;
+          const hy = effHeight * 0.5;
           const cx = x0 + hx;
           const cy = y0 + hy;
           const rad = Math.min(t.r, hx, hy);
@@ -25810,7 +25854,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
       function closeAllPopovers(skipRender) {
         const hadOpen = Boolean(state.openPopover);
         state.openPopover = null;
-        document.querySelectorAll(".pop-sheet").forEach((el) => el.classList.remove("open"));
+        document.querySelectorAll(".pop-sheet").forEach((el) => {
+          resetSheetFidgetInline(el);
+          el.classList.remove("open");
+        });
         document.querySelectorAll("[data-pop-btn]").forEach((b) => b.classList.remove("active"));
         setSpeedMenuOpen(false);
         if (hadOpen && !skipRender && lastFrameData) renderFrame();
@@ -25829,6 +25876,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           clearInspectorSelection(true);
         }
         document.querySelectorAll(".pop-sheet").forEach((el) => {
+          resetSheetFidgetInline(el);
           el.classList.toggle("open", el.id === state.openPopover);
         });
         document.querySelectorAll("[data-pop-btn]").forEach((b) => {
@@ -29687,43 +29735,331 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (ev.touches && ev.touches[0]) queueGlassSheen(ev.touches[0].clientX);
       }, { passive: true });
 
-      // Swipe-down-to-dismiss on Mobile Bottom Sheets (.pop-hdr & .insp-sheet-hdr)
+      // Native iOS Spring-Physics Fidget Sheet Controller (Mouse + Trackpad + Touch)
+      // Rigid card translation (zero button resizing): hyperbolic rubber-band stretch above open position,
+      // 1:1 tracking downward/upward, velocity + displacement projection to either flick-to-hide or spring snap-back!
+      const _sheetSpringMap = new WeakMap();
+
+      function cancelSheetSpring(sh) {
+        const st = sh ? _sheetSpringMap.get(sh) : null;
+        if (st && st.raf) {
+          cancelAnimationFrame(st.raf);
+          st.raf = 0;
+        }
+      }
+
+      function applySheetTranslate(sh, hdrEl, dyPx, velPxPerMs, activeDrag) {
+        if (!sh) return;
+        if (Math.abs(dyPx) < 0.15 && !activeDrag) {
+          sh.style.transform = "";
+          sh.style.removeProperty("--grab-w");
+          sh.style.removeProperty("--grab-h");
+          sh.style.removeProperty("--grab-opacity");
+          sh.style.removeProperty("--grab-shadow");
+          _lgSheenY = 0.0;
+        } else {
+          // Suppress CSS mobileSheetUp fill-mode animation while user/spring controls transform!
+          sh.style.animation = "none";
+          sh.style.transform = `translate3d(0, ${dyPx.toFixed(2)}px, 0)`;
+          // Tactile morphing of the Liquid Glass grabber pill based on stretch & velocity
+          const stretch = Math.max(-1.0, Math.min(1.0, (-velPxPerMs * 0.45) + (-dyPx / 95.0)));
+          const gw = 40 + stretch * 7.5;
+          const gh = 4.6 - stretch * 0.75;
+          sh.style.setProperty("--grab-w", `${gw.toFixed(1)}px`);
+          sh.style.setProperty("--grab-h", `${gh.toFixed(1)}px`);
+          sh.style.setProperty("--grab-opacity", activeDrag ? "1" : "0.92");
+          if (activeDrag) {
+            sh.style.setProperty("--grab-shadow", "0 0 10px rgba(255,255,255,0.65), inset 0 1px 0 #ffffff");
+          }
+          _lgSheenY = Math.max(-0.45, Math.min(0.45, dyPx / 180.0));
+        }
+        if (hdrEl) hdrEl.classList.toggle("is-dragging", Boolean(activeDrag));
+        renderLiquidGlassLenses(false);
+      }
+
+      function resetSheetFidgetInline(sh) {
+        if (!sh) return;
+        cancelSheetSpring(sh);
+        sh.style.transition = "";
+        sh.style.transform = "";
+        sh.style.animation = "";
+        sh.style.removeProperty("--grab-w");
+        sh.style.removeProperty("--grab-h");
+        sh.style.removeProperty("--grab-opacity");
+        sh.style.removeProperty("--grab-shadow");
+        _lgSheenY = 0.0;
+      }
+
+      function dismissSheetFast(sh, hdrEl, fromDy, initVelPxPerMs, targetDy, onDismiss) {
+        if (!sh) return;
+        cancelSheetSpring(sh);
+        const startY = fromDy;
+        const dist = Math.max(24.0, targetDy - startY);
+        // Fast velocity-matched exit (75..95ms) so flick-to-hide feels instant and completes well inside 150ms!
+        const durMs = Math.max(65.0, Math.min(95.0, dist / Math.max(2.6, initVelPxPerMs * 1.35)));
+        const t0 = performance.now();
+        const stateObj = { raf: 0 };
+        _sheetSpringMap.set(sh, stateObj);
+
+        const step = (now) => {
+          const p = Math.min(1.0, (now - t0) / durMs);
+          const ease = 1.0 - Math.pow(1.0 - p, 2.2);
+          const y = startY + dist * ease;
+          if (p >= 1.0) {
+            stateObj.raf = 0;
+            resetSheetFidgetInline(sh);
+            onDismiss();
+            scheduleLiquidGlassAnim(90);
+            return;
+          }
+          applySheetTranslate(sh, hdrEl, y, dist / durMs, false);
+          stateObj.raf = requestAnimationFrame(step);
+        };
+        stateObj.raf = requestAnimationFrame(step);
+      }
+
+      function springSheetTo(sh, hdrEl, fromDy, initVelPxPerMs, targetDy, onDismiss) {
+        if (!sh) return;
+        cancelSheetSpring(sh);
+        let y = fromDy;
+        let v = initVelPxPerMs * 1000.0; // px/sec
+        let lastT = performance.now();
+        // iOS UIKit fluid spring (zeta ~ 0.80 for tactile snap-back bounce)
+        const k = 490.0;
+        const c = 35.0;
+        const stateObj = { raf: 0 };
+        _sheetSpringMap.set(sh, stateObj);
+
+        const tick = (now) => {
+          const dt = Math.min(0.032, Math.max(0.001, (now - lastT) / 1000.0));
+          lastT = now;
+          const force = -k * (y - targetDy) - c * v;
+          v += force * dt;
+          y += v * dt;
+
+          if (Math.abs(y - targetDy) < 0.35 && Math.abs(v) < 14.0) {
+            stateObj.raf = 0;
+            applySheetTranslate(sh, hdrEl, 0, 0, false);
+            return;
+          }
+          applySheetTranslate(sh, hdrEl, y, v / 1000.0, false);
+          stateObj.raf = requestAnimationFrame(tick);
+        };
+        stateObj.raf = requestAnimationFrame(tick);
+      }
+
+      function iosRubberBand(offsetPx, dimPx) {
+        const c = 0.55;
+        const d = Math.max(1.0, dimPx);
+        const x = Math.max(0.0, offsetPx);
+        return (x * d * c) / (d + c * x);
+      }
+
       function bindBottomSheetSwipeDismiss(hdrEl, getSheetEl, onDismiss) {
         if (!hdrEl) return;
-        let dragY0 = null, curDy = 0;
-        hdrEl.addEventListener("touchstart", (ev) => {
-          if (viewW > 820 || !ev.touches || ev.touches.length !== 1) return;
-          if (ev.target && ev.target.closest("button")) return;
-          dragY0 = ev.touches[0].clientY;
-          curDy = 0;
+        let activeId = null;
+        let startY = 0;
+        let startX = 0;
+        let baseDy = 0;
+        let curDy = 0;
+        let samples = [];
+        let engaged = false;
+        let fromBodyScroll = false;
+
+        const isMobileSheetMode = () => (viewW <= 820 && viewH > 520);
+
+        const beginGesture = (id, clientX, clientY, viaBody) => {
           const sh = getSheetEl();
-          if (sh) sh.style.transition = "none";
+          if (!sh || !isMobileSheetMode() || !sh.classList.contains("open")) return false;
+          // Capture instantaneous translateY if the user catches the card mid-spring!
+          let currentY = 0;
+          try {
+            const tr = window.getComputedStyle(sh).transform;
+            if (tr && tr !== "none") {
+              const m = tr.match(/matrix(?:3d)?\(([^)]+)\)/);
+              if (m) {
+                const vals = m[1].split(",").map(Number);
+                currentY = vals.length === 16 ? (vals[13] || 0) : (vals[5] || 0);
+              }
+            }
+          } catch (_) {}
+          cancelSheetSpring(sh);
+          activeId = id;
+          startX = clientX;
+          startY = clientY;
+          baseDy = currentY;
+          curDy = currentY;
+          engaged = !viaBody;
+          fromBodyScroll = Boolean(viaBody);
+          const now = performance.now();
+          samples = [{ y: clientY, t: now }];
+          sh.style.transition = "none";
+          if (engaged) applySheetTranslate(sh, hdrEl, curDy, 0, true);
+          return true;
+        };
+
+        const moveGesture = (id, clientX, clientY, ev, bodyEl) => {
+          if (activeId === null || id !== activeId) return;
+          const sh = getSheetEl();
+          if (!sh) return;
+          const rawDeltaY = clientY - startY;
+          const rawDeltaX = clientX - startX;
+
+          if (fromBodyScroll && !engaged) {
+            if (Math.abs(rawDeltaX) > Math.abs(rawDeltaY) && Math.abs(rawDeltaX) > 8) {
+              activeId = null;
+              return;
+            }
+            const atTop = !bodyEl || bodyEl.scrollTop <= 1;
+            const nonScrollable = bodyEl && (bodyEl.scrollHeight <= bodyEl.clientHeight + 2);
+            if ((atTop && rawDeltaY > 6) || (nonScrollable && Math.abs(rawDeltaY) > 6)) {
+              engaged = true;
+              startY = clientY;
+              baseDy = curDy;
+            } else {
+              return;
+            }
+          }
+
+          if (!engaged) return;
+          if (ev && ev.cancelable) ev.preventDefault();
+
+          const now = performance.now();
+          samples.push({ y: clientY, t: now });
+          while (samples.length > 6 && (now - samples[0].t) > 95) samples.shift();
+
+          const desiredDy = baseDy + (clientY - startY);
+          // Upward pull past rest (desiredDy < 0): smooth Apple hyperbolic rubber-band tension (max ~46px)
+          if (desiredDy < 0) {
+            curDy = -iosRubberBand(-desiredDy, 68.0);
+          } else {
+            curDy = desiredDy;
+          }
+
+          let instVel = 0;
+          if (samples.length >= 2) {
+            const s0 = samples[0], s1 = samples[samples.length - 1];
+            const dt = Math.max(1.0, s1.t - s0.t);
+            instVel = (s1.y - s0.y) / dt;
+          }
+          applySheetTranslate(sh, hdrEl, curDy, instVel, true);
+        };
+
+        const endGesture = (id, cancelled) => {
+          if (activeId === null || (id !== null && id !== activeId)) return;
+          const wasEngaged = engaged;
+          activeId = null;
+          engaged = false;
+          fromBodyScroll = false;
+          const sh = getSheetEl();
+          if (!sh) return;
+          if (!wasEngaged) {
+            if (hdrEl) hdrEl.classList.remove("is-dragging");
+            return;
+          }
+
+          // Compute release velocity (px/ms, positive = downward, negative = upward)
+          const now = performance.now();
+          let vy = 0;
+          if (samples.length >= 2) {
+            let s0 = samples[0];
+            for (let i = samples.length - 1; i >= 0; i--) {
+              if (now - samples[i].t <= 140) s0 = samples[i];
+            }
+            const sLast = samples[samples.length - 1];
+            const dt = Math.max(4.0, sLast.t - s0.t);
+            if (now - sLast.t < 95) {
+              vy = (sLast.y - s0.y) / dt;
+            }
+          }
+
+          const cardH = Math.max(180, sh.getBoundingClientRect().height || 360);
+          const projectedDy = curDy + vy * 150.0;
+          // Flicked downward actively (vy >= 0.38 px/ms & >= 40px) OR dropped past 45% of card height without pulling back up -> Hide!
+          // Otherwise -> Snap back to open position (dy = 0) with live iOS spring bounce!
+          const shouldHide = !cancelled && (
+            (vy >= 0.38 && curDy >= 40) ||
+            (curDy > cardH * 0.45 && projectedDy > cardH * 0.42 && vy > -0.12)
+          );
+
+          if (shouldHide) {
+            try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+            dismissSheetFast(sh, hdrEl, curDy, Math.max(vy, 1.2), cardH + 24, onDismiss);
+          } else {
+            // Tactile fidget tap (<5px movement): give a subtle upward -12px spring bounce!
+            if (!cancelled && Math.abs(curDy) < 4.5 && Math.abs(vy) < 0.08) {
+              springSheetTo(sh, hdrEl, -12, -0.32, 0, onDismiss);
+            } else {
+              springSheetTo(sh, hdrEl, curDy, vy, 0, onDismiss);
+            }
+          }
+        };
+
+        // 1. Header & Grabber Bar: Mouse / Pen PointerEvents (Touch uses native TouchEvents below for 100% iOS & CDP parity!)
+        if (window.PointerEvent) {
+          hdrEl.addEventListener("pointerdown", (ev) => {
+            if (ev.pointerType === "touch") return;
+            if (ev.button !== undefined && ev.button !== 0) return;
+            if (ev.target && ev.target.closest("button")) return;
+            if (beginGesture(ev.pointerId, ev.clientX, ev.clientY, false)) {
+              try { hdrEl.setPointerCapture(ev.pointerId); } catch (_) {}
+              if (ev.cancelable) ev.preventDefault();
+            }
+          });
+          hdrEl.addEventListener("pointermove", (ev) => {
+            if (ev.pointerType === "touch") return;
+            moveGesture(ev.pointerId, ev.clientX, ev.clientY, ev, null);
+          });
+          hdrEl.addEventListener("pointerup", (ev) => {
+            if (ev.pointerType === "touch") return;
+            try { if (hdrEl.hasPointerCapture(ev.pointerId)) hdrEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+            endGesture(ev.pointerId, false);
+          });
+          hdrEl.addEventListener("pointercancel", (ev) => {
+            if (ev.pointerType === "touch") return;
+            endGesture(ev.pointerId, true);
+          });
+        }
+
+        // 2. Raw TouchEvent fallback (in case synthetic touchstart/touchmove is dispatched without PointerEvent)
+        hdrEl.addEventListener("touchstart", (ev) => {
+          if (activeId !== null || !ev.touches || ev.touches.length !== 1) return;
+          if (ev.target && ev.target.closest("button")) return;
+          beginGesture("raw-touch", ev.touches[0].clientX, ev.touches[0].clientY, false);
         }, { passive: true });
         hdrEl.addEventListener("touchmove", (ev) => {
-          if (dragY0 === null || !ev.touches || ev.touches.length !== 1) return;
-          curDy = Math.max(0, ev.touches[0].clientY - dragY0);
-          if (curDy > 4) {
-            ev.preventDefault();
-            const sh = getSheetEl();
-            if (sh) sh.style.transform = `translateY(${Math.round(curDy)}px)`;
-            renderLiquidGlassLenses(false);
-          }
+          if (activeId !== "raw-touch" || !ev.touches || ev.touches.length !== 1) return;
+          moveGesture("raw-touch", ev.touches[0].clientX, ev.touches[0].clientY, ev, null);
         }, { passive: false });
-        const finishSwipe = () => {
-          if (dragY0 === null) return;
-          const sh = getSheetEl();
-          const shouldClose = curDy >= 48;
-          dragY0 = null;
-          curDy = 0;
-          if (sh) {
-            sh.style.transition = "";
-            sh.style.transform = "";
-          }
-          if (shouldClose) onDismiss();
-          scheduleLiquidGlassAnim(220);
-        };
-        hdrEl.addEventListener("touchend", finishSwipe);
-        hdrEl.addEventListener("touchcancel", finishSwipe);
+        hdrEl.addEventListener("touchend", () => {
+          if (activeId === "raw-touch") endGesture("raw-touch", false);
+        });
+        hdrEl.addEventListener("touchcancel", () => {
+          if (activeId === "raw-touch") endGesture("raw-touch", true);
+        });
+
+        // 3. Scroll-Body Handoff: Pulling down inside .pop-body / .insp-scroll when scrollTop <= 0 smoothly drags the card!
+        const shInit = getSheetEl();
+        const bodyEl = shInit ? (shInit.querySelector(".pop-body") || shInit.querySelector(".insp-scroll")) : null;
+        if (bodyEl) {
+          bodyEl.addEventListener("touchstart", (ev) => {
+            if (activeId !== null || !ev.touches || ev.touches.length !== 1) return;
+            if (ev.target && ev.target.closest("input[type='range']")) return;
+            if (bodyEl.scrollTop <= 1) {
+              beginGesture("body-touch", ev.touches[0].clientX, ev.touches[0].clientY, true);
+            }
+          }, { passive: true });
+          bodyEl.addEventListener("touchmove", (ev) => {
+            if (activeId !== "body-touch" || !ev.touches || ev.touches.length !== 1) return;
+            moveGesture("body-touch", ev.touches[0].clientX, ev.touches[0].clientY, ev, bodyEl);
+          }, { passive: false });
+          bodyEl.addEventListener("touchend", () => {
+            if (activeId === "body-touch") endGesture("body-touch", false);
+          });
+          bodyEl.addEventListener("touchcancel", () => {
+            if (activeId === "body-touch") endGesture("body-touch", true);
+          });
+        }
       }
       document.querySelectorAll(".pop-sheet").forEach((ps) => {
         const hdr = ps.querySelector(".pop-hdr");
