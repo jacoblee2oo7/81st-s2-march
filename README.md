@@ -10,8 +10,8 @@ An end-to-end **7-Layer Digital IPB Compiler** and **zero-CDN offline tactical w
 
 | Edition | Live URL | Best For |
 | :--- | :--- | :--- |
-| **iPhone / iPad Field Edition (Offline PWA)** | https://jacoblee2oo7.github.io/81st-s2-march/ | iPhone & iPad Safari (**Share → Add to Home Screen** — evergreen URL auto-updates saved Home-Screen apps on future `v40+` pushes + full Airplane-Mode offline cache) |
-| **Full Desktop TOC Workbench (`40 MB`)** | https://jacoblee2oo7.github.io/81st-s2-march/desktop.html | Mac / Windows Chrome, Safari, or Edge (`0.49m / 2m / 4m` multi-res LiDAR + zoom tiles, Marey & Ruck-March Accordion strips, live 60-NAI / SPOTREP / FASCAM / LOS tools) |
+| **iPhone / iPad / Android Field Suite (Offline PWA)** | https://jacoblee2oo7.github.io/81st-s2-march/ | iPhone Safari & Android Chrome (**Add to Home Screen** — Smoked-Glass S2 Field Hub launching the **Live 12-COA Wargame Map**, **30-Pass LiDAR Terrain Atlas**, **Standard 60-NAI Deck (`101–512`)**, **50-System OPFOR/Vismod Vehicle ID**, **154-Unit ORBAT/DOCTEMP Playbook** & **Pocket Quiz Drills** 100% offline!) |
+| **Full Desktop TOC Workbench & S2 Study Suite (`41 MB`)** | https://jacoblee2oo7.github.io/81st-s2-march/desktop.html | Mac / Windows Chrome, Safari, or Edge (`0.49m / 2m / 5m` multi-res LiDAR + zoom tiles, Marey & Ruck-March Accordion strips, live 60-NAI / SPOTREP / FASCAM / LOS tools + full S2 Study Suite) |
 | **iPhone 16 Pro Physical Bezel Simulator** | https://jacoblee2oo7.github.io/81st-s2-march/simulator.html | Previewing the `393 × 852 pt` (`3×` `460 PPI`) Smoked Crystal vs Water-Clear Liquid Glass mobile experience on a desktop monitor |
 | **11×17 Threat Catalog PDFs, Offline `.zip` & HD Video** | https://github.com/jacoblee2oo7/81st-s2-march/releases/tag/v39.0 | Downloadable `73 MB` 11×17 DB-Compiled Threat Template Catalog PDF, `11 MB` 11×17 March Event Template PDF, `16.3 MB` offline HTML bundle, and `11 MB` HD Director's Cut MP4 |
 
@@ -29,6 +29,10 @@ Scan with the iPhone Camera app, open in **Safari**, and tap **Share (`↑`) →
 | iPhone 16 Pro (`3×` Smoked Sapphire Liquid Glass) | `143×` `2m`-LiDAR Surveyed Pass Road & Personal Vehicle Bubbles |
 | :---: | :---: |
 | <img src="assets/preview/iphone_16_pro_barium_142x.png" alt="iPhone 16 Pro Smoked Sapphire Simulator at Barium Pass" width="380" /> | <img src="assets/preview/barium_pass_143x_lidar_bubbles.png" alt="143x Barium Pass Surveyed Road Routing and Personal Spacing Bubbles" width="320" /> |
+
+<p align="center">
+  <img src="assets/preview/s2_field_hub_v42.png" alt="81st MBCT S2 Tactical Field Hub & 4-App Study Suite" width="840" />
+</p>
 
 <p align="center">
   <img src="assets/preview/desktop_toc_razish_overview.png" alt="Desktop TOC Tactical Workbench Overview" width="840" />
@@ -52,7 +56,12 @@ Scan with the iPhone Camera app, open in **Safari**, and tap **Share (`↑`) →
 4. **81st MBCT (ISV) S2 / S3 Tactical Rehearsal Tools:**
    - **SPOTREP Reach & Destination Predictor (`[S]`):** Sub-25ms client-side Dijkstra solver computing `15 / 30 / 45 / 60 min` terrain-warped reach isochrones and ranked objective likelihoods from any spotted MGRS grid.
    - **Live Wargame Sandbox:** Drop `155mm FASCAM / DPICM` blocks (`+40 min` breach delay & queue compression), place `4.0 m` mast `180`-ray bare-earth DEM viewshed OPs, toggle `81st ISV >18°` unguarded rocky-shoulder infiltration seams, degrade 1st/2nd-echelon BDA slant, or kill `21st Leer-3 / Zhitel EW` (`0.86×` C2 drag).
-5. **120Hz VSync Frame Pacing & `3×` Super-Retina WebGL Liquid Glass:**
+5. **Unified S2 Tactical Field Hub & 4 Offline Study/Quiz Apps (`v42`):**
+   - **Terrain, 30-Pass & Key Terrain LiDAR Atlas:** Live in-browser `2m/5m` bare-earth LiDAR hillshade cutouts and perpendicular cross-throat elevation transects (`≤18°` wheeled vs `≤25°` tracked vs `>18°` 81st ISV crag perches) across all 30 passes, `K1–K16` Key Terrain, 5 Entry Doors, 4 Bowls, and 13 MSRs.
+   - **Standard 60-NAI Deck (`NAI 101–512`) & Red PAAs:** All 60 quadrant NAIs (`100s–500s`), 6 Red Artillery PAAs, and 10 Enemy NAIs with 8-digit MGRS, LTIOV, PIR/DP links, live LiDAR NAI bounding boxes, and `CALL` Sensor→Shooter kill chains.
+   - **Enemy Vehicles, Weapons & 11th ACR NTC Vismod ID (`50` Systems):** Official TRADOC ODIN WEG photographs (`46` WebP plates) + vector CAD silhouettes, NTC Vismod surrogates (`OSV`, `T-90 Vismod`, `Paladin/Volcano/Cicada`), and interactive **81st MBCT Javelin (`2.5 km`) / TOW-2B (`4.2 km`)** standoff matchup bars.
+   - **Enemy Units, 154-Unit ORBAT, 8 `TC 7-100.2` DOCTEMPs & 18 `81st ISV` Counters + Pocket Quiz Engine:** Full `OSC-South` theater ORBAT tree, scaled doctrinal zone diagrams, asymmetric crag counter-plays, two-way Map↔Study deep-linking, and 60-second flashcard drills.
+6. **120Hz VSync Frame Pacing & `3×` Super-Retina WebGL Liquid Glass:**
    - `1.68×` overscanned static base-map GPU tile cache (`~0.8–1.3 ms/frame` on mobile Metal GPU), `195 ms`-tau iOS inertial pan glide, and a custom WebGL2/WebGL1 refractive Snell's-law + RGB chromatic-dispersion **Smoked Sapphire Liquid Glass** HUD shader with spring-physics bottom sheets.
 
 ---
@@ -64,16 +73,19 @@ flowchart LR
     DB["db/ntc_ipb_foundation.sqlite<br/>43 Serials · 463 Veh · 30 Passes · 60 NAIs"] --> S1["Stage 1: Event Template Solver<br/>scripts/run_northern_march_event_template.py"]
     LIDAR["2m / 4m Bare-Earth LiDAR<br/>+ 10m 3DEP + Fort Irwin GIS"] --> TP["Stage 0: Lorenzo LiDAR Tilepack<br/>scripts/build_march_terrain_tilepack.py"]
     TP --> S1
-    DB --> IP["Stage 2: Intel, Fires & EW Pack<br/>scripts/build_march_intel_wargame_pack.py"]
+    DB --> IP["Stage 2A: Intel, Fires & EW Pack<br/>scripts/build_march_intel_wargame_pack.py"]
+    DB --> SP["Stage 2B: S2 Study & Vismod Pack<br/>scripts/build_march_study_pack.py"]
     S1 --> JSON1["northern_march_event_template.json"]
     TP --> JSON2["northern_march_terrain_pack.json"]
     IP --> JSON3["northern_march_intel_pack.json"]
-    JSON1 --> COMP["Stage 3: Zero-CDN Workbench Compiler<br/>scripts/build_northern_march_slider_app.py"]
+    SP --> JSON4["northern_march_study_pack.json"]
+    JSON1 --> COMP["Stage 3: Zero-CDN Workbench & Suite Compiler<br/>scripts/build_northern_march_slider_app.py"]
     JSON2 --> COMP
     JSON3 --> COMP
-    EXT["ipb_compiler/layer7_workbench/<br/>Steps 1-4 Cohort, DEM, ISV & Sandbox"] --> COMP
-    COMP --> OUT1["Desktop TOC Workbench<br/>desktop.html / Slider.html"]
-    COMP --> OUT2["Mobile Field Edition & Offline PWA<br/>index.html / simulator.html"]
+    JSON4 --> COMP
+    EXT["ipb_compiler/layer7_workbench/<br/>Steps 1-5 Physics, DEM, ISV, Sandbox & S2 Study Suite"] --> COMP
+    COMP --> OUT1["Desktop TOC Workbench & Study Suite<br/>desktop.html / Slider.html"]
+    COMP --> OUT2["Mobile Field Suite & Offline PWA<br/>index.html / simulator.html"]
 ```
 
 ---

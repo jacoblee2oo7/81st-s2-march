@@ -1136,6 +1136,24 @@ function startServer() {
 
         self.assertEqual(sha_before, _sha256(DEFAULT_DB_PATH))
 
+    def test_v42_s2_field_hub_and_4_study_apps(self) -> None:
+        """Verify Sprint v42 S2 Field Hub, 30-Pass LiDAR Atlas, 60-NAI Deck, 50-Platform Vismod ID, 154-Unit ORBAT, Quiz & 2-Way Map Links."""
+        study_pack_p = ROOT / "out" / "wargame_reports" / "northern_march_study_pack.json"
+        slider_html = ROOT / "out" / "wargame_reports" / "OPFOR_Northern_Approach_March_Slider.html"
+        self.assertTrue(study_pack_p.is_file(), f"Missing study pack: {study_pack_p}")
+        sp = json.loads(study_pack_p.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(sp["vehicles"]), 45)
+        self.assertEqual(len(sp["quadrant_nais"]), 60)
+        self.assertEqual(len(sp["key_terrain"]), 16)
+        self.assertEqual(len(sp["orbat_units"]), 154)
+        self.assertEqual(len(sp["doctemps"]), 8)
+        self.assertEqual(len(sp["call_lessons"]), 16)
+        self.assertEqual(len(sp["isv_deltas"]), 18)
+
+        raw_html = slider_html.read_text(encoding="utf-8")
+        self.assertIn("window.__NORTH_MARCH_STUDY__", raw_html)
+        self.assertIn("mountS2FieldStudySuite", raw_html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,11 +43,13 @@ from ipb_compiler.layer7_workbench.ext_step1_cohort_physics import get_step1_coh
 from ipb_compiler.layer7_workbench.ext_step2_dem_envelopes import get_step2_dem_envelopes_js
 from ipb_compiler.layer7_workbench.ext_step3_isv_s2_edge import get_step3_isv_s2_edge_js
 from ipb_compiler.layer7_workbench.ext_step4_rehearsal_sandbox import get_step4_rehearsal_sandbox_js
+from ipb_compiler.layer7_workbench.ext_step5_s2_study_suite import get_step5_s2_study_suite_js
 
 REPORTS_DIR = ROOT_DIR / "out" / "wargame_reports"
 DEFAULT_JSON_PATH = REPORTS_DIR / "northern_march_event_template.json"
 DEFAULT_TERRAIN_PACK = REPORTS_DIR / "northern_march_terrain_pack.json"
 DEFAULT_INTEL_PACK = REPORTS_DIR / "northern_march_intel_pack.json"
+DEFAULT_STUDY_PACK = REPORTS_DIR / "northern_march_study_pack.json"
 DEFAULT_OUT_HTML = REPORTS_DIR / "OPFOR_Northern_Approach_March_Slider.html"
 
 
@@ -842,6 +844,11 @@ def build_northern_march_slider_html(
     payload_js = _safe_inline_json(payload)
     terrain_js = _safe_inline_json(terrain_pack)
     intel_js = _safe_inline_json(intel_pack)
+    study_pack_p = intel_pack_path.with_name("northern_march_study_pack.json")
+    if not study_pack_p.is_file():
+        study_pack_p = DEFAULT_STUDY_PACK
+    study_pack = json.loads(study_pack_p.read_text(encoding="utf-8")) if study_pack_p.is_file() else {}
+    study_js = _safe_inline_json(study_pack)
 
     css_block = """
     :root {
@@ -25023,6 +25030,7 @@ def build_northern_march_slider_html(
       window.stopPlayback = stopPlayback;
       window.getMarchState = () => ({ currentT: state.currentT, speed: state.speed, playing: state.playing });
       window.setZoom = setZoom;
+      window.sampleTerrain = sampleTerrain;
       window.screenToWorld = screenToWorld;
       window.flyToBookmark = flyToBookmark;
       window.followUnit = followUnit;
@@ -25250,6 +25258,9 @@ def build_northern_march_slider_html(
       }
       initLivingOpticsAndInteractions();
       renderAll();
+      if (window.__extStep5StudySuite && typeof window.__extStep5StudySuite.mountS2FieldStudySuite === "function") {
+        window.__extStep5StudySuite.mountS2FieldStudySuite();
+      }
       const shellForLg = document.getElementById("appShell");
       if (shellForLg) {
         const syncLgAfterCss = () => {
@@ -25277,6 +25288,7 @@ def build_northern_march_slider_html(
         get_step2_dem_envelopes_js(),
         get_step3_isv_s2_edge_js(),
         get_step4_rehearsal_sandbox_js(),
+        get_step5_s2_study_suite_js(),
     ])
 
     bookmark_btns = "\n".join(
@@ -26020,6 +26032,7 @@ def build_northern_march_slider_html(
     window.__NORTH_MARCH_DATA__ = {payload_js};
     window.__NORTH_MARCH_TERRAIN__ = {terrain_js};
     window.__NORTH_MARCH_INTEL__ = {intel_js};
+    window.__NORTH_MARCH_STUDY__ = {study_js};
   </script>
   <script>{ext_plugins_js}</script>
   <script>{app_js}</script>
@@ -26035,7 +26048,7 @@ def build_northern_march_slider_html(
     mobile_size_bytes = 0
     if out_html_path.name == "OPFOR_Northern_Approach_March_Slider.html":
         mobile_html_path = out_html_path.with_name("OPFOR_Northern_Approach_March_Mobile.html")
-        packed_bundle_json = f"[{payload_js},{terrain_js},{intel_js}]".encode("utf-8")
+        packed_bundle_json = f"[{payload_js},{terrain_js},{intel_js},{study_js}]".encode("utf-8")
         gz_b64 = base64.b64encode(gzip.compress(packed_bundle_json, compresslevel=9)).decode("ascii")
         mobile_boot_loader = f"""  <script>
     window.__MOBILE_FIELD_EDITION__ = true;
@@ -26051,6 +26064,7 @@ def build_northern_march_slider_html(
       window.__NORTH_MARCH_DATA__ = arr[0];
       window.__NORTH_MARCH_TERRAIN__ = arr[1];
       window.__NORTH_MARCH_INTEL__ = arr[2];
+      window.__NORTH_MARCH_STUDY__ = arr[3] || {{}};
       if (window.__bootNorthMarchWorkbench) window.__bootNorthMarchWorkbench();
     }})();
   </script>"""
@@ -26058,6 +26072,7 @@ def build_northern_march_slider_html(
     window.__NORTH_MARCH_DATA__ = {payload_js};
     window.__NORTH_MARCH_TERRAIN__ = {terrain_js};
     window.__NORTH_MARCH_INTEL__ = {intel_js};
+    window.__NORTH_MARCH_STUDY__ = {study_js};
   </script>"""
         mobile_doc = (
             html_doc.replace(
