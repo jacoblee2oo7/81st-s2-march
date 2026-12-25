@@ -39,14 +39,14 @@ python3 scripts/build_northern_march_slider_app.py
 
 ---
 
-## 3. Pass Routing, Personal Spacing Bubbles & Non-Holonomic Kinematics (`v39`)
+## 3. Pass Routing, Personal Spacing Bubbles & Non-Holonomic Kinematics (`v39–v41`)
 
 1. **Fine-LiDAR + Surveyed-Road Pass Refinement (`_refine_axes_on_fine_lidar`):**
    - Coarse `400 m` A* segments near mountain passes can clip canyon spurs (e.g., cutting `198 m` west of the Barium Pass road across an `18.4°` boulder spur).
    - At compile time, `_refine_axes_on_fine_lidar` reconstructs a `20 m` bare-earth elevation/slope/TPI grid fused with surveyed GIS `msrs` and `roads_minor`, solves minimum-cost valley/road paths across every pass window, feather-splices transitions over `360 m`, runs 14 road-locked curvature-smoothing passes onto uniform `80 m` spline vertices, and raycasts perpendicular `w_left_m` / `w_right_m` traversable half-widths.
-2. **Multi-Serial Personal Spacing Bubbles (`deconflictCorridorAxisBubbles`):**
+2. **Multi-Serial Personal Spacing Bubbles, Frame-Rate-Invariant Pass Flow & Corridor-Spline Catch-Up (`deconflictCorridorAxisBubbles` + `projectXYToAxisS`):**
    - Enforces a time-invariant FIFO convoy bubble of **`22.5 m` intra-serial** and **`26.5 m` inter-serial** in `(s_km, lat_m)` coordinates across all active serials sharing an axis, while macro-chord lateral normals in wide (`>260 m`) basins prevent parallel-offset loops (`1 - kappa * lat < 0`) on wide flank formations.
-   - Inside narrow (`<270 m`) passes, platoon bounding clocks smoothly converge onto disciplined single-file convoy flow (`wOpenBound`), backed by universal forward physical headway braking (`<=18.2 m` stop floor) and rolling-displacement yaw clamping (`dpsi <= kappa * ds`).
-3. **120Hz VSync Frame Pacing & Smoked Sapphire Liquid Glass (`v38–v39`):**
-   - Base terrain relief, `90,000+` vector contour/road curves, and fine `2m` LiDAR micro-contours are cached in a `1.68×` overscanned offscreen GPU tile (`_baseMapRasterCache`), turning interactive pan/pinch frames into a single `<0.1 ms` `drawImage` blit plus live tactical symbols (`~0.8–1.3 ms` total frame time at `3×` DPR).
+   - Inside narrow (`<270 m`) passes, platoon bounding clocks smoothly converge onto disciplined single-file convoy flow (`wOpenBound`), backed by frame-rate-invariant (`60Hz` / `120Hz` ProMotion) overwatch braking (`stationarySlotHold`) and **corridor-spline waypoint catch-up (`projectXYToAxisS`)** so lagging vehicles follow valley/road splines around mountain bends rather than cutting straight chords.
+3. **120Hz VSync Frame Pacing, Retina Multi-Scale Mipmap Hillshading & Smoked Sapphire Liquid Glass (`v38–v41`):**
+   - Base terrain relief (`1840 × 1200` Eduard Imhof 3-azimuth Swiss-Topo hillshade with 3-level trilinear mipmaps + `5m` Alpha/Barium/Granite LiDAR), `90,000+` vector contour/road curves, and `248 × 176` anti-aliased `2m/5m` LiDAR micro-contours are cached in a `1.68×` overscanned offscreen GPU tile (`_baseMapRasterCache`), turning interactive pan/pinch frames into a single `<0.1 ms` `drawImage` blit plus live tactical symbols (`~0.8–1.3 ms` total frame time at `3×` DPR).
    - Floating HUD capsules render through a dedicated WebGL refractive lens pass (`#liquidGlassCanvas`) with Snell's-law edge refraction, RGB chromatic dispersion, specular rim highlights, and spring-physics bottom sheets.

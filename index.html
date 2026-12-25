@@ -15230,6 +15230,40 @@ window.__createStep3IsvS2Edge = function(ctx) {
         return (val - Math.floor(val)) * 2.0 - 1.0;
       }
 
+      function projectXYToAxisS(axisId, ux, uy, hintSKm) {
+        const ax = AXES[axisId];
+        if (!ax || !Array.isArray(ax.pts_sxy) || ax.pts_sxy.length < 2) return Number(hintSKm || 0);
+        const pts = ax.pts_sxy;
+        const n = pts.length;
+        let iStart = 0, iEnd = n - 1;
+        if (Number.isFinite(hintSKm)) {
+          let lo = 0, hi = n - 1;
+          while (lo + 1 < hi) {
+            const mid = (lo + hi) >> 1;
+            if (pts[mid][0] <= hintSKm) lo = mid; else hi = mid;
+          }
+          const dHint = Math.hypot(ux - pts[lo][1], uy - pts[lo][2]);
+          if (dHint < 1400.0) {
+            iStart = Math.max(0, lo - 32);
+            iEnd = Math.min(n - 1, lo + 32);
+          }
+        }
+        let bestD2 = 1e18, bestS = pts[iStart][0];
+        for (let i = iStart; i < iEnd; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const dx = b[1] - a[1], dy = b[2] - a[2];
+          const l2 = dx * dx + dy * dy;
+          const t = l2 > 1e-3 ? Math.max(0.0, Math.min(1.0, ((ux - a[1]) * dx + (uy - a[2]) * dy) / l2)) : 0.0;
+          const px = a[1] + t * dx, py = a[2] + t * dy;
+          const d2 = (ux - px) * (ux - px) + (uy - py) * (uy - py);
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            bestS = a[0] + t * (b[0] - a[0]);
+          }
+        }
+        return bestS;
+      }
+
       function corridorFrameAtS(axisId, axLenKm, skKmIn) {
         const skKm = Math.max(0.0, Math.min(axLenKm, skKmIn));
         const samp = sampleAxisAtS(axisId, skKm);
@@ -16860,25 +16894,31 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
         if (isSettledEnd) {
           const remD = Math.hypot(exX - kin.x, exY - kin.y);
-          if (remD < 2.2 || uBpVal >= 0.9992 || dtSec <= 0 || dtSec > 32.0) {
+          const pStart = Math.atan2(kin.hy, kin.hx);
+          const pT = Math.atan2(exUy, exUx);
+          const prevSettleDpsi = Number(kin.lastFrameDpsi || 0.0);
+          if ((dtSec <= 0 || dtSec > 32.0 || state.currentT >= 479.5) || ((remD < 2.2 || uBpVal >= 0.9992) && Math.abs(prevSettleDpsi) <= 0.032)) {
             kin.x = exX; kin.y = exY;
             kin.prevSubX = exX; kin.prevSubY = exY;
             kin.hx = exUx; kin.hy = exUy;
             kin.speedMps = 0.0; kin.curvature = 0.0; kin.steerRad = 0.0; kin.latG = 0.0; kin.gradePct = 0.0;
-            kin.lastFrameDpsi = 0.0;
+            kin.lastFrameDpsi = wrapAnglePi(pT - pStart);
             const dTur = ((vehIdx % 3) - 1) * 0.09;
-            kin.turWorldAng = Math.atan2(exUy, exUx) + dTur;
+            kin.turWorldAng = pT + dTur;
             kin.turretRelRad = dTur;
             return;
           }
-          // Smooth endgame pit settle inside uBp in [0.996, 0.9992) without orbiting
-          const pStart = Math.atan2(kin.hy, kin.hx);
-          const wSnap = Math.min(1.0, Math.max(0.45, dtSec * 1.4));
+          // Smooth endgame pit settle without opposite-sign heading snap or orbiting
+          const wSnap = (remD < 2.2 || uBpVal >= 0.9992) ? 1.0 : Math.min(1.0, Math.max(0.45, dtSec * 1.4));
           kin.x += (exX - kin.x) * wSnap;
           kin.y += (exY - kin.y) * wSnap;
           kin.prevSubX = kin.x; kin.prevSubY = kin.y;
-          const pT = Math.atan2(exUy, exUx);
-          const pN = pStart + wrapAnglePi(pT - pStart) * wSnap;
+          let stepDpsi = wrapAnglePi(pT - pStart) * wSnap;
+          if (Math.abs(prevSettleDpsi) > 0.032 && prevSettleDpsi * stepDpsi < 0) {
+            const maxOpp = Math.min(0.28, 0.072 / Math.abs(prevSettleDpsi));
+            stepDpsi = stepDpsi > 0 ? Math.min(stepDpsi, maxOpp) : Math.max(stepDpsi, -maxOpp);
+          }
+          const pN = pStart + stepDpsi;
           kin.hx = Math.cos(pN); kin.hy = Math.sin(pN);
           kin.lastFrameDpsi = wrapAnglePi(pN - pStart);
           kin.speedMps = 0.0; kin.curvature = 0.0; kin.steerRad = 0.0; kin.latG = 0.0;
@@ -16899,12 +16939,54 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const runUx = vp.entryAzUx !== undefined ? vp.entryAzUx : exUx;
         const runUy = vp.entryAzUy !== undefined ? vp.entryAzUy : exUy;
 
-        const dDesX = des1.x - des0.x, dDesY = des1.y - des0.y;
+        let effDes0 = des0, effDes1 = des1;
+        let splineCatchupActive = false;
+        const rawErrToSlot = Math.hypot(des0.x - kin.x, des0.y - kin.y);
+        const catchErrGate = kin.inSplineCatchup ? 48.0 : 95.0;
+        if (
+          rawErrToSlot > catchErrGate &&
+          dtSec <= 32.0 &&
+          !vp.inBp &&
+          uBpVal <= 0.001 &&
+          !vp.inPaa &&
+          (vp._uBlendPaa || 0) < 0.05 &&
+          vp._axisId &&
+          AXES[vp._axisId]
+        ) {
+          const axLen = Number(vp._axLenKm || 35.0);
+          const sTargetKm = Number.isFinite(vp._effSkKm) ? vp._effSkKm : Number(vp.s || 0);
+          const sKinKm = projectXYToAxisS(vp._axisId, kin.x, kin.y, kin.lastAxisSKm !== undefined ? kin.lastAxisSKm : sTargetKm);
+          kin.lastAxisSKm = sKinKm;
+          const sLagGateKm = kin.inSplineCatchup ? 0.045 : 0.085;
+          if (sTargetKm - sKinKm > sLagGateKm) {
+            const rawStepM = Math.hypot(des1.x - des0.x, des1.y - des0.y);
+            const catchSpdMps = Math.min(16.5, Math.max(rawStepM / Math.max(0.05, dtSec) + 3.2, 10.5));
+            const sWay0 = Math.min(sTargetKm, sKinKm + 0.065);
+            const sWay1 = Math.min(sTargetKm, sWay0 + Math.max(0.015, (catchSpdMps * dtSec) / 1000.0));
+            const cfW0 = corridorFrameAtS(vp._axisId, axLen, sWay0);
+            const cfW1 = corridorFrameAtS(vp._axisId, axLen, sWay1);
+            if (cfW0 && cfW1) {
+              const lat0 = Math.max(-cfW0.safeR, Math.min(cfW0.safeL, vp._latM || 0.0));
+              const lat1 = Math.max(-cfW1.safeR, Math.min(cfW1.safeL, vp._latM || 0.0));
+              effDes0 = { x: cfW0.cx + lat0 * cfW0.nx, y: cfW0.cy + lat0 * cfW0.ny, ux: cfW0.tx, uy: cfW0.ty };
+              effDes1 = { x: cfW1.cx + lat1 * cfW1.nx, y: cfW1.cy + lat1 * cfW1.ny, ux: cfW1.tx, uy: cfW1.ty };
+              splineCatchupActive = true;
+            }
+          }
+        } else if (Number.isFinite(vp._effSkKm)) {
+          kin.lastAxisSKm = vp._effSkKm;
+        }
+        kin.inSplineCatchup = splineCatchupActive;
+
+        const dDesX = effDes1.x - effDes0.x, dDesY = effDes1.y - effDes0.y;
         const dDesM = Math.hypot(dDesX, dDesY);
-        const vDesMps = Math.min(20.0, dDesM / dtSec);
-        const hasCleanVel = dDesM > 0.45 && (((dDesX / dDesM) * des1.ux + (dDesY / dDesM) * des1.uy) >= 0.05);
-        const txVel = hasCleanVel ? (dDesX / dDesM) : des1.ux;
-        const tyVel = hasCleanVel ? (dDesY / dDesM) : des1.uy;
+        const vDesMps = splineCatchupActive
+          ? Math.min(16.8, Math.max(10.5, dDesM / Math.max(0.05, dtSec)))
+          : Math.min(20.0, dDesM / dtSec);
+        const minCleanStepM = Math.min(0.45, Math.max(0.012, 0.22 * dtSec));
+        const hasCleanVel = dDesM > minCleanStepM && (((dDesX / dDesM) * effDes1.ux + (dDesY / dDesM) * effDes1.uy) >= 0.05);
+        const txVel = hasCleanVel ? (dDesX / dDesM) : effDes1.ux;
+        const tyVel = hasCleanVel ? (dDesY / dDesM) : effDes1.uy;
 
         // Macro fast-forward safety (>32s sim step, e.g. 600x/1000x): relax cleanly onto desired trajectory
         if (dtSec > 32.0) {
@@ -16964,8 +17046,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
         for (let s = 1; s <= nSub; s++) {
           const f = s / nSub;
-          const gx = des0.x + (des1.x - des0.x) * f;
-          const gy = des0.y + (des1.y - des0.y) * f;
+          const gx = effDes0.x + (effDes1.x - effDes0.x) * f;
+          const gy = effDes0.y + (effDes1.y - effDes0.y) * f;
           const ex = gx - kin.x, ey = gy - kin.y;
           const dErr = Math.hypot(ex, ey);
           let psi = Math.atan2(kin.hy, kin.hx);
@@ -16973,12 +17055,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const latErr = -kin.hy * ex + kin.hx * ey;
           const insideTurnCircle = (Math.hypot(alongErr, Math.abs(latErr) - rMin) < rMin * 1.08);
 
-          // 1. Dubins Inside-Turning-Circle Anti-Orbit & Overwatch Braking Rule (0 circling, 0 stationary spin!)
+          // 1. Frame-Rate-Invariant Dubins Inside-Turning-Circle Anti-Orbit & Overwatch Braking Rule (0 circling, 0 120Hz/30x slow-pass freezes!)
           const holdSpeedThresh = isHoldPhase ? 2.25 : 0.60;
-          const holdOverwatch = (
-            dDesM < 1.6 ||
+          const stationarySlotHold = (vDesMps < (vp.inBp ? 0.28 : 0.34)) && (dErr < Math.max(58.0, 4.2 * rMin));
+          const holdOverwatch = !splineCatchupActive && (
+            stationarySlotHold ||
             (vDesMps < holdSpeedThresh && (
-              (!vp.inBp && (dErr < Math.max(52.0, 3.8 * rMin) || alongErr <= 8.0 || insideTurnCircle)) ||
+              (!vp.inBp && (dErr < Math.max(52.0, 3.8 * rMin) || (dErr < 110.0 && (alongErr <= 8.0 || insideTurnCircle)))) ||
               (vp.inBp && !isSettledEnd && (dErr < 6.0 || (alongErr <= 2.0 && insideTurnCircle)))
             ))
           );

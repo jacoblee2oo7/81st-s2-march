@@ -530,8 +530,31 @@ byOriginAndSpeed.OPORD.raf_300x = {
   maxDismountTetherM: Math.max(raf60.maxDismountTetherM, rafJit.maxDismountTetherM)
 };
 
+// Regression Gate: 30x default playback across Alpha Pass -> Gold/Bravo/Barium mountain bend (60Hz dtSec=0.50s & 120Hz dtSec=0.25s)
+// Asserts ZERO vehicles freeze in slow pass approaches or shortcut across the 1070m mountain south of Alpha Pass!
+let alphaSouthMountainHits = 0;
+for (const [dtMinProbe, t0P, t1P] of [[30.0 / 3600.0, 124.0, 145.0], [30.0 / 7200.0, 126.0, 140.0]]) {
+  sandbox.window.setOriginMode("OPORD");
+  sandbox.window.setEcoa("ECOA1");
+  sandbox.window.setBtgVariant("MECH_APC_21");
+  sandbox.window.setMarchMinute(t0P);
+  for (let t = t0P + dtMinProbe; t <= t1P; t += dtMinProbe) {
+    sandbox.window.setMarchMinute(t);
+    if (Math.abs(t - Math.round(t)) < dtMinProbe * 0.6) {
+      const vs = sandbox.window.getLatestFrameVehicles();
+      for (let vi = 0; vi < vs.length; vi++) {
+        const v = vs[vi];
+        if (v.x >= 552500 && v.x <= 554250 && v.y >= 3920800 && v.y <= 3921580) {
+          alphaSouthMountainHits += 1;
+        }
+      }
+    }
+  }
+}
+
 console.log(JSON.stringify({
   defaultSpeed: 30,
+  alphaSouthMountainHits,
   byOriginAndSpeed
 }));
 """
@@ -604,6 +627,7 @@ class TestVehicleKinematics(unittest.TestCase):
             self.assertTrue(lines, f"Expected JSON summary from multi-speed harness, got:\n{proc.stdout}")
             res = json.loads(lines[-1])
 
+        self.assertEqual(res["alphaSouthMountainHits"], 0, f"Vehicles crossed mountain south of Alpha Pass at 30x: {res}")
         for orig in ("OPORD", "NTC"):
             keys = ("20", "30", "60", "300", "300_30hz", "raf_300x") if orig == "OPORD" else ("20", "30", "60", "300", "300_30hz")
             for spd in keys:
