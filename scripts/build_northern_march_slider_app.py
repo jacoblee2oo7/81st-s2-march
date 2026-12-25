@@ -43,6 +43,7 @@ from ipb_compiler.layer7_workbench.ext_step1_cohort_physics import get_step1_coh
 from ipb_compiler.layer7_workbench.ext_step2_dem_envelopes import get_step2_dem_envelopes_js
 from ipb_compiler.layer7_workbench.ext_step3_isv_s2_edge import get_step3_isv_s2_edge_js
 from ipb_compiler.layer7_workbench.ext_step4_rehearsal_sandbox import get_step4_rehearsal_sandbox_js
+from ipb_compiler.layer7_workbench.ext_step5_pass_terrain_3d import get_step5_pass_terrain_3d_js
 from ipb_compiler.layer7_workbench.ext_step5_s2_study_suite import get_step5_s2_study_suite_js
 
 REPORTS_DIR = ROOT_DIR / "out" / "wargame_reports"
@@ -10464,7 +10465,16 @@ def build_northern_march_slider_html(
             };
             allVeh.push(vRec);
             if (!isGhost) {
-              GATES.forEach((gt) => {
+              // Highlight DEM-traced Pass Route (Ingress -> Saddle -> Debouch) & <=18 deg Mobility Envelope when any Pass/Gate is selected or hovered!
+          const activePassKey = state.selectedGateId || state.selectedPassId || state.hoveredPassId;
+          if (activePassKey && window.__extPass3d && typeof window.__extPass3d.drawMapPassCorridor === "function") {
+            const activePassProf = resolvePassProfile(activePassKey);
+            if (activePassProf) {
+              window.__extPass3d.drawMapPassCorridor(ctx, activePassProf, worldToScreen, cam.zoom, state);
+            }
+          }
+
+          GATES.forEach((gt) => {
                 const xy = gt.xy || [gt.x || 0, gt.y || 0];
                 const d = Math.hypot(vp.x - Number(xy[0]), vp.y - Number(xy[1]));
                 if (d <= 950) {
@@ -15979,7 +15989,7 @@ def build_northern_march_slider_html(
             if (canPlace(Math.round(ax + pOx), Math.round(ay + pOy), tw, th, opts)) {
               targetOffX = pOx; targetOffY = pOy; ok = true;
             } else {
-              const maxDrift = Math.max(tw * 1.65, 135);
+              const maxDrift = Math.min(54, Math.max(36, tw * 0.32));
               for (let mi = 0; mi < microNudges.length; mi++) {
                 const nOx = pOx + microNudges[mi][0];
                 const nOy = pOy + microNudges[mi][1];
@@ -16286,6 +16296,15 @@ def build_northern_march_slider_html(
             strokePair(isSelS ? 2.1 : 1.65, isSelS ? "#fde047" : strokeCol);
             ctx.restore();
           };
+
+          // Highlight DEM-traced Pass Route (Ingress -> Saddle -> Debouch) & <=18 deg Mobility Envelope when any Pass/Gate is selected or hovered!
+          const activePassKey = state.selectedGateId || state.selectedPassId || state.hoveredPassId;
+          if (activePassKey && window.__extPass3d && typeof window.__extPass3d.drawMapPassCorridor === "function") {
+            const activePassProf = resolvePassProfile(activePassKey);
+            if (activePassProf) {
+              window.__extPass3d.drawMapPassCorridor(ctx, activePassProf, worldToScreen, cam.zoom, state);
+            }
+          }
 
           GATES.forEach((gt) => {
             const xy = gt.xy || [gt.x || 0, gt.y || 0];
@@ -18044,6 +18063,14 @@ def build_northern_march_slider_html(
         const fmtWm = (m) => (m >= 1500 ? `${(m / 1000).toFixed(1)}k` : `${Math.round(m)}m`);
         const yCal25 = yBot - 13.5;
         const yCal18 = yBot - 4.0;
+        if (window.__extPass3d && typeof window.__extPass3d.buildTrueLidarPassXsecSvg === "function") {
+          return (
+            `<div class="pass-xsec-wrap">` +
+              `<div class="pass-xsec-hdr"><span>LiDAR Saddle Cross-Section (A&ndash;A&prime;)</span><span>${escHtml(prof.demSource || "2m/4m LiDAR")}</span></div>` +
+              window.__extPass3d.buildTrueLidarPassXsecSvg(prof, { largeLabels: false }) +
+            `</div>`
+          );
+        }
         return (
           `<div class="pass-xsec-wrap">` +
             `<div class="pass-xsec-hdr"><span>LiDAR Saddle Cross-Section</span><span>${escHtml(prof.demSource || "2m/10m 3DEP")}</span></div>` +
@@ -18094,8 +18121,12 @@ def build_northern_march_slider_html(
           }
         }
         if (!hasSel) {
+          body.dataset.passDomKey = "";
           body.innerHTML = "";
           return;
+        }
+        if (!(state.selectedGateId || state.selectedPassId)) {
+          body.dataset.passDomKey = "";
         }
         const setKind = (lbl) => { if (kindTag) kindTag.textContent = lbl; };
         const sc = currentScenario();
@@ -18414,6 +18445,11 @@ def build_northern_march_slider_html(
             const fmtW = (wm) => (wm >= 1500 ? `${(wm / 1000).toFixed(2)} km` : `${Math.round(wm)} m`);
             const jamNow = gid ? (frameData.gateJamCounts[gid] || 0) : 0;
             const haltNow = gid ? (frameData.gateHaltedCounts[gid] || 0) : 0;
+            const passDomKey = `${prof.id}|${currentScenarioKey()}|${jamNow}|${haltNow}`;
+            if (body.dataset.passDomKey === passDomKey && body.querySelector("#inspPass3dMount")) {
+              return;
+            }
+            body.dataset.passDomKey = passDomKey;
             const axesHtml = (prof.axesWithin500m && prof.axesWithin500m.length)
               ? `<div class="insp-note" style="margin-top:4px;border-left:3px solid var(--ui-blue);"><strong>Active Corridor Axes (&le;500m):</strong> ${escHtml(prof.axesWithin500m.join(" · "))}` +
                 (gt ? `<br/><strong>Passage Window:</strong> Lead <strong>${fmtMinShort(scM.head_t)}</strong>${scM.tail_t !== undefined ? ` &rarr; Tail <strong>${fmtMinShort(scM.tail_t)}</strong>` : ""}${scM.bn_pass_min ? ` (${Math.round(scM.bn_pass_min)}m BN pass)` : ""} · Queued: <strong>${jamNow}v</strong>${haltNow > 0 ? ` (<span style="color:var(--ui-opfor);">${haltNow} HALTED</span>)` : ""}` : "") +
@@ -18437,6 +18473,7 @@ def build_northern_march_slider_html(
               `<button class="bp-plt-chip active" id="btnCopyPassMgrs" title="Click to copy 8-digit MGRS" style="padding:1px 6px;">${escHtml(prof.mgrs)} &#x2398;</button>` +
               `<span>${escHtml(prof.sectorLabel)}</span></div>` +
               `<div class="insp-sub" style="margin-top:1px;">${escHtml(refsTxt)}</div>` +
+              `<div id="inspPass3dMount"></div>` +
               buildPassCrossSectionSvg(prof) +
               `<div style="display:flex;gap:5px;margin:5px 0 6px 0;flex-wrap:wrap;">` +
               `<button class="ctl-btn" style="flex:1.15;background:var(--ui-focal);border-color:var(--ui-focal);color:var(--ui-focal-fg);" id="btnInspFascam">Drop FASCAM</button>` +
@@ -18453,10 +18490,14 @@ def build_northern_march_slider_html(
               `<div class="kpi-box"><div class="kpi-box-lbl">Route / Azimuth</div><div class="kpi-box-val" style="font-size:calc(10.2px * var(--ui-scale));">${prof.hasRoute ? "Graded Track" : "Off-Road"} · ${Math.round(prof.corridorAzDeg)}&deg;</div></div></div>` +
               (prof.tacticalAssessment ? `<div class="insp-note"><strong>Tactical &amp; Engagement Assessment:</strong> ${escHtml(prof.tacticalAssessment)}</div>` : "") +
               axesHtml + sub2mHtml + disambHtml;
+            const p3dMount = document.getElementById("inspPass3dMount");
+            if (p3dMount && window.__extPass3d && typeof window.__extPass3d.mountInteractivePass3dCard === "function") {
+              window.__extPass3d.mountInteractivePass3dCard(p3dMount, prof, { large: false });
+            }
             const btnCp = document.getElementById("btnCopyPassMgrs");
             if (btnCp) btnCp.addEventListener("click", () => copyTextWithToast(prof.mgrs, `Copied Pass MGRS: ${prof.mgrs}`));
             const btnZm = document.getElementById("btnInspZoomSaddle");
-            if (btnZm) btnZm.addEventListener("click", () => setZoom(prof.isNarrow ? 18.0 : 8.0, prof.xy[0], prof.xy[1]));
+            if (btnZm) btnZm.addEventListener("click", () => selectPassOrGate(prof.id, { zoomTarget: true, zoom: prof.isNarrow ? 20.0 : 14.0, openInspector: true }));
             const btnJmp = document.getElementById("btnInspJumpArrival");
             if (btnJmp && hasArrivalT) btnJmp.addEventListener("click", () => { stopPlayback(); setMarchMinute(Number(scM.head_t)); });
             const fb = document.getElementById("btnInspFascam");
@@ -19379,11 +19420,18 @@ def build_northern_march_slider_html(
         if (opts && opts.openInspector !== false) {
           setRightTab("salute");
         }
-        if (opts && opts.zoomTarget) {
+        const isMobPortrait = (viewW <= 820 && viewH > viewW && (!opts || opts.openInspector !== false));
+        if (opts && (opts.zoomTarget || (opts.frameUpperSheet && isMobPortrait))) {
           const targetZ = opts.zoom !== undefined
             ? Number(opts.zoom)
-            : (prof.isNarrow ? Math.max(cam.zoom, 14.0) : Math.max(cam.zoom, 6.0));
-          setZoom(targetZ, prof.xy[0], prof.xy[1]);
+            : (opts.zoomTarget
+              ? (prof.isNarrow ? Math.max(cam.zoom, isMobPortrait ? 20.0 : 14.0) : Math.max(cam.zoom, isMobPortrait ? 16.0 : 8.0))
+              : Math.max(cam.zoom, 16.0));
+          const targetS = basePxPerM() * targetZ;
+          const cyTarget = isMobPortrait
+            ? (prof.xy[1] - (viewH * 0.19) / Math.max(1e-6, targetS))
+            : prof.xy[1];
+          setZoom(targetZ, prof.xy[0], cyTarget);
         }
         renderAll();
         return prof;
@@ -23715,8 +23763,8 @@ def build_northern_march_slider_html(
           if (hit.type === "reader_ptr") { focusReaderPointer(hit.ptrIdx, { fly: true, smooth: true }); return true; }
           else if (hit.type === "c2_node") { state.selectedC2NodeId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
           else if (hit.type === "sentinel") { state.selectedSentinelId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); }
-          else if (hit.type === "gate") { selectPassOrGate(hit.id, { openInspector: true }); return true; }
-          else if (hit.type === "pass") { selectPassOrGate(hit.id, { openInspector: true }); return true; }
+          else if (hit.type === "gate") { selectPassOrGate(hit.id, { openInspector: true, frameUpperSheet: true }); return true; }
+          else if (hit.type === "pass") { selectPassOrGate(hit.id, { openInspector: true, frameUpperSheet: true }); return true; }
           else if (hit.type === "red_paa") { if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedPaaId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); return true; }
           else if (hit.type === "red_enai") { if (!hasActiveInspectorSelection()) state.prevUnitZoomCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, bookmark: state.activeBookmark || "" }; state.selectedRedEnaiId = hit.id; state.selectedBnId = null; state.selectedGateId = null; state.selectedPassId = null; setRightTab("salute"); renderAll(); zoomToSelectedExtent({ smooth: true, recordBack: true }); return true; }
           renderAll();
@@ -25288,6 +25336,7 @@ def build_northern_march_slider_html(
         get_step2_dem_envelopes_js(),
         get_step3_isv_s2_edge_js(),
         get_step4_rehearsal_sandbox_js(),
+        get_step5_pass_terrain_3d_js(),
         get_step5_s2_study_suite_js(),
     ])
 

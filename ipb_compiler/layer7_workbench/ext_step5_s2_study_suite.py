@@ -1964,12 +1964,19 @@ def get_step5_s2_study_suite_js() -> str:
 
           <div class="s2s-grid-2">
             <div class="s2s-box">
-              <div class="s2s-box-hdr"><span>Live Bare-Earth LiDAR Topo Cutout</span><span>Transect A&ndash;A&prime;</span></div>
-              <canvas class="s2s-lidar-canvas" id="cnvTerrainLidar"></canvas>
+              <div class="s2s-box-hdr"><span>Interactive 3D Isometric Sand-Table &amp; Pass Route</span><span>Drag 360&deg; / 2D Toggle</span></div>
+              <div id="mountStudyPass3d"></div>
             </div>
             <div class="s2s-box">
-              <div class="s2s-box-hdr"><span>Perpendicular Cross-Throat Profile (A&ndash;A&prime;)</span><span>Real DEM Raycast</span></div>
-              ${buildLivePassTransectSvg(p)}
+              <div class="s2s-box-hdr"><span>Local Canyon Cross-Section (A&ndash;A&prime;)</span><span>Real DEM Raycast</span></div>
+              ${(window.__extPass3d && typeof window.__extPass3d.buildTrueLidarPassXsecSvg === "function")
+                ? window.__extPass3d.buildTrueLidarPassXsecSvg({
+                    id: p.id, passId: p.id, xy: p.true_saddle_xy || [554451, 3919539],
+                    corridorAzDeg: p.corridor_azimuth_deg, saddleElevM: p.saddle_elev_m,
+                    throatW18M: p.throat_width_18deg_m, throatW25M: p.throat_width_25deg_m,
+                    demSource: p.dem_source
+                  }, { largeLabels: true })
+                : buildLivePassTransectSvg(p)}
             </div>
           </div>
 
@@ -2124,6 +2131,16 @@ def get_step5_s2_study_suite_js() -> str:
       if (mode === "quiz") {
         bindQuizEvents(stage, "terrain");
       } else if (sel) {
+        const mount3d = stage.querySelector("#mountStudyPass3d");
+        if (mount3d && sel.kind === "PASS" && window.__extPass3d && typeof window.__extPass3d.mountInteractivePass3dCard === "function") {
+          const p = sel.raw;
+          window.__extPass3d.mountInteractivePass3dCard(mount3d, {
+            id: p.id, passId: p.id, xy: p.true_saddle_xy || [554451, 3919539],
+            corridorAzDeg: p.corridor_azimuth_deg, saddleElevM: p.saddle_elev_m,
+            throatW18M: p.throat_width_18deg_m, throatW25M: p.throat_width_25deg_m,
+            demSource: p.dem_source
+          }, { large: true });
+        }
         const cnv = stage.querySelector("#cnvTerrainLidar");
         if (cnv) {
           if (sel.kind === "PASS") {
