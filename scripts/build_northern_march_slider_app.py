@@ -25850,7 +25850,7 @@ def build_northern_march_slider_html(
         (pwa_dir / "favicon-32.png").write_bytes(icons_pack["favicon_32"])
 
         pwa_manifest = {
-            "id": "./?pwa=81mbct-s2-march-v35",
+            "id": "./?pwa=81mbct-s2-march",
             "name": "81st MBCT S2 — OPFOR Tactical Workbench",
             "short_name": "81st S2",
             "description": "100% Offline Fort Irwin / NTC 12-COA OPFOR Approach March & Bare-Earth LiDAR Wargame Workbench",
@@ -25882,10 +25882,13 @@ def build_northern_march_slider_html(
       });
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then((reg) => {
-          reg.update().catch(() => {});
+          const checkUpdate = () => { reg.update().catch(() => {}); };
+          checkUpdate();
           document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") reg.update().catch(() => {});
+            if (document.visibilityState === "visible") checkUpdate();
           });
+          window.addEventListener("pageshow", checkUpdate);
+          window.addEventListener("online", checkUpdate);
         }).catch(() => {});
       });
     }
@@ -25923,7 +25926,7 @@ const PRECACHE_ASSETS = [
 self.addEventListener("install", (event) => {{
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(PRECACHE_ASSETS.map((url) => fetch(url, {{ cache: "no-cache" }}).then((r) => cache.put(url, r))))
+      Promise.all(PRECACHE_ASSETS.map((url) => fetch(url, {{ cache: "reload" }}).then((r) => cache.put(url, r))))
     ).then(() => self.skipWaiting())
   );
 }});
@@ -25939,8 +25942,16 @@ self.addEventListener("activate", (event) => {{
 self.addEventListener("fetch", (event) => {{
   if (event.request.method !== "GET") return;
   const reqPath = new URL(event.request.url).pathname;
-  if (reqPath.endsWith("/desktop.html") || reqPath.endsWith("/simulator.html") || reqPath.endsWith(".pdf") || reqPath.endsWith(".zip") || reqPath.endsWith(".mp4")) return;
+  const swDir = new URL("./", self.registration.scope).pathname;
   const isNav = event.request.mode === "navigate" || event.request.destination === "document";
+  if (
+    reqPath.endsWith("/desktop.html") ||
+    reqPath.endsWith("/simulator.html") ||
+    reqPath.endsWith(".pdf") ||
+    reqPath.endsWith(".zip") ||
+    reqPath.endsWith(".mp4") ||
+    (isNav && reqPath !== swDir && reqPath !== (swDir + "index.html"))
+  ) return;
   if (isNav) {{
     event.respondWith(
       new Promise((resolve) => {{
@@ -25953,15 +25964,18 @@ self.addEventListener("fetch", (event) => {{
         }}, 3500);
         fetch(event.request, {{ cache: "no-cache" }}).then((resp) => {{
           clearTimeout(timer);
-          if (settled) return;
           if (resp && resp.status === 200) {{
             const copy = resp.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-            settled = true;
-            resolve(resp);
+            if (!settled) {{
+              settled = true;
+              resolve(resp);
+            }}
             return;
           }}
-          caches.match("./index.html", {{ ignoreSearch: true }}).then((c) => {{ settled = true; resolve(c || resp); }});
+          if (!settled) {{
+            caches.match("./index.html", {{ ignoreSearch: true }}).then((c) => {{ settled = true; resolve(c || resp); }});
+          }}
         }}).catch(() => {{
           clearTimeout(timer);
           if (settled) return;

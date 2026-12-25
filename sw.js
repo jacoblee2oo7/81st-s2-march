@@ -1,5 +1,5 @@
 // 81st MBCT S2 Tactical Workbench — Network-First + Instant Offline Cache Service Worker
-const CACHE_NAME = "81mbct-s2-march-349bed62d5";
+const CACHE_NAME = "81mbct-s2-march-4420729d70";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -14,7 +14,7 @@ const PRECACHE_ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(PRECACHE_ASSETS.map((url) => fetch(url, { cache: "no-cache" }).then((r) => cache.put(url, r))))
+      Promise.all(PRECACHE_ASSETS.map((url) => fetch(url, { cache: "reload" }).then((r) => cache.put(url, r))))
     ).then(() => self.skipWaiting())
   );
 });
@@ -30,8 +30,16 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const reqPath = new URL(event.request.url).pathname;
-  if (reqPath.endsWith("/desktop.html") || reqPath.endsWith("/simulator.html") || reqPath.endsWith(".pdf") || reqPath.endsWith(".zip") || reqPath.endsWith(".mp4")) return;
+  const swDir = new URL("./", self.registration.scope).pathname;
   const isNav = event.request.mode === "navigate" || event.request.destination === "document";
+  if (
+    reqPath.endsWith("/desktop.html") ||
+    reqPath.endsWith("/simulator.html") ||
+    reqPath.endsWith(".pdf") ||
+    reqPath.endsWith(".zip") ||
+    reqPath.endsWith(".mp4") ||
+    (isNav && reqPath !== swDir && reqPath !== (swDir + "index.html"))
+  ) return;
   if (isNav) {
     event.respondWith(
       new Promise((resolve) => {
@@ -44,15 +52,18 @@ self.addEventListener("fetch", (event) => {
         }, 3500);
         fetch(event.request, { cache: "no-cache" }).then((resp) => {
           clearTimeout(timer);
-          if (settled) return;
           if (resp && resp.status === 200) {
             const copy = resp.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-            settled = true;
-            resolve(resp);
+            if (!settled) {
+              settled = true;
+              resolve(resp);
+            }
             return;
           }
-          caches.match("./index.html", { ignoreSearch: true }).then((c) => { settled = true; resolve(c || resp); });
+          if (!settled) {
+            caches.match("./index.html", { ignoreSearch: true }).then((c) => { settled = true; resolve(c || resp); });
+          }
         }).catch(() => {
           clearTimeout(timer);
           if (settled) return;

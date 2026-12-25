@@ -10,7 +10,7 @@ An end-to-end **7-Layer Digital IPB Compiler** and **zero-CDN offline tactical w
 
 | Edition | Live URL | Best For |
 | :--- | :--- | :--- |
-| **iPhone / iPad Field Edition (PWA, v39)** | https://jacoblee2oo7.github.io/81st-s2-march/v39/ | iPhone & iPad Safari (**Share → Add to Home Screen** for borderless 120Hz Smoked Sapphire Liquid Glass + full Airplane-Mode offline cache) |
+| **iPhone / iPad Field Edition (Offline PWA)** | https://jacoblee2oo7.github.io/81st-s2-march/ | iPhone & iPad Safari (**Share → Add to Home Screen** — evergreen URL auto-updates saved Home-Screen apps on future `v40+` pushes + full Airplane-Mode offline cache) |
 | **Full Desktop TOC Workbench (`40 MB`)** | https://jacoblee2oo7.github.io/81st-s2-march/desktop.html | Mac / Windows Chrome, Safari, or Edge (`0.49m / 2m / 4m` multi-res LiDAR + zoom tiles, Marey & Ruck-March Accordion strips, live 60-NAI / SPOTREP / FASCAM / LOS tools) |
 | **iPhone 16 Pro Physical Bezel Simulator** | https://jacoblee2oo7.github.io/81st-s2-march/simulator.html | Previewing the `393 × 852 pt` (`3×` `460 PPI`) Smoked Crystal vs Water-Clear Liquid Glass mobile experience on a desktop monitor |
 | **11×17 Threat Catalog PDFs, Offline `.zip` & HD Video** | https://github.com/jacoblee2oo7/81st-s2-march/releases/tag/v39.0 | Downloadable `73 MB` 11×17 DB-Compiled Threat Template Catalog PDF, `11 MB` 11×17 March Event Template PDF, `16.3 MB` offline HTML bundle, and `11 MB` HD Director's Cut MP4 |
@@ -73,7 +73,7 @@ flowchart LR
     JSON3 --> COMP
     EXT["ipb_compiler/layer7_workbench/<br/>Steps 1-4 Cohort, DEM, ISV & Sandbox"] --> COMP
     COMP --> OUT1["Desktop TOC Workbench<br/>desktop.html / Slider.html"]
-    COMP --> OUT2["Mobile Field Edition & Offline PWA<br/>index.html / v39/ / simulator.html"]
+    COMP --> OUT2["Mobile Field Edition & Offline PWA<br/>index.html / simulator.html"]
 ```
 
 ---
@@ -82,8 +82,7 @@ flowchart LR
 
 ```text
 .
-├── index.html / sw.js / manifest.webmanifest   # Live root iPhone/iPad Offline PWA (GitHub Pages /)
-├── v39/                                        # Pinned v39 PWA snapshot (GitHub Pages /v39/)
+├── index.html / sw.js / manifest.webmanifest   # Evergreen iPhone/iPad Offline PWA (GitHub Pages / — auto-updates saved Home-Screen apps!)
 ├── desktop.html                                # Full 40 MB Desktop TOC Workbench (GitHub Pages /desktop.html)
 ├── simulator.html                              # 3x Super-Retina iPhone 16 Pro Bezel Preview (/simulator.html)
 ├── assets/

@@ -32479,10 +32479,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
       });
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then((reg) => {
-          reg.update().catch(() => {});
+          const checkUpdate = () => { reg.update().catch(() => {}); };
+          checkUpdate();
           document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") reg.update().catch(() => {});
+            if (document.visibilityState === "visible") checkUpdate();
           });
+          window.addEventListener("pageshow", checkUpdate);
+          window.addEventListener("online", checkUpdate);
         }).catch(() => {});
       });
     }
