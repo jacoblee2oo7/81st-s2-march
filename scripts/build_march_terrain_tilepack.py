@@ -725,30 +725,58 @@ def _encode_lorenzo_deflate_b64(q: np.ndarray) -> str:
 
 
 def _build_hi_lidar_patches() -> list[dict[str, Any]]:
-    """Build 8 multi-tier (4m / 10m / 12m, 0.25m vertical precision) bare-earth LiDAR DEM patches across all battle zones."""
+    """Build 10 multi-tier (4m / 5m / 10m / 12m / 16m, 0.15m vertical precision) anti-aliased bare-earth LiDAR & 10m-3DEP DEM patches across all battle & approach zones."""
     patch_specs: list[tuple[str, str, float, list[float], bool]] = [
         ("razish_mout_4m", "K1 Razish MOUT & Outer AT Ditch 4m LiDAR", 4.0, [541800.0, 3908800.0, 545600.0, 3912000.0], False),
         ("whale_gap_4m", "K4 Whale Gap Throat 2m/4m LiDAR", 4.0, [545200.0, 3895600.0, 549600.0, 3899200.0], True),
+        ("alpha_barium_k6_5m", "Bisyardam, Alpha/Gold/Bravo/Barium & K6 Granite 5m LiDAR", 5.0, [548400.0, 3918200.0, 555900.0, 3924600.0], False),
         ("razish_crash_10m", "Central Corridor (Razish -> Crash Hill) 10m LiDAR", 10.0, [536000.0, 3905500.0, 546800.0, 3913000.0], False),
         ("whale_langford_12m", "Southern Corridor (Whale -> Langford) 12m LiDAR", 12.0, [534000.0, 3893000.0, 552480.0, 3901040.0], True),
-        ("siberia_iron_12m", "Siberia Hinge & Iron Triangle 12m LiDAR", 12.0, [546500.0, 3905000.0, 556100.0, 3914840.0], False),
-        ("granite_barasu_12m", "K6 Granite, Alpha/Bravo & Barasu 12m LiDAR", 12.0, [544000.0, 3914500.0, 556480.0, 3924100.0], False),
+        ("siberia_iron_12m", "Siberia Hinge, East Range & Iron Triangle 12m LiDAR", 12.0, [546500.0, 3905000.0, 558500.0, 3915060.0], False),
+        ("granite_barasu_12m", "Brown N Gap, Granite Gap, K6, Alpha/Bravo & Barasu 12m LiDAR", 12.0, [538400.0, 3914500.0, 561200.0, 3925040.0], False),
         ("ujen_drinkwater_12m", "Ujen, Brown Pass & Drinkwater 12m LiDAR", 12.0, [530500.0, 3910500.0, 544420.0, 3919500.0], False),
         ("debnam_bicycle_12m", "Debnam Pass & Bicycle Lake West 12m LiDAR", 12.0, [531500.0, 3901000.0, 538460.0, 3909040.0], False),
+        ("northern_approach_16m", "Northern Approach (Bisyardam N -> Two Springs -> TAA North) 18m 3DEP", 18.0, [532000.0, 3924320.0, 562420.0, 3936470.0], False),
     ]
     patches_out: list[dict[str, Any]] = []
-    elev_scale = 0.25
-    with rasterio.open(RAVEN_4M_DEM_TIF) as src4, rasterio.open(WHALE_2M_DEM_TIF) as src2:
+    elev_scale = 0.20
+    with (
+        rasterio.open(RAVEN_4M_DEM_TIF) as src4,
+        rasterio.open(WHALE_2M_DEM_TIF) as src2,
+        rasterio.open(MASTER_10M_DEM_TIF) as src10,
+        rasterio.open(REGIONAL_30M_DEM_TIF) as src30,
+    ):
         wb2 = src2.bounds
+        b4_top = float(src4.bounds.top)   # 3925000.0
+        b10_top = float(src10.bounds.top) # 3935000.0
         for pid, label, cell_m, b, fuse_whale2m in patch_specs:
             xmin, ymin, xmax, ymax = b
             nx = int(round((xmax - xmin) / cell_m))
             ny = int(round((ymax - ymin) / cell_m))
-            win4 = from_bounds(xmin, ymin, xmax, ymax, src4.transform)
-            arr = src4.read(1, window=win4, out_shape=(ny, nx), resampling=Resampling.bilinear).astype(np.float32)
-            bad = (~np.isfinite(arr)) | (arr < -50.0) | (arr > 3600.0)
-            if np.any(bad):
-                arr = _smooth_fill_invalid(arr, ~bad, sigma=1.0)
+            row_ys = ymax - (np.arange(ny, dtype=np.float64) + 0.5) * cell_m
+
+            # Base layer: 30m Regional 3DEP -> 10m Master DEM -> 4m Raven Special LiDAR (anti-aliased Resampling.average when downsampling!)
+            res30 = Resampling.average if cell_m > 34.0 else Resampling.cubic_spline
+            arr30 = src30.read(1, window=from_bounds(xmin, ymin, xmax, ymax, src30.transform), out_shape=(ny, nx), resampling=res30, boundless=True, fill_value=np.nan).astype(np.float32)
+            bad30 = (~np.isfinite(arr30)) | (arr30 < -50.0) | (arr30 > 3600.0)
+            if np.any(bad30):
+                arr30 = _smooth_fill_invalid(arr30, ~bad30, sigma=1.0)
+            arr = arr30.copy()
+
+            if ymin < b10_top:
+                res10 = Resampling.average if cell_m > 11.5 else Resampling.cubic_spline
+                arr10 = src10.read(1, window=from_bounds(xmin, ymin, xmax, ymax, src10.transform), out_shape=(ny, nx), resampling=res10, boundless=True, fill_value=np.nan).astype(np.float32)
+                v10 = np.isfinite(arr10) & (arr10 > -50.0) & (arr10 < 3600.0)
+                w10 = np.clip((b10_top - row_ys) / 220.0, 0.0, 1.0).astype(np.float32)[:, None]
+                arr = np.where(v10, arr10 * w10 + arr * (1.0 - w10), arr)
+
+            if ymin < b4_top:
+                res4 = Resampling.average if cell_m > 4.6 else Resampling.bilinear
+                arr4 = src4.read(1, window=from_bounds(xmin, ymin, xmax, ymax, src4.transform), out_shape=(ny, nx), resampling=res4, boundless=True, fill_value=np.nan).astype(np.float32)
+                v4 = np.isfinite(arr4) & (arr4 > -50.0) & (arr4 < 3600.0)
+                w4 = np.clip((b4_top - row_ys) / 220.0, 0.0, 1.0).astype(np.float32)[:, None]
+                arr = np.where(v4, arr4 * w4 + arr * (1.0 - w4), arr)
+
             if fuse_whale2m:
                 ox0, oy0 = max(xmin, float(wb2.left)), max(ymin, float(wb2.bottom))
                 ox1, oy1 = min(xmax, float(wb2.right)), min(ymax, float(wb2.top))
@@ -758,15 +786,16 @@ def _build_hi_lidar_patches() -> list[dict[str, Any]]:
                     r0 = max(0, int(round((ymax - oy1) / cell_m)))
                     r1 = min(ny, int(round((ymax - oy0) / cell_m)))
                     if c1 > c0 and r1 > r0:
+                        res2 = Resampling.average if cell_m > 2.3 else Resampling.bilinear
                         win2 = from_bounds(
                             xmin + c0 * cell_m, ymax - r1 * cell_m, xmin + c1 * cell_m, ymax - r0 * cell_m, src2.transform
                         )
-                        sub2 = src2.read(1, window=win2, out_shape=(r1 - r0, c1 - c0), resampling=Resampling.bilinear).astype(np.float32)
+                        sub2 = src2.read(1, window=win2, out_shape=(r1 - r0, c1 - c0), resampling=res2).astype(np.float32)
                         v2 = np.isfinite(sub2) & (sub2 > -50.0) & (sub2 < 3600.0)
                         arr[r0:r1, c0:c1] = np.where(v2, sub2, arr[r0:r1, c0:c1])
             q = np.rint(arr / elev_scale).astype(np.int32)
             b64 = _encode_lorenzo_deflate_b64(q)
-            print(f"  [HDEM] {pid:22s} | {nx:4d}x{ny:3d} @ {cell_m:4.1f}m | b64={len(b64)/1024:6.1f} KB")
+            print(f"  [HDEM] {pid:22s} | {nx:4d}x{ny:4d} @ {cell_m:4.1f}m | b64={len(b64)/1024:6.1f} KB")
             patches_out.append({
                 "id": pid,
                 "label": label,

@@ -3849,28 +3849,65 @@ def build_northern_march_slider_html(
         return r0 * wy0 + r1 * wy1 + r2 * wy2 + r3 * wy3;
       }
 
-      function sampleFineElev(ux, uy) {
+      function samplePatchBilinear(lv, ux, uy) {
+        const nx = lv.nx, ny = lv.ny, elev = lv.elev;
+        const fx = Math.max(0, Math.min(nx - 1, ((ux - lv.xmin) / (lv.xmax - lv.xmin)) * (nx - 1)));
+        const fy = Math.max(0, Math.min(ny - 1, ((lv.ymax - uy) / (lv.ymax - lv.ymin)) * (ny - 1)));
+        const i0 = Math.floor(fx), j0 = Math.floor(fy);
+        const i1 = i0 + 1 < nx ? i0 + 1 : nx - 1;
+        const j1 = j0 + 1 < ny ? j0 + 1 : ny - 1;
+        const tx = fx - i0, ty = fy - j0, itx = 1.0 - tx;
+        const r0 = j0 * nx, r1 = j1 * nx;
+        return (elev[r0 + i0] * itx + elev[r0 + i1] * tx) * (1.0 - ty) +
+               (elev[r1 + i0] * itx + elev[r1 + i1] * tx) * ty;
+      }
+
+      function samplePatchAtScale(p, ux, uy, targetCellM) {
+        if (!targetCellM || targetCellM <= p.cellM * 1.18 || !p.mips || !p.mips.length) {
+          return samplePatchBicubic(p, ux, uy);
+        }
+        const mips = p.mips;
+        let lv0 = p, lv1 = mips[0];
+        for (let m = 0; m < mips.length; m++) {
+          if (targetCellM <= mips[m].cellM) {
+            lv1 = mips[m];
+            lv0 = m === 0 ? p : mips[m - 1];
+            const t = Math.max(0.0, Math.min(1.0, (targetCellM - lv0.cellM) / Math.max(0.1, lv1.cellM - lv0.cellM)));
+            const z0 = (lv0 === p) ? samplePatchBilinear(p, ux, uy) : samplePatchBilinear(lv0, ux, uy);
+            const z1 = samplePatchBilinear(lv1, ux, uy);
+            return z0 * (1.0 - t) + z1 * t;
+          }
+        }
+        return samplePatchBilinear(mips[mips.length - 1], ux, uy);
+      }
+
+      function sampleFineElevMip(ux, uy, targetCellM) {
         for (let i = 0; i < HI_PATCHES.length; i++) {
           const p = HI_PATCHES[i];
           if (ux >= p.xmin && ux <= p.xmax && uy >= p.ymin && uy <= p.ymax) {
-            const zP = samplePatchBicubic(p, ux, uy);
+            const zP = samplePatchAtScale(p, ux, uy, targetCellM);
             const dEdge = Math.min(ux - p.xmin, p.xmax - ux, uy - p.ymin, p.ymax - uy);
-            if (dEdge >= 75.0) return zP;
-            // Smooth 75m feather into next patch or 100m bicubic DEM (zero boundary seam!)
+            if (dEdge >= 110.0) return zP;
+            // Smooth C1 Hermite 110m feather into next patch or 100m bicubic DEM (zero boundary seam!)
             let zBg = null;
             for (let j = i + 1; j < HI_PATCHES.length; j++) {
               const q = HI_PATCHES[j];
-              if (ux >= q.xmin + 40 && ux <= q.xmax - 40 && uy >= q.ymin + 40 && uy <= q.ymax - 40) {
-                zBg = samplePatchBicubic(q, ux, uy);
+              if (ux >= q.xmin + 45 && ux <= q.xmax - 45 && uy >= q.ymin + 45 && uy <= q.ymax - 45) {
+                zBg = samplePatchAtScale(q, ux, uy, targetCellM);
                 break;
               }
             }
             if (zBg === null) zBg = sampleBicubic100m(ux, uy);
-            const w = Math.max(0.0, Math.min(1.0, dEdge / 75.0));
+            const u = Math.max(0.0, Math.min(1.0, dEdge / 110.0));
+            const w = u * u * (3.0 - 2.0 * u);
             return zP * w + zBg * (1.0 - w);
           }
         }
         return sampleBicubic100m(ux, uy);
+      }
+
+      function sampleFineElev(ux, uy) {
+        return sampleFineElevMip(ux, uy, 0.0);
       }
 
       function sampleFineSlopeDeg(ux, uy, spanM = 6.0) {
@@ -3907,6 +3944,67 @@ def build_northern_march_slider_html(
         return f32;
       }
 
+      function deterraceAndBuildPatchMips(rawElev, nx, ny, xmin, ymin, xmax, ymax, cellM, elevScale) {
+        // Sub-quantization clamped separable Gaussian de-terracing: strictly stays inside ±0.88*elevScale
+        // (lossless quantization bin!) while eliminating 15-25cm staircase derivatives on gentle slopes.
+        const maxD = Math.max(0.06, elevScale * 0.88);
+        let src = rawElev;
+        const tmp = new Float32Array(nx * ny);
+        const cur = new Float32Array(nx * ny);
+        for (let pass = 0; pass < 2; pass++) {
+          for (let y = 0; y < ny; y++) {
+            const r = y * nx;
+            tmp[r] = 0.70 * src[r] + 0.30 * src[r + 1];
+            for (let x = 1; x < nx - 1; x++) {
+              tmp[r + x] = 0.23 * src[r + x - 1] + 0.54 * src[r + x] + 0.23 * src[r + x + 1];
+            }
+            tmp[r + nx - 1] = 0.70 * src[r + nx - 1] + 0.30 * src[r + nx - 2];
+          }
+          for (let y = 0; y < ny; y++) {
+            const r = y * nx;
+            const rU = (y > 0 ? y - 1 : 0) * nx;
+            const rD = (y + 1 < ny ? y + 1 : ny - 1) * nx;
+            for (let x = 0; x < nx; x++) {
+              const sm = 0.23 * tmp[rU + x] + 0.54 * tmp[r + x] + 0.23 * tmp[rD + x];
+              const diff = sm - rawElev[r + x];
+              cur[r + x] = rawElev[r + x] + (diff > maxD ? maxD : (diff < -maxD ? -maxD : diff));
+            }
+          }
+          if (pass === 0) src = cur.slice();
+        }
+        // Build 3 anti-aliased box-filtered mip levels (2x, 4x, 8x) preserving exact outer bounds [xmin..xmax, ymin..ymax]
+        const mips = [];
+        let prev = { nx, ny, xmin, ymin, xmax, ymax, cellM, elev: cur };
+        for (let lv = 0; lv < 3; lv++) {
+          const mNx = Math.max(8, (prev.nx + 1) >> 1);
+          const mNy = Math.max(8, (prev.ny + 1) >> 1);
+          if (mNx >= prev.nx - 1 || mNy >= prev.ny - 1) break;
+          const mElev = new Float32Array(mNx * mNy);
+          const pElev = prev.elev, pNx = prev.nx, pNy = prev.ny;
+          const sx = (pNx - 1) / (mNx - 1), sy = (pNy - 1) / (mNy - 1);
+          for (let my = 0; my < mNy; my++) {
+            const fy = my * sy;
+            const y0 = Math.max(0, Math.floor(fy - 0.5)), y1 = Math.min(pNy - 1, Math.ceil(fy + 0.5));
+            const ym = Math.min(pNy - 1, Math.round(fy));
+            const rOff = my * mNx;
+            for (let mx = 0; mx < mNx; mx++) {
+              const fx = mx * sx;
+              const x0 = Math.max(0, Math.floor(fx - 0.5)), x1 = Math.min(pNx - 1, Math.ceil(fx + 0.5));
+              const xm = Math.min(pNx - 1, Math.round(fx));
+              mElev[rOff + mx] = (
+                pElev[ym * pNx + xm] * 0.40 +
+                (pElev[y0 * pNx + x0] + pElev[y0 * pNx + x1] + pElev[y1 * pNx + x0] + pElev[y1 * pNx + x1]) * 0.15
+              );
+            }
+          }
+          const mCell = (xmax - xmin) / (mNx - 1);
+          const nextMip = { nx: mNx, ny: mNy, xmin, ymin, xmax, ymax, cellM: mCell, elev: mElev };
+          mips.push(nextMip);
+          prev = nextMip;
+        }
+        return { elev: cur, mips };
+      }
+
       (async function hydrateHiLidarPatches() {
         const rawList = TERRAIN.hi_lidar_patches;
         if (!Array.isArray(rawList) || !rawList.length || typeof DecompressionStream === "undefined") return;
@@ -3919,13 +4017,17 @@ def build_northern_march_slider_html(
             const ds = new DecompressionStream("deflate");
             const stream = new Blob([comp]).stream().pipeThrough(ds);
             const ab = await new Response(stream).arrayBuffer();
-            const elev = decodeLorenzoBuffer(new Uint8Array(ab), Number(rp.nx), Number(rp.ny), Number(rp.elev_scale || 0.25));
+            const nx = Number(rp.nx), ny = Number(rp.ny);
+            const cellM = Number(rp.cell_m || 10), eScale = Number(rp.elev_scale || 0.20);
             const b = rp.bounds || BOUNDS;
+            const xmin = Number(b[0]), ymin = Number(b[1]), xmax = Number(b[2]), ymax = Number(b[3]);
+            const rawElev = decodeLorenzoBuffer(new Uint8Array(ab), nx, ny, eScale);
+            const built = deterraceAndBuildPatchMips(rawElev, nx, ny, xmin, ymin, xmax, ymax, cellM, eScale);
             decoded.push({
-              id: rp.id, label: rp.label, cellM: Number(rp.cell_m || 10),
-              nx: Number(rp.nx), ny: Number(rp.ny),
-              xmin: Number(b[0]), ymin: Number(b[1]), xmax: Number(b[2]), ymax: Number(b[3]),
-              elev
+              id: rp.id, label: rp.label, cellM,
+              nx, ny, xmin, ymin, xmax, ymax,
+              elev: built.elev,
+              mips: built.mips
             });
           }
           decoded.sort((a, b) => a.cellM - b.cellM);
@@ -3934,6 +4036,8 @@ def build_northern_march_slider_html(
           if (typeof _scenarioVariantCache === "object" && _scenarioVariantCache) {
             Object.keys(_scenarioVariantCache).forEach((k) => { delete _scenarioVariantCache[k]; });
           }
+          _bicubicTerrainCache = null;
+          Object.keys(reliefCache).forEach((k) => { delete reliefCache[k]; });
           if (typeof invalidateFineViewportCaches === "function") invalidateFineViewportCaches();
           if (typeof renderFrame === "function") renderFrame();
         } catch (_) {
@@ -4090,10 +4194,10 @@ def build_northern_march_slider_html(
             [1350, 189, 167, 140],
             [1700, 168, 151, 134]
           ],
-          shadeBias: 0.97,
-          shadeGain: 0.40,
-          slope18: [188, 124, 62, 0.19],
-          slope25: [164, 58, 42, 0.30],
+          shadeBias: 0.985,
+          shadeGain: 0.43,
+          slope18: [174, 145, 114, 0.075],
+          slope25: [148, 116, 88, 0.14],
           playaFill: "rgba(246, 242, 232, 0.90)",
           playaStroke: "rgba(154, 140, 116, 0.72)",
           playaLabel: "rgba(87, 74, 55, 0.86)",
@@ -4249,7 +4353,19 @@ def build_northern_march_slider_html(
             }
           }
         }
-        _bicubicTerrainCache = { W, H, zBuf, sDemBuf };
+        if (hiPatchesHydrated && HI_PATCHES.length) {
+          const xSpan = TG.xmax - TG.xmin, ySpan = TG.ymax - TG.ymin;
+          const cellM0 = xSpan / Math.max(1, W - 1);
+          for (let py = 0; py < H; py++) {
+            const uy = TG.ymax - (py / (H - 1)) * ySpan;
+            const outOff = py * W;
+            for (let px = 0; px < W; px++) {
+              const ux = TG.xmin + (px / (W - 1)) * xSpan;
+              zBuf[outOff + px] = sampleFineElevMip(ux, uy, cellM0);
+            }
+          }
+        }
+        _bicubicTerrainCache = { W, H, zBuf, sDemBuf: hiPatchesHydrated ? null : sDemBuf };
         return _bicubicTerrainCache;
       }
 
@@ -4708,31 +4824,51 @@ def build_northern_march_slider_html(
         return (n00 * (1.0 - ux) + n10 * ux) * (1.0 - uy) + (n01 * (1.0 - ux) + n11 * ux) * uy;
       }
 
-      function ensureViewportFineRelief(wTL, wBR, styleKey) {
+      function ensureViewportFineRelief(wTL, wBR, styleKey, alreadyPadded) {
         const spanX = Math.max(40, wBR[0] - wTL[0]);
         const spanY = Math.max(40, wTL[1] - wBR[1]);
-        const zBand = Math.floor(Math.log2(Math.max(1, cam.zoom)) * 2.5);
-        const curKey = `${styleKey}_${zBand}_${hiPatchesHydrated ? 1 : 0}`;
+        const camMoving = typeof isCameraInteracting === "function" && isCameraInteracting();
+        const qualTier = camMoving ? 0 : 1;
+        const zBand = Math.floor(Math.log2(Math.max(1, cam.zoom)) * 3.0);
+        const curKey = `${styleKey}_${zBand}_${hiPatchesHydrated ? 1 : 0}_q${qualTier}`;
         const insideCache = (
           _fineReliefCache.key === curKey &&
           _fineReliefCache.canvas &&
           wTL[0] >= _fineReliefCache.x0 && wBR[0] <= _fineReliefCache.x1 &&
           wBR[1] >= _fineReliefCache.y0 && wTL[1] <= _fineReliefCache.y1 &&
-          Math.abs(cam.zoom - _fineReliefCache.zoomBuilt) / Math.max(1, _fineReliefCache.zoomBuilt) < 0.36
+          Math.abs(cam.zoom - _fineReliefCache.zoomBuilt) / Math.max(1, _fineReliefCache.zoomBuilt) < 0.24
         );
         if (insideCache) return _fineReliefCache;
-        if (typeof isCameraInteracting === "function" && isCameraInteracting() && _fineReliefCache.canvas && _fineReliefCache.styleKey === styleKey) {
+        if (camMoving && _fineReliefCache.canvas && _fineReliefCache.styleKey === styleKey &&
+            wTL[0] >= _fineReliefCache.x0 && wBR[0] <= _fineReliefCache.x1 &&
+            wBR[1] >= _fineReliefCache.y0 && wTL[1] <= _fineReliefCache.y1) {
           _fineReliefDeferredDirty = true;
           return _fineReliefCache;
         }
 
-        const padX = spanX * 0.52, padY = spanY * 0.52;
+        // Avoid 3.4x double-padding when called inside _baseMapRasterCache's already-overscanned (cTL, cBR) bounds!
+        const padFrac = alreadyPadded ? 0.03 : 0.34;
+        const padX = spanX * padFrac, padY = spanY * padFrac;
         const x0 = Math.max(XMIN, wTL[0] - padX), x1 = Math.min(XMAX, wBR[0] + padX);
         const y0 = Math.max(YMIN, wBR[1] - padY), y1 = Math.min(YMAX, wTL[1] + padY);
         if (x1 - x0 < 12 || y1 - y0 < 12) return null;
 
-        const W = Math.min(540, Math.max(260, Math.round(viewW * 0.44)));
-        const H = Math.min(380, Math.max(180, Math.round(viewH * 0.44)));
+        const sPxNow = Math.max(1e-4, pxPerM());
+        const cssBoxW = (x1 - x0) * sPxNow;
+        const cssBoxH = (y1 - y0) * sPxNow;
+        const isSmallScreen = viewW <= 960;
+        const resMult = camMoving
+          ? (isSmallScreen ? 0.58 : 0.56)
+          : Math.min(isSmallScreen ? 1.35 : 1.42, Math.max(1.0, (typeof dpr === "number" ? dpr : 1) * 0.78));
+        const maxW = camMoving ? (isSmallScreen ? 680 : 920) : (isSmallScreen ? 1240 : 1840);
+        const maxH = camMoving ? (isSmallScreen ? 680 : 620) : (isSmallScreen ? 1160 : 1200);
+        const W = Math.min(maxW, Math.max(320, Math.round(cssBoxW * resMult)));
+        const H = Math.min(maxH, Math.max(240, Math.round(cssBoxH * resMult)));
+        if (camMoving) {
+          _fineReliefDeferredDirty = true;
+          _baseMapRasterCache.needsSettleUpgrade = true;
+        }
+
         const zLen = (W + 2) * (H + 2);
         if (!_fineReliefZBuf || _fineReliefZBuf.length !== zLen) {
           _fineReliefZBuf = new Float32Array(zLen);
@@ -4740,11 +4876,12 @@ def build_northern_march_slider_html(
         const zGrid = _fineReliefZBuf;
         const dx = (x1 - x0) / Math.max(1, W - 1);
         const dy = (y1 - y0) / Math.max(1, H - 1);
+        const sampleScaleM = Math.max(2.0, Math.max(dx, dy) * 0.94);
         for (let gy = 0; gy < H + 2; gy++) {
           const uy = y1 - (gy - 1) * dy;
           const rOff = gy * (W + 2);
           for (let gx = 0; gx < W + 2; gx++) {
-            zGrid[rOff + gx] = sampleFineElev(x0 + (gx - 1) * dx, uy);
+            zGrid[rOff + gx] = sampleFineElevMip(x0 + (gx - 1) * dx, uy, sampleScaleM);
           }
         }
 
@@ -4762,11 +4899,13 @@ def build_northern_march_slider_html(
         const out = img.data;
         const inv2Dx = 1.0 / Math.max(0.25, 2.0 * dx);
         const inv2Dy = 1.0 / Math.max(0.25, 2.0 * dy);
-        const lx1 = -0.557, ly1 = -0.557, lz1 = 0.616;
-        const lx2 = -0.579, ly2 = 0.211, lz2 = 0.788;
-        const zExag = cam.zoom >= 35 ? 2.15 : 2.45;
+        // Eduard Imhof 3-azimuth Swiss-Topo illumination (NW 315° primary + WSW 252° cross-ridge + NNE sky fill)
+        const lx1 = -0.525, ly1 = -0.525, lz1 = 0.670;
+        const lx2 = -0.664, ly2 = 0.216, lz2 = 0.716;
+        const lx3 = 0.220, ly3 = -0.460, lz3 = 0.860;
+        const zExag = cam.zoom >= 35 ? 1.92 : (cam.zoom >= 12 ? 2.12 : 2.32);
         const radToDeg = 180.0 / Math.PI;
-        const texGain = cam.zoom >= 16 ? Math.min(1.0, (cam.zoom - 14) / 28.0) : 0.0;
+        const texGain = cam.zoom >= 22 ? Math.min(0.68, (cam.zoom - 22) / 38.0) : 0.0;
 
         for (let py = 0; py < H; py++) {
           const uy = y1 - py * dy;
@@ -4780,15 +4919,18 @@ def build_northern_march_slider_html(
             const dzdy = (zGrid[rDn + c] - zGrid[rUp + c]) * inv2Dy;
             const nxv = -dzdx * zExag, nyv = -dzdy * zExag;
             const invN = 1.0 / Math.sqrt(nxv * nxv + nyv * nyv + 1.0);
-            const ill = 0.74 * ((nxv * lx1 + nyv * ly1 + lz1) * invN) + 0.26 * ((nxv * lx2 + nyv * ly2 + lz2) * invN);
-            let shade = Math.max(0.44, Math.min(1.26, th.shadeBias + (th.shadeGain * 1.12) * (ill - 0.56)));
+            const d1 = Math.max(0.0, (nxv * lx1 + nyv * ly1 + lz1) * invN);
+            const d2 = Math.max(0.0, (nxv * lx2 + nyv * ly2 + lz2) * invN);
+            const d3 = Math.max(0.0, (nxv * lx3 + nyv * ly3 + lz3) * invN);
+            const ill = 0.68 * d1 + 0.22 * d2 + 0.10 * d3;
+            let shade = Math.max(0.54, Math.min(1.20, th.shadeBias + (th.shadeGain * 1.04) * (ill - 0.58)));
 
-            // Micro-concavity ambient occlusion inside incised wadis & anti-tank ditches!
-            const lap = 0.25 * (zGrid[rCur + c + 1] + zGrid[rCur + c - 1] + zGrid[rDn + c] + zGrid[rUp + c]) - z;
-            if (lap > 0.12) {
-              shade *= Math.max(0.78, 1.0 - Math.min(0.22, lap * 0.16));
-            } else if (lap < -0.15) {
-              shade *= Math.min(1.09, 1.0 + Math.min(0.09, -lap * 0.08));
+            // Scale-normalized micro-concavity ambient occlusion inside incised wadis & anti-tank ditches!
+            const lapNorm = (0.25 * (zGrid[rCur + c + 1] + zGrid[rCur + c - 1] + zGrid[rDn + c] + zGrid[rUp + c]) - z) / Math.max(1.0, dx * 0.22);
+            if (lapNorm > 0.08) {
+              shade *= Math.max(0.84, 1.0 - Math.min(0.16, lapNorm * 0.14));
+            } else if (lapNorm < -0.10) {
+              shade *= Math.min(1.06, 1.0 + Math.min(0.06, -lapNorm * 0.07));
             }
 
             let r = hypso[0][1], gr = hypso[0][2], b = hypso[0][3];
@@ -4806,27 +4948,27 @@ def build_northern_march_slider_html(
               }
             }
 
-            // Procedural world-anchored Mojave desert surface grain (zero screen-swimming!)
+            // Subtle world-anchored Mojave surface micro-grain at close tactical zoom (>= 22x)
             if (texGain > 0.01 && TG && TG.surf) {
               const tgFx = Math.max(0, Math.min(TG.nx - 1, Math.round(((ux - TG.xmin) / (TG.xmax - TG.xmin)) * (TG.nx - 1))));
               const sCls = TG.surf[tgFy * TG.nx + tgFx];
-              const g04m = cam.zoom >= 60 ? (_smoothNoise2D(ux * 2.3, uy * 2.3) - 0.5) * 0.36 : 0.0;
+              const g04m = cam.zoom >= 60 ? (_smoothNoise2D(ux * 2.3, uy * 2.3) - 0.5) * 0.34 : 0.0;
               const g2m = _smoothNoise2D(ux * 0.5, uy * 0.5) - 0.5;
               const g6m = _smoothNoise2D(ux * 0.16, uy * 0.16) - 0.5;
-              let grain = (g04m + g2m * 0.52 + g6m * 0.32) * texGain;
-              if (sCls === 4 || sCls === 5) grain *= 20.0;       // Angular boulder / talus rock stipple
-              else if (sCls === 3) {                              // Alluvial wash gravel & cyan-tan channel tint
-                grain *= 14.0;
-                r = r * 0.96 + 188 * 0.04; gr = gr * 0.96 + 198 * 0.04; b = b * 0.95 + 196 * 0.05;
-              } else if (sCls === 0) grain *= 5.0;                // Flat playa silt
-              else grain *= 8.5;                                  // Mojave desert pavement varnish
+              let grain = (g04m + g2m * 0.48 + g6m * 0.28) * texGain;
+              if (sCls === 4 || sCls === 5) grain *= 15.0;
+              else if (sCls === 3) {
+                grain *= 11.0;
+                r = r * 0.97 + 188 * 0.03; gr = gr * 0.97 + 198 * 0.03; b = b * 0.96 + 196 * 0.04;
+              } else if (sCls === 0) grain *= 4.0;
+              else grain *= 6.5;
               r += grain; gr += grain * 0.94; b += grain * 0.85;
             }
 
             r *= shade; gr *= shade; b *= shade;
             const slp = Math.atan(Math.sqrt(dzdx * dzdx + dzdy * dzdy)) * radToDeg;
             if (slp >= 25.0) {
-              const a = s25[3] * Math.min(1.0, 0.55 + (slp - 25.0) / 16.0);
+              const a = s25[3] * Math.min(1.0, 0.50 + (slp - 25.0) / 18.0);
               r = r * (1 - a) + s25[0] * a; gr = gr * (1 - a) + s25[1] * a; b = b * (1 - a) + s25[2] * a;
             } else if (slp >= 18.0) {
               const a = s18[3] * ((slp - 18.0) / 7.0);
@@ -4846,40 +4988,50 @@ def build_northern_march_slider_html(
         _fineReliefCache.x0 = x0; _fineReliefCache.y0 = y0;
         _fineReliefCache.x1 = x1; _fineReliefCache.y1 = y1;
         _fineReliefCache.zoomBuilt = cam.zoom;
-        _fineReliefDeferredDirty = false;
+        if (!camMoving) _fineReliefDeferredDirty = false;
         return _fineReliefCache;
       }
 
-      function ensureViewportMicroContours(wTL, wBR) {
-        const tier = cam.zoom >= 45.0 ? 3 : (cam.zoom >= 16.0 ? 2 : 1); // 1=10m (+global 25/50/100), 2=unified 5m..200m, 3=unified 2m..200m
-        const curKey = `mc_${tier}_${hiPatchesHydrated ? 1 : 0}`;
+      function ensureViewportMicroContours(wTL, wBR, alreadyPadded) {
+        const tier = cam.zoom >= 42.0 ? 3 : (cam.zoom >= 14.0 ? 2 : 1); // 1=10m (+global 25/50/100), 2=unified 5m..200m, 3=unified 2m..200m
+        const camMoving = typeof isCameraInteracting === "function" && isCameraInteracting();
+        const qTier = camMoving ? 0 : 1;
+        const curKey = `mc_${tier}_${hiPatchesHydrated ? 1 : 0}_q${qTier}`;
         const inside = (
           _microContourCache.key === curKey &&
           wTL[0] >= _microContourCache.x0 && wBR[0] <= _microContourCache.x1 &&
           wBR[1] >= _microContourCache.y0 && wTL[1] <= _microContourCache.y1 &&
-          (_microContourCache.x1 - _microContourCache.x0) <= Math.max(45, (wBR[0] - wTL[0]) * 2.65)
+          (_microContourCache.x1 - _microContourCache.x0) <= Math.max(45, (wBR[0] - wTL[0]) * 1.65)
         );
         if (inside) return _microContourCache;
-        if (typeof isCameraInteracting === "function" && isCameraInteracting() && _microContourCache.key && _microContourCache.p10) {
+        if (camMoving && _microContourCache.key && _microContourCache.p10 &&
+            wTL[0] >= _microContourCache.x0 && wBR[0] <= _microContourCache.x1 &&
+            wBR[1] >= _microContourCache.y0 && wTL[1] <= _microContourCache.y1) {
           _microContourDeferredDirty = true;
           return _microContourCache;
         }
 
         const spanX = Math.max(24, wBR[0] - wTL[0]);
         const spanY = Math.max(24, wTL[1] - wBR[1]);
-        const padX = spanX * 0.50, padY = spanY * 0.50;
+        const padFrac = alreadyPadded ? 0.03 : 0.34;
+        const padX = spanX * padFrac, padY = spanY * padFrac;
         const x0 = Math.max(XMIN, wTL[0] - padX), x1 = Math.min(XMAX, wBR[0] + padX);
         const y0 = Math.max(YMIN, wBR[1] - padY), y1 = Math.min(YMAX, wTL[1] + padY);
-        const nx = tier === 3 ? 118 : 100;
-        const ny = tier === 3 ? 88 : 76;
+        const nx = camMoving ? 140 : (tier === 3 ? 248 : 228);
+        const ny = camMoving ? 98 : (tier === 3 ? 176 : 160);
+        if (camMoving) {
+          _microContourDeferredDirty = true;
+          _baseMapRasterCache.needsSettleUpgrade = true;
+        }
         const dxM = (x1 - x0) / (nx - 1), dyM = (y1 - y0) / (ny - 1);
+        const cScaleM = Math.max(2.0, Math.max(dxM, dyM) * 0.88);
         const zArr = new Float32Array(nx * ny);
         let zMin = 1e9, zMax = -1e9;
         for (let iy = 0; iy < ny; iy++) {
           const uy = y1 - iy * dyM;
           const rOff = iy * nx;
           for (let ix = 0; ix < nx; ix++) {
-            const z = sampleFineElev(x0 + ix * dxM, uy);
+            const z = sampleFineElevMip(x0 + ix * dxM, uy, cScaleM);
             zArr[rOff + ix] = z;
             if (z < zMin) zMin = z;
             if (z > zMax) zMax = z;
@@ -5290,7 +5442,7 @@ def build_northern_march_slider_html(
         c.lineWidth = 1.05 / sPx;
         c.stroke(VEC_PATHS.playas);
 
-        const useUnifiedFineContours = Boolean(state.layers.realisticDetail && cam.zoom >= 16.0);
+        const useUnifiedFineContours = Boolean(state.layers.realisticDetail && cam.zoom >= 14.0);
         if (!useUnifiedFineContours) {
           // 2a. Zero-Byte On-Load Marching-Squares 25m Micro-Contours (zoom >= 4.2x with smooth fade-in 4.2x -> 5.5x!)
           if (cam.zoom >= 4.2 && _c25Cache.path && th.c25) {
@@ -5317,31 +5469,31 @@ def build_northern_march_slider_html(
           c.stroke(VEC_PATHS.c100Major);
         }
 
-        // 3b. Viewport Dynamic 10m (>=7.5x), 5m (>=16x) & 2m (>=45x) Bare-Earth LiDAR Micro-Contours!
+        // 3b. Viewport Dynamic 10m (>=6.0x), 5m (>=14x) & 2m (>=42x) Bare-Earth LiDAR Micro-Contours!
         let microContours = null;
-        if (state.layers.realisticDetail && cam.zoom >= 7.5) {
+        if (state.layers.realisticDetail && cam.zoom >= 6.0) {
           const wTL_mc = screenToWorld(-_renderCullPadX, -_renderCullPadY), wBR_mc = screenToWorld(viewW + _renderCullPadX, viewH + _renderCullPadY);
-          microContours = ensureViewportMicroContours(wTL_mc, wBR_mc);
+          microContours = ensureViewportMicroContours(wTL_mc, wBR_mc, true);
           if (microContours) {
             const cRgb = th.c25 || [138, 98, 60, 0.26];
-            if (cam.zoom >= 45.0 && microContours.p2) {
-              const f2 = Math.min(1.0, (cam.zoom - 45.0) / 18.0);
+            if (cam.zoom >= 42.0 && microContours.p2) {
+              const f2 = Math.min(1.0, (cam.zoom - 42.0) / 16.0);
               c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${(0.30 * f2).toFixed(3)})`;
               c.lineWidth = 0.62 / sPx;
               c.setLineDash([3.2 / sPx, 2.2 / sPx]);
               c.stroke(microContours.p2);
               c.setLineDash([]);
             }
-            if (cam.zoom >= 16.0 && microContours.p5) {
-              const f5 = Math.min(1.0, (cam.zoom - 16.0) / 7.0);
+            if (cam.zoom >= 14.0 && microContours.p5) {
+              const f5 = Math.min(1.0, (cam.zoom - 14.0) / 6.0);
               c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${(0.38 * f5).toFixed(3)})`;
               c.lineWidth = 0.76 / sPx;
               c.stroke(microContours.p5);
             }
             if (microContours.p10) {
-              const f10 = Math.min(1.0, (cam.zoom - 7.5) / 3.5);
-              c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${((cam.zoom >= 45.0 ? 0.56 : 0.44) * f10).toFixed(3)})`;
-              c.lineWidth = (cam.zoom >= 45.0 ? 1.08 : 0.90) / sPx;
+              const f10 = Math.min(1.0, (cam.zoom - 6.0) / 3.0);
+              c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${((cam.zoom >= 42.0 ? 0.56 : 0.44) * f10).toFixed(3)})`;
+              c.lineWidth = (cam.zoom >= 42.0 ? 1.08 : 0.90) / sPx;
               c.stroke(microContours.p10);
             }
             if (useUnifiedFineContours) {
@@ -14064,8 +14216,8 @@ def build_northern_march_slider_html(
                 tCtx.drawImage(rCanv, topLeft[0], topLeft[1], boxW, boxH);
                 tCtx.restore();
               }
-              if (state.layers.realisticDetail && cam.zoom >= 7.5) {
-                const fineR = ensureViewportFineRelief(cTL, cBR, state.mapStyle);
+              if (state.layers.realisticDetail && cam.zoom >= 2.15) {
+                const fineR = ensureViewportFineRelief(cTL, cBR, state.mapStyle, true);
                 if (fineR && fineR.canvas) {
                   const fp0 = worldToScreen(fineR.x0, fineR.y1);
                   const fp1 = worldToScreen(fineR.x1, fineR.y0);
@@ -14073,8 +14225,9 @@ def build_northern_march_slider_html(
                   tCtx.beginPath();
                   tCtx.rect(topLeft[0], topLeft[1], boxW, boxH);
                   tCtx.clip();
-                  tCtx.globalAlpha = Math.min(1.0, (cam.zoom - 7.5) / 3.0);
+                  tCtx.globalAlpha = Math.min(1.0, (cam.zoom - 2.15) / 1.15);
                   tCtx.imageSmoothingEnabled = true;
+                  if ("imageSmoothingQuality" in tCtx) tCtx.imageSmoothingQuality = "high";
                   tCtx.drawImage(fineR.canvas, fp0[0], fp0[1], fp1[0] - fp0[0], fp1[1] - fp0[1]);
                   tCtx.restore();
                 }
@@ -14211,7 +14364,7 @@ def build_northern_march_slider_html(
           _baseMapRasterCache.wy0 = cBR[1];
           _baseMapRasterCache.zoomBuilt = cam.zoom;
           _baseMapRasterCache.dprBuilt = cacheDpr;
-          _baseMapRasterCache.needsSettleUpgrade = camMoving && (cacheDpr + 0.05 < Math.min(dpr, budgetDpr));
+          _baseMapRasterCache.needsSettleUpgrade = camMoving && (_fineReliefDeferredDirty || _microContourDeferredDirty || (cacheDpr + 0.05 < Math.min(dpr, budgetDpr)));
           _baseMapRasterCache.orthoAlpha = meta.orthoAlpha;
           _baseMapRasterCache.activeTiles = meta.activeTiles;
 
@@ -17320,8 +17473,8 @@ def build_northern_march_slider_html(
           const srcPrefix = state.coordSource === "CTR" ? "CTR " : "";
           const mgrsStr = cam.zoom >= 18.0 ? utmToMgrs10(state.cursorUtm[0], state.cursorUtm[1]) : utmToMgrs8(state.cursorUtm[0], state.cursorUtm[1]);
           const elevStr = cam.zoom >= 18.0 ? `${curT.elevM.toFixed(1)}m` : `${Math.round(curT.elevM)}m`;
-          const stepBadge = (state.layers.realisticDetail && cam.zoom >= 7.5)
-            ? `<span style="color:var(--ui-blue);font-weight:800;">${cam.zoom >= 45.0 ? "2m LiDAR" : (cam.zoom >= 16.0 ? "5m LiDAR" : "10m LiDAR")}</span>`
+          const stepBadge = (state.layers.realisticDetail && cam.zoom >= 6.0)
+            ? `<span style="color:var(--ui-blue);font-weight:800;">${cam.zoom >= 42.0 ? "2m LiDAR" : (cam.zoom >= 14.0 ? "5m LiDAR" : "10m LiDAR")}</span>`
             : "";
           const nextBadgeSig = `${stepBadge ? 1 : 0}:${extraTag ? 1 : 0}`;
           const nextHtml = `<span class="mgrs">${srcPrefix}${mgrsStr}</span><span>${elevStr}</span><span>${curT.slopeDeg}°</span><span class="surf">${escHtml(curT.surfLabel)}</span>${stepBadge}${extraTag}`;
