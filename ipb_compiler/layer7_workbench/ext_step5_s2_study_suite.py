@@ -63,10 +63,10 @@ def get_step5_s2_study_suite_js() -> str:
       -webkit-backdrop-filter: blur(20px) saturate(155%);
       color: #f1f5f9;
       font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif);
-      padding-top: max(10px, env(safe-area-inset-top, 0px));
-      padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-      padding-left: max(12px, env(safe-area-inset-left, 0px));
-      padding-right: max(12px, env(safe-area-inset-right, 0px));
+      padding-top: var(--safe-top, max(12px, calc(env(safe-area-inset-top, 0px) + 6px)));
+      padding-bottom: var(--safe-bottom, max(12px, env(safe-area-inset-bottom, 0px)));
+      padding-left: var(--safe-left, max(12px, env(safe-area-inset-left, 0px)));
+      padding-right: var(--safe-right, max(12px, env(safe-area-inset-right, 0px)));
       overflow: hidden;
     }
     #s2SuiteOverlay.open {
@@ -463,6 +463,14 @@ def get_step5_s2_study_suite_js() -> str:
       border-color: #38bdf8;
       color: #ffffff;
     }
+    .s2s-search-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 240px;
+      min-width: 0;
+      justify-content: flex-end;
+    }
     .s2s-search {
       appearance: none;
       border: 1px solid rgba(148, 163, 184, 0.34);
@@ -470,10 +478,11 @@ def get_step5_s2_study_suite_js() -> str:
       color: #f8fafc;
       font-family: inherit;
       font-size: 16px; /* >=16px prevents iOS Safari auto-zoom on focus! */
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 8px;
-      min-width: 210px;
-      flex: 1 1 210px;
+      min-width: 0;
+      width: 100%;
+      flex: 1 1 110px;
       max-width: 340px;
     }
     [data-ui-theme="vellum"] .s2s-search {
@@ -489,10 +498,65 @@ def get_step5_s2_study_suite_js() -> str:
       grid-template-columns: 350px minmax(0, 1fr);
       gap: 12px;
     }
+    .s2s-mob-backbar {
+      display: none;
+    }
     @media (max-width: 860px) {
       .s2s-split {
         grid-template-columns: 1fr;
-        overflow-y: auto;
+        overflow: hidden;
+      }
+      .s2s-split[data-mob-detail="0"] .s2s-detail-pane {
+        display: none;
+      }
+      .s2s-split[data-mob-detail="0"] .s2s-list-pane {
+        max-height: none;
+        flex: 1 1 auto;
+      }
+      .s2s-split[data-mob-detail="1"] .s2s-list-pane {
+        display: none;
+      }
+      .s2s-workspace[data-mob-detail="1"] > .s2s-toolbar {
+        display: none;
+      }
+      .s2s-mob-backbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 10px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+      }
+      .s2s-mob-back-btn,
+      .s2s-mob-step-btn {
+        appearance: none;
+        border: 1px solid rgba(148, 163, 184, 0.36);
+        background: rgba(30, 41, 59, 0.72);
+        color: inherit;
+        font-family: inherit;
+        font-size: 12.2px;
+        font-weight: 800;
+        padding: 6px 11px;
+        border-radius: 9px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .s2s-mob-step-btn:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+      .s2s-mob-step-grp {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .s2s-mob-pos {
+        font-family: var(--mono, ui-monospace, monospace);
+        font-size: 11.5px;
+        font-weight: 700;
+        opacity: 0.82;
+        margin-right: 2px;
       }
     }
     .s2s-list-pane {
@@ -509,9 +573,6 @@ def get_step5_s2_study_suite_js() -> str:
     [data-ui-theme="vellum"] .s2s-list-pane {
       background: rgba(255, 252, 245, 0.92);
       border-color: rgba(15, 23, 42, 0.16);
-    }
-    @media (max-width: 860px) {
-      .s2s-list-pane { max-height: 250px; flex-shrink: 0; }
     }
     .s2s-list-item {
       border-radius: 10px;
@@ -803,6 +864,99 @@ def get_step5_s2_study_suite_js() -> str:
     .s2s-quiz-opt.wrong {
       background: rgba(220, 38, 38, 0.28);
       border-color: #ef4444;
+    }
+
+    /* ==================== iOS 26 SMOKED CRYSTAL & PURE WATER-CLEAR LIQUID GLASS HARMONY ==================== */
+    #appShell[data-apple-glass="1"] #s2SuiteOverlay {
+      background: radial-gradient(1100px 760px at 50% 10%, rgba(30, 27, 22, 0.22), rgba(16, 14, 12, 0.42));
+      backdrop-filter: blur(5px) saturate(148%);
+      -webkit-backdrop-filter: blur(5px) saturate(148%);
+      color: var(--ui-ink, #ffffff);
+      text-shadow: var(--lg-text-shadow, 0 0.75px 1px rgba(0, 0, 0, 0.52));
+    }
+    #appShell[data-apple-glass="1"] .s2s-topbar,
+    #appShell[data-apple-glass="1"] .s2s-hero-banner,
+    #appShell[data-apple-glass="1"] .s2s-hub-card,
+    #appShell[data-apple-glass="1"] .s2s-toolbar,
+    #appShell[data-apple-glass="1"] .s2s-list-pane,
+    #appShell[data-apple-glass="1"] .s2s-detail-pane,
+    #appShell[data-apple-glass="1"] .s2s-quiz-card {
+      background:
+        radial-gradient(260px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.0) 70%),
+        linear-gradient(180deg, rgba(48, 43, 37, 0.76) 0%, rgba(30, 27, 23, 0.72) 52%, rgba(22, 20, 17, 0.80) 100%);
+      border: 1px solid var(--lg-rim-border, rgba(255, 255, 255, 0.58));
+      box-shadow: var(--lg-specular-shadow, 0 14px 30px -6px rgba(14, 12, 10, 0.38), inset 0 1.5px 1px rgba(255, 255, 255, 0.72));
+      backdrop-filter: blur(14px) saturate(175%) contrast(104%);
+      -webkit-backdrop-filter: blur(14px) saturate(175%) contrast(104%);
+      color: var(--ui-ink, #ffffff);
+    }
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-topbar,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-hero-banner,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-hub-card,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-toolbar,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-list-pane,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-detail-pane,
+    #appShell[data-apple-glass="1"][data-glass-finish="clear"]:not([data-map-style="dark"]):not([data-map-style="slate"]) .s2s-quiz-card,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-topbar,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-hero-banner,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-hub-card,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-toolbar,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-list-pane,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-detail-pane,
+    #appShell[data-apple-glass="1"][data-ui-theme="vellum"]:not([data-glass-finish="smoked"]) .s2s-quiz-card {
+      background:
+        radial-gradient(260px circle at var(--sheen-x, 26%) 0%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.0) 70%),
+        linear-gradient(180deg, rgba(255, 253, 247, 0.82) 0%, rgba(248, 243, 232, 0.74) 52%, rgba(244, 238, 224, 0.82) 100%);
+    }
+    #appShell[data-apple-glass="1"] .s2s-brand-sub,
+    #appShell[data-apple-glass="1"] .s2s-li-row2,
+    #appShell[data-apple-glass="1"] .s2s-det-sub,
+    #appShell[data-apple-glass="1"] .s2s-kv-k {
+      color: var(--ui-ink-3, #d6cfc2);
+    }
+    #appShell[data-apple-glass="1"] .s2s-hero-p,
+    #appShell[data-apple-glass="1"] .s2s-card-desc,
+    #appShell[data-apple-glass="1"] .s2s-tab {
+      color: var(--ui-ink-2, #efeade);
+    }
+    #appShell[data-apple-glass="1"] .s2s-list-item,
+    #appShell[data-apple-glass="1"] .s2s-box,
+    #appShell[data-apple-glass="1"] .s2s-kv,
+    #appShell[data-apple-glass="1"] .s2s-pill,
+    #appShell[data-apple-glass="1"] .s2s-chip-btn,
+    #appShell[data-apple-glass="1"] .s2s-metric-pill,
+    #appShell[data-apple-glass="1"] .s2s-quiz-opt:not(.correct):not(.wrong),
+    #appShell[data-apple-glass="1"] .s2s-mob-back-btn,
+    #appShell[data-apple-glass="1"] .s2s-mob-step-btn {
+      background: var(--lg-well-bg, rgba(255, 255, 255, 0.12));
+      border-color: var(--lg-well-border, rgba(255, 255, 255, 0.34));
+      color: var(--ui-ink, #ffffff);
+    }
+    #appShell[data-apple-glass="1"] .s2s-search {
+      background: rgba(16, 15, 13, 0.44);
+      border-color: var(--lg-well-border, rgba(255, 255, 255, 0.38));
+      color: var(--ui-ink, #ffffff);
+    }
+    #appShell[data-apple-glass="1"] .s2s-search::placeholder {
+      color: var(--ui-ink-3, #cfc8ba);
+    }
+    #appShell[data-apple-glass="1"] .s2s-tab.active,
+    #appShell[data-apple-glass="1"] .s2s-pill.active,
+    #appShell[data-apple-glass="1"] .s2s-list-item.active {
+      background: var(--lg-active-well-bg);
+      border-color: var(--lg-active-well-border);
+      color: var(--ui-ink, #ffffff);
+    }
+    #appShell[data-apple-glass="1"] .s2s-tab.map-cta,
+    #appShell[data-apple-glass="1"] .s2s-primary-launch {
+      background: var(--lg-jewel-bg);
+      border-color: var(--lg-jewel-border);
+      box-shadow: var(--lg-jewel-shadow);
+      color: #ffffff;
+    }
+    #appShell[data-apple-glass="1"] .s2s-kicker,
+    #appShell[data-apple-glass="1"] .s2s-box-hdr {
+      color: #7dd3fc;
     }
   `;
 
@@ -1216,6 +1370,7 @@ def get_step5_s2_study_suite_js() -> str:
 
     const suiteState = {
       view: "map",
+      mobDetailOpen: false,
       modeByView: { terrain: "browse", nais: "browse", vehicles: "browse", units: "browse" },
       terrainCat: "ALL_PASSES",
       terrainSearch: "",
@@ -1233,6 +1388,41 @@ def get_step5_s2_study_suite_js() -> str:
       masteryCorrect: Number(localStorage.getItem("s2_v42_quiz_correct") || 0),
       masteryTotal: Number(localStorage.getItem("s2_v42_quiz_total") || 0),
     };
+
+    function buildMobDetailNavHtml(backLabel, idx, total) {
+      const posTxt = total > 0 && idx >= 0 ? `${idx + 1}/${total}` : "";
+      return `
+        <div class="s2s-mob-backbar">
+          <button type="button" class="s2s-mob-back-btn" data-mob-back="1">&larr; ${esc(backLabel)}</button>
+          <div class="s2s-mob-step-grp">
+            ${posTxt ? `<span class="s2s-mob-pos">${esc(posTxt)}</span>` : ""}
+            <button type="button" class="s2s-mob-step-btn" data-mob-step="-1" ${idx <= 0 ? "disabled" : ""} aria-label="Previous item">&lsaquo; Prev</button>
+            <button type="button" class="s2s-mob-step-btn" data-mob-step="1" ${idx < 0 || idx >= total - 1 ? "disabled" : ""} aria-label="Next item">Next &rsaquo;</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function wireMobDetailNav(stage, keys, currentKey, onSelectKey) {
+      const backBtn = stage.querySelector("[data-mob-back]");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          suiteState.mobDetailOpen = false;
+          renderSuiteStage();
+        });
+      }
+      const curIdx = keys.indexOf(currentKey);
+      stage.querySelectorAll("[data-mob-step]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const d = Number(btn.getAttribute("data-mob-step") || 0);
+          const nextIdx = curIdx + d;
+          if (nextIdx >= 0 && nextIdx < keys.length) {
+            suiteState.mobDetailOpen = true;
+            onSelectKey(keys[nextIdx]);
+          }
+        });
+      });
+    }
 
     function saveQuizScore(isCorrect) {
       suiteState.masteryTotal += 1;
@@ -1856,29 +2046,34 @@ def get_step5_s2_study_suite_js() -> str:
         `;
       }
 
+      const tKeys = items.map((it) => it.key);
+      const tIdx = sel ? tKeys.indexOf(sel.key) : -1;
+      const mobDetFlag = suiteState.mobDetailOpen && mode === "browse" ? "1" : "0";
+      const navBarHtml = sel ? buildMobDetailNavHtml(`All ${items.length} Terrain`, tIdx, items.length) : "";
+
       stage.innerHTML = `
-        <div class="s2s-workspace">
+        <div class="s2s-workspace" data-mob-detail="${mobDetFlag}">
           <div class="s2s-toolbar">
             <div class="s2s-filter-row">
               ${cats.map(([cid, lbl]) => `<button type="button" class="s2s-pill ${suiteState.terrainCat === cid && mode === "browse" ? "active" : ""}" data-tcat="${cid}">${esc(lbl)}</button>`).join("")}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end;">
+            <div class="s2s-search-row">
               ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2TerrainSearch" placeholder="Filter passes, MGRS, K1–K16..." value="${esc(suiteState.terrainSearch)}" />` : ""}
               <button type="button" class="s2s-pill ${mode === "browse" ? "active" : ""}" data-tmode="browse">Atlas</button>
               <button type="button" class="s2s-pill ${mode === "quiz" ? "active" : ""}" data-tmode="quiz">Pass Quiz</button>
             </div>
           </div>
           ${mode === "quiz" ? renderQuizPanel("terrain") : `
-            <div class="s2s-split">
+            <div class="s2s-split" data-mob-detail="${mobDetFlag}">
               <div class="s2s-list-pane">
                 ${items.map((it) => `
                   <button type="button" class="s2s-list-item ${sel && sel.key === it.key ? "active" : ""}" data-tsel="${esc(it.key)}">
                     <div class="s2s-li-row1"><span>${esc(it.title)}</span><span class="s2s-card-badge ${it.tone}">${esc(it.badge)}</span></div>
-                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span></div>
+                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span><span>&rsaquo;</span></div>
                   </button>
                 `).join("")}
               </div>
-              <div class="s2s-detail-pane">${detailHtml}</div>
+              <div class="s2s-detail-pane">${navBarHtml}${detailHtml}</div>
             </div>
           `}
         </div>
@@ -1888,12 +2083,14 @@ def get_step5_s2_study_suite_js() -> str:
         b.addEventListener("click", () => {
           suiteState.terrainCat = b.getAttribute("data-tcat");
           suiteState.modeByView.terrain = "browse";
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
         });
       });
       stage.querySelectorAll("[data-tmode]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.modeByView.terrain = b.getAttribute("data-tmode");
+          suiteState.mobDetailOpen = false;
           if (suiteState.modeByView.terrain === "quiz") {
             suiteState.quiz = Object.assign({ domainKey: "terrain", picked: null }, generateQuizQuestion("terrain"));
           }
@@ -1904,6 +2101,7 @@ def get_step5_s2_study_suite_js() -> str:
       if (sInp) {
         sInp.addEventListener("input", () => {
           suiteState.terrainSearch = sInp.value;
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
           const el2 = document.getElementById("inpS2TerrainSearch");
           if (el2) { el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); }
@@ -1912,9 +2110,16 @@ def get_step5_s2_study_suite_js() -> str:
       stage.querySelectorAll("[data-tsel]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.selectedTerrainKey = b.getAttribute("data-tsel");
+          suiteState.mobDetailOpen = true;
           renderSuiteStage();
         });
       });
+      if (sel) {
+        wireMobDetailNav(stage, tKeys, sel.key, (nextKey) => {
+          suiteState.selectedTerrainKey = nextKey;
+          renderSuiteStage();
+        });
+      }
 
       if (mode === "quiz") {
         bindQuizEvents(stage, "terrain");
@@ -2073,29 +2278,34 @@ def get_step5_s2_study_suite_js() -> str:
         `;
       }
 
+      const nKeys = items.map((it) => it.key);
+      const nIdx = sel ? nKeys.indexOf(sel.key) : -1;
+      const mobDetFlag = suiteState.mobDetailOpen && mode === "browse" ? "1" : "0";
+      const navBarHtml = sel ? buildMobDetailNavHtml(`All ${items.length} NAIs`, nIdx, items.length) : "";
+
       stage.innerHTML = `
-        <div class="s2s-workspace">
+        <div class="s2s-workspace" data-mob-detail="${mobDetFlag}">
           <div class="s2s-toolbar">
             <div class="s2s-filter-row">
               ${quads.map(([qid, lbl]) => `<button type="button" class="s2s-pill ${suiteState.naiQuad === qid && mode === "browse" ? "active" : ""}" data-nquad="${qid}">${esc(lbl)}</button>`).join("")}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end;">
-              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2NaiSearch" placeholder="Search NAI #, grid, PIR, HPT..." value="${esc(suiteState.naiSearch)}" />` : ""}
+            <div class="s2s-search-row">
+              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2NaiSearch" placeholder="Search NAI #, grid, PIR..." value="${esc(suiteState.naiSearch)}" />` : ""}
               <button type="button" class="s2s-pill ${mode === "browse" ? "active" : ""}" data-nmode="browse">60-NAI Deck</button>
               <button type="button" class="s2s-pill ${mode === "quiz" ? "active" : ""}" data-nmode="quiz">NAI Drill</button>
             </div>
           </div>
           ${mode === "quiz" ? renderQuizPanel("nais") : `
-            <div class="s2s-split">
+            <div class="s2s-split" data-mob-detail="${mobDetFlag}">
               <div class="s2s-list-pane">
                 ${items.map((it) => `
                   <button type="button" class="s2s-list-item ${sel && sel.key === it.key ? "active" : ""}" data-nsel="${esc(it.key)}">
                     <div class="s2s-li-row1"><span>${esc(it.title)}</span><span class="s2s-card-badge ${it.tone}">${esc(it.badge)}</span></div>
-                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span></div>
+                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span><span>&rsaquo;</span></div>
                   </button>
                 `).join("")}
               </div>
-              <div class="s2s-detail-pane">${detailHtml}</div>
+              <div class="s2s-detail-pane">${navBarHtml}${detailHtml}</div>
             </div>
           `}
         </div>
@@ -2105,12 +2315,14 @@ def get_step5_s2_study_suite_js() -> str:
         b.addEventListener("click", () => {
           suiteState.naiQuad = b.getAttribute("data-nquad");
           suiteState.modeByView.nais = "browse";
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
         });
       });
       stage.querySelectorAll("[data-nmode]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.modeByView.nais = b.getAttribute("data-nmode");
+          suiteState.mobDetailOpen = false;
           if (suiteState.modeByView.nais === "quiz") {
             suiteState.quiz = Object.assign({ domainKey: "nais", picked: null }, generateQuizQuestion("nais"));
           }
@@ -2121,6 +2333,7 @@ def get_step5_s2_study_suite_js() -> str:
       if (nInp) {
         nInp.addEventListener("input", () => {
           suiteState.naiSearch = nInp.value;
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
           const el2 = document.getElementById("inpS2NaiSearch");
           if (el2) { el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); }
@@ -2129,9 +2342,16 @@ def get_step5_s2_study_suite_js() -> str:
       stage.querySelectorAll("[data-nsel]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.selectedNaiKey = b.getAttribute("data-nsel");
+          suiteState.mobDetailOpen = true;
           renderSuiteStage();
         });
       });
+      if (sel) {
+        wireMobDetailNav(stage, nKeys, sel.key, (nextKey) => {
+          suiteState.selectedNaiKey = nextKey;
+          renderSuiteStage();
+        });
+      }
 
       if (mode === "quiz") {
         bindQuizEvents(stage, "nais");
@@ -2255,29 +2475,34 @@ def get_step5_s2_study_suite_js() -> str:
         `;
       }
 
+      const vKeys = list.map((v) => v.id);
+      const vIdx = sel ? vKeys.indexOf(sel.id) : -1;
+      const mobDetFlag = suiteState.mobDetailOpen && mode === "browse" ? "1" : "0";
+      const navBarHtml = sel ? buildMobDetailNavHtml(`All ${list.length} Platforms`, vIdx, list.length) : "";
+
       stage.innerHTML = `
-        <div class="s2s-workspace">
+        <div class="s2s-workspace" data-mob-detail="${mobDetFlag}">
           <div class="s2s-toolbar">
             <div class="s2s-filter-row">
               ${cats.map(([cid, lbl]) => `<button type="button" class="s2s-pill ${suiteState.vehCat === cid && mode === "browse" ? "active" : ""}" data-vcat="${cid}">${esc(lbl)}</button>`).join("")}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end;">
-              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2VehSearch" placeholder="Search BMP-3, OSV, Paladin, EW..." value="${esc(suiteState.vehSearch)}" />` : ""}
+            <div class="s2s-search-row">
+              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2VehSearch" placeholder="Search BMP-3, OSV, EW..." value="${esc(suiteState.vehSearch)}" />` : ""}
               <button type="button" class="s2s-pill ${mode === "browse" ? "active" : ""}" data-vmode="browse">Encyclopedia</button>
               <button type="button" class="s2s-pill ${mode === "quiz" ? "active" : ""}" data-vmode="quiz">Vismod Quiz</button>
             </div>
           </div>
           ${mode === "quiz" ? renderQuizPanel("vehicles") : `
-            <div class="s2s-split">
+            <div class="s2s-split" data-mob-detail="${mobDetFlag}">
               <div class="s2s-list-pane">
                 ${list.map((v) => `
                   <button type="button" class="s2s-list-item ${sel && sel.id === v.id ? "active" : ""}" data-vsel="${esc(v.id)}">
                     <div class="s2s-li-row1"><span>${esc(v.short_name)}</span><span class="s2s-card-badge ${v.faction === "BLUE" ? "s2s-tone-cyan" : "s2s-tone-crimson"}">${esc(v.traction)}</span></div>
-                    <div class="s2s-li-row2"><span>Vismod: ${esc(v.vismod_surrogate)}</span></div>
+                    <div class="s2s-li-row2"><span>Vismod: ${esc(v.vismod_surrogate)}</span><span>&rsaquo;</span></div>
                   </button>
                 `).join("")}
               </div>
-              <div class="s2s-detail-pane">${detailHtml}</div>
+              <div class="s2s-detail-pane">${navBarHtml}${detailHtml}</div>
             </div>
           `}
         </div>
@@ -2287,12 +2512,14 @@ def get_step5_s2_study_suite_js() -> str:
         b.addEventListener("click", () => {
           suiteState.vehCat = b.getAttribute("data-vcat");
           suiteState.modeByView.vehicles = "browse";
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
         });
       });
       stage.querySelectorAll("[data-vmode]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.modeByView.vehicles = b.getAttribute("data-vmode");
+          suiteState.mobDetailOpen = false;
           if (suiteState.modeByView.vehicles === "quiz") {
             suiteState.quiz = Object.assign({ domainKey: "vehicles", picked: null }, generateQuizQuestion("vehicles"));
           }
@@ -2303,6 +2530,7 @@ def get_step5_s2_study_suite_js() -> str:
       if (vInp) {
         vInp.addEventListener("input", () => {
           suiteState.vehSearch = vInp.value;
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
           const el2 = document.getElementById("inpS2VehSearch");
           if (el2) { el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); }
@@ -2311,9 +2539,16 @@ def get_step5_s2_study_suite_js() -> str:
       stage.querySelectorAll("[data-vsel]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.selectedVehId = b.getAttribute("data-vsel");
+          suiteState.mobDetailOpen = true;
           renderSuiteStage();
         });
       });
+      if (sel) {
+        wireMobDetailNav(stage, vKeys, sel.id, (nextId) => {
+          suiteState.selectedVehId = nextId;
+          renderSuiteStage();
+        });
+      }
       stage.querySelectorAll("[data-fly-serial]").forEach((b) => {
         b.addEventListener("click", () => flyMapToSerial(b.getAttribute("data-fly-serial")));
       });
@@ -2573,29 +2808,34 @@ def get_step5_s2_study_suite_js() -> str:
         `;
       }
 
+      const uKeys = items.map((it) => it.key);
+      const uIdx = sel ? uKeys.indexOf(sel.key) : -1;
+      const mobDetFlag = suiteState.mobDetailOpen && mode === "browse" ? "1" : "0";
+      const navBarHtml = sel ? buildMobDetailNavHtml(`All ${items.length} Units`, uIdx, items.length) : "";
+
       stage.innerHTML = `
-        <div class="s2s-workspace">
+        <div class="s2s-workspace" data-mob-detail="${mobDetFlag}">
           <div class="s2s-toolbar">
             <div class="s2s-filter-row">
               ${subTabs.map(([tid, lbl]) => `<button type="button" class="s2s-pill ${suiteState.unitSubTab === tid && mode === "browse" ? "active" : ""}" data-utab="${tid}">${esc(lbl)}</button>`).join("")}
             </div>
-            <div style="display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:flex-end;">
-              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2UnitSearch" placeholder="Search 211th, 24th Tank, CALL, ISV..." value="${esc(suiteState.unitSearch)}" />` : ""}
+            <div class="s2s-search-row">
+              ${mode === "browse" ? `<input type="search" class="s2s-search" id="inpS2UnitSearch" placeholder="Search 211th, CALL, ISV..." value="${esc(suiteState.unitSearch)}" />` : ""}
               <button type="button" class="s2s-pill ${mode === "browse" ? "active" : ""}" data-umode="browse">Playbook</button>
               <button type="button" class="s2s-pill ${mode === "quiz" ? "active" : ""}" data-umode="quiz">Doctrine Quiz</button>
             </div>
           </div>
           ${mode === "quiz" ? renderQuizPanel("units") : `
-            <div class="s2s-split">
+            <div class="s2s-split" data-mob-detail="${mobDetFlag}">
               <div class="s2s-list-pane">
                 ${items.map((it) => `
                   <button type="button" class="s2s-list-item ${sel && sel.key === it.key ? "active" : ""}" data-usel="${esc(it.key)}">
                     <div class="s2s-li-row1"><span>${esc(it.title)}</span><span class="s2s-card-badge ${it.tone}">${esc(it.badge)}</span></div>
-                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span></div>
+                    <div class="s2s-li-row2"><span>${esc(it.sub)}</span><span>&rsaquo;</span></div>
                   </button>
                 `).join("")}
               </div>
-              <div class="s2s-detail-pane">${detailHtml}</div>
+              <div class="s2s-detail-pane">${navBarHtml}${detailHtml}</div>
             </div>
           `}
         </div>
@@ -2605,12 +2845,14 @@ def get_step5_s2_study_suite_js() -> str:
         b.addEventListener("click", () => {
           suiteState.unitSubTab = b.getAttribute("data-utab");
           suiteState.modeByView.units = "browse";
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
         });
       });
       stage.querySelectorAll("[data-umode]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.modeByView.units = b.getAttribute("data-umode");
+          suiteState.mobDetailOpen = false;
           if (suiteState.modeByView.units === "quiz") {
             suiteState.quiz = Object.assign({ domainKey: "units", picked: null }, generateQuizQuestion("units"));
           }
@@ -2621,6 +2863,7 @@ def get_step5_s2_study_suite_js() -> str:
       if (uInp) {
         uInp.addEventListener("input", () => {
           suiteState.unitSearch = uInp.value;
+          suiteState.mobDetailOpen = false;
           renderSuiteStage();
           const el2 = document.getElementById("inpS2UnitSearch");
           if (el2) { el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); }
@@ -2629,13 +2872,21 @@ def get_step5_s2_study_suite_js() -> str:
       stage.querySelectorAll("[data-usel]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.selectedUnitKey = b.getAttribute("data-usel");
+          suiteState.mobDetailOpen = true;
           renderSuiteStage();
         });
       });
+      if (sel) {
+        wireMobDetailNav(stage, uKeys, sel.key, (nextKey) => {
+          suiteState.selectedUnitKey = nextKey;
+          renderSuiteStage();
+        });
+      }
       stage.querySelectorAll("[data-jump-orb]").forEach((b) => {
         b.addEventListener("click", () => {
           suiteState.unitSubTab = "ORBAT";
           suiteState.selectedUnitKey = "ORB:" + b.getAttribute("data-jump-orb");
+          suiteState.mobDetailOpen = true;
           renderSuiteStage();
         });
       });
@@ -2645,7 +2896,8 @@ def get_step5_s2_study_suite_js() -> str:
           suiteState.vehCat = "ALL";
           suiteState.vehSearch = "";
           suiteState.modeByView.vehicles = "browse";
-          openS2View("vehicles");
+          suiteState.mobDetailOpen = true;
+          openS2View("vehicles", { keepDetail: true });
         });
       });
       const bActVar = stage.querySelector("#btnActivateVariantMap");
@@ -2698,6 +2950,9 @@ def get_step5_s2_study_suite_js() -> str:
 
       const valid = ["hub", "terrain", "nais", "vehicles", "units"];
       suiteState.view = valid.indexOf(v) >= 0 ? v : "hub";
+      if (!opts || !opts.keepDetail) {
+        suiteState.mobDetailOpen = false;
+      }
       if (typeof window.closeAllPopovers === "function") window.closeAllPopovers();
       overlay.classList.add("open");
       renderSuiteStage();
@@ -2752,7 +3007,8 @@ def get_step5_s2_study_suite_js() -> str:
               suiteState.terrainSearch = "";
               suiteState.selectedTerrainKey = "PASS:" + hitPass.id;
               suiteState.modeByView.terrain = "browse";
-              openS2View("terrain");
+              suiteState.mobDetailOpen = true;
+              openS2View("terrain", { keepDetail: true });
             };
           }
         }
@@ -2776,7 +3032,8 @@ def get_step5_s2_study_suite_js() -> str:
               suiteState.unitSearch = "";
               suiteState.selectedUnitKey = "SERIAL:" + hitSer.id;
               suiteState.modeByView.units = "browse";
-              openS2View("units");
+              suiteState.mobDetailOpen = true;
+              openS2View("units", { keepDetail: true });
             };
           }
         }
@@ -2805,16 +3062,16 @@ def get_step5_s2_study_suite_js() -> str:
     window.openS2StudyEntity = (kind, id) => {
       if (kind === "pass") {
         const p = PASSES.find((x) => x.id === id || x.name === id || x.short_name === id);
-        if (p) { suiteState.terrainCat = "ALL_PASSES"; suiteState.selectedTerrainKey = "PASS:" + p.id; suiteState.modeByView.terrain = "browse"; return openS2View("terrain"); }
+        if (p) { suiteState.terrainCat = "ALL_PASSES"; suiteState.selectedTerrainKey = "PASS:" + p.id; suiteState.modeByView.terrain = "browse"; suiteState.mobDetailOpen = true; return openS2View("terrain", { keepDetail: true }); }
       } else if (kind === "nai") {
         const n = QUAD_NAIS.find((x) => x.nai_code === id || String(x.nai_id) === String(id));
-        if (n) { suiteState.naiQuad = "ALL"; suiteState.selectedNaiKey = "QNAI:" + n.nai_code; suiteState.modeByView.nais = "browse"; return openS2View("nais"); }
+        if (n) { suiteState.naiQuad = "ALL"; suiteState.selectedNaiKey = "QNAI:" + n.nai_code; suiteState.modeByView.nais = "browse"; suiteState.mobDetailOpen = true; return openS2View("nais", { keepDetail: true }); }
       } else if (kind === "vehicle") {
         const v = VEHICLES.find((x) => x.id === id || x.short_name === id);
-        if (v) { suiteState.vehCat = "ALL"; suiteState.selectedVehId = v.id; suiteState.modeByView.vehicles = "browse"; return openS2View("vehicles"); }
+        if (v) { suiteState.vehCat = "ALL"; suiteState.selectedVehId = v.id; suiteState.modeByView.vehicles = "browse"; suiteState.mobDetailOpen = true; return openS2View("vehicles", { keepDetail: true }); }
       } else if (kind === "serial") {
         const s = SERIALS.find((x) => x.id === id);
-        if (s) { suiteState.unitSubTab = "SERIALS"; suiteState.selectedUnitKey = "SERIAL:" + s.id; suiteState.modeByView.units = "browse"; return openS2View("units"); }
+        if (s) { suiteState.unitSubTab = "SERIALS"; suiteState.selectedUnitKey = "SERIAL:" + s.id; suiteState.modeByView.units = "browse"; suiteState.mobDetailOpen = true; return openS2View("units", { keepDetail: true }); }
       }
       return openS2View("hub");
     };
