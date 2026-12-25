@@ -1,0 +1,209 @@
+{
+  "id": "BTG_DISPERSED_ATTACK",
+  "name": "BTG Dispersed Attack (Multi-Axis Deception & Bypass)",
+  "category": "OFFENSE",
+  "subtype": "DISPERSED_ATTACK",
+  "doctrine_ref": "TC 7-100.2 Ch.3 (3-74 to 3-86) & SBCT Battle Book S39-42",
+  "frontage_norm_km": 11.0,
+  "depth_norm_km": 16.0,
+  "default_feba_frac": 0.38,
+  "prep_state_modifiers": {
+    "HASTY": {"depth_scale": 0.85, "frontage_scale": 0.92, "obstacle_density": 0.40},
+    "DELIBERATE": {"depth_scale": 1.00, "frontage_scale": 1.00, "obstacle_density": 1.00}
+  },
+  "roles": [
+    {
+      "id": "u1_dtg_rec",
+      "label": "MULTI-AXIS DTG/SPF RECON",
+      "echelon": "plt",
+      "functional_group": "dtg",
+      "contact_forms": ["VISUAL_RECON", "ELECTROMAGNETIC"],
+      "traits": ["RECON_SCREEN"],
+      "zone_band": {"zone_name": "INFILTRATION & RECON BELT", "min_km_from_feba": -5.2, "max_km_from_feba": -1.2, "lateral_min_frac": 0.15, "lateral_max_frac": 0.88},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 800.0,
+      "depends_on": [],
+      "preferred_system_key": "recon",
+      "description": "Identifies soft Blue seams across wide frontage rather than massing on single breach."
+    },
+    {
+      "id": "u2_feint_south",
+      "label": "FIX / FEINT DETACHMENT (S)",
+      "echelon": "co",
+      "functional_group": "dfs",
+      "contact_forms": ["DIRECT", "INDIRECT"],
+      "traits": ["DIRECT_FIRE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "DISPERSED CONTACT BELT", "min_km_from_feba": -1.0, "max_km_from_feba": 2.0, "lateral_min_frac": 0.10, "lateral_max_frac": 0.45},
+      "prefer_tpi": "any",
+      "min_separation_m": 950.0,
+      "depends_on": ["u1_dtg_rec"],
+      "preferred_system_key": "mdf",
+      "description": "Demonstrates/fixes southern Blue elements to draw reserves away from true bypass."
+    },
+    {
+      "id": "u3_det_north",
+      "label": "BYPASS DETACHMENT (N)",
+      "echelon": "co",
+      "functional_group": "mdf",
+      "contact_forms": ["DIRECT"],
+      "traits": ["DIRECT_FIRE", "BOUNDING_RESERVE"],
+      "zone_band": {"zone_name": "DISPERSED CONTACT BELT", "min_km_from_feba": -0.5, "max_km_from_feba": 2.8, "lateral_min_frac": 0.56, "lateral_max_frac": 0.92},
+      "prefer_tpi": "any",
+      "min_separation_m": 1000.0,
+      "depends_on": ["u1_dtg_rec", "u2_feint_south"],
+      "preferred_system_key": "mdf",
+      "description": "Exploits northern corridor/gap to bypass Blue main strength and cut Blue LOC."
+    },
+    {
+      "id": "u4_det_center",
+      "label": "ASSAULT DETACHMENT (C)",
+      "echelon": "co",
+      "functional_group": "mdf",
+      "contact_forms": ["DIRECT"],
+      "traits": ["DIRECT_FIRE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "CONVERGENCE ECHELON", "min_km_from_feba": 1.6, "max_km_from_feba": 4.4, "lateral_min_frac": 0.30, "lateral_max_frac": 0.65},
+      "prefer_tpi": "any",
+      "min_separation_m": 950.0,
+      "depends_on": ["u2_feint_south", "u3_det_north"],
+      "preferred_system_key": "tank",
+      "description": "Converges on decisive Blue objective once dispersed detachments uncover seams."
+    },
+    {
+      "id": "u5_reserve",
+      "label": "MOBILE EXPLOIT RESERVE",
+      "echelon": "plt",
+      "functional_group": "car",
+      "contact_forms": ["DIRECT"],
+      "traits": ["BOUNDING_RESERVE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REAR DISPERSED HIDES", "min_km_from_feba": 3.4, "max_km_from_feba": 6.6, "lateral_min_frac": 0.22, "lateral_max_frac": 0.82},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 850.0,
+      "depends_on": ["u3_det_north", "u4_det_center"],
+      "preferred_system_key": "mdf",
+      "description": "Maintains flexibility to reinforce whichever dispersed axis achieves penetration."
+    },
+    {
+      "id": "u6_ada",
+      "label": "DISPERSED ADA POD",
+      "echelon": "bty",
+      "functional_group": "ada",
+      "contact_forms": ["AIR_ADA"],
+      "traits": ["ADA_UMBRELLA", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REAR DISPERSED HIDES", "min_km_from_feba": 3.0, "max_km_from_feba": 7.2, "lateral_min_frac": 0.20, "lateral_max_frac": 0.85},
+      "prefer_tpi": "flat",
+      "min_separation_m": 850.0,
+      "depends_on": ["u5_reserve"],
+      "preferred_system_key": "ada",
+      "description": "Distributed air defense shielding dispersed axes against Blue aviation/UAS."
+    },
+    {
+      "id": "u7_ew_uas",
+      "label": "UAS / EW RELAY (MASKED)",
+      "echelon": "plt",
+      "functional_group": "ew",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW"],
+      "zone_band": {"zone_name": "REAR DISPERSED HIDES", "min_km_from_feba": 4.0, "max_km_from_feba": 8.6, "lateral_min_frac": 0.18, "lateral_max_frac": 0.86},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 800.0,
+      "depends_on": ["u6_ada"],
+      "preferred_system_key": "ew",
+      "description": "Synchronizes non-contiguous detachments via masked UAS/EW relay."
+    },
+    {
+      "id": "u8_toc",
+      "label": "JUMP CP (MASKED)",
+      "echelon": "btg",
+      "functional_group": "toc",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REAR DISPERSED HIDES", "min_km_from_feba": 4.2, "max_km_from_feba": 8.8, "lateral_min_frac": 0.18, "lateral_max_frac": 0.84},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 850.0,
+      "depends_on": ["u6_ada", "u7_ew_uas"],
+      "preferred_system_key": "toc",
+      "description": "Hard-masked tactical CP coordinating dispersed multi-axis convergence."
+    },
+    {
+      "id": "u9_arty",
+      "label": "DISPERSED PAAs (RFC)",
+      "echelon": "bn",
+      "functional_group": "fires",
+      "contact_forms": ["INDIRECT"],
+      "traits": ["INDIRECT_FIRE", "MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REAR DISPERSED HIDES", "min_km_from_feba": 4.8, "max_km_from_feba": 9.8, "lateral_min_frac": 0.14, "lateral_max_frac": 0.86},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 900.0,
+      "depends_on": ["u8_toc"],
+      "preferred_system_key": "arty",
+      "description": "Precision RFC battery fires shifting seamlessly across dispersed attack axes."
+    }
+  ],
+  "edges": [
+    {"src": "u2_feint_south", "dst": "u3_det_north", "relation": "support", "description": "Southern feint draws Blue reserve to uncover northern bypass"},
+    {"src": "u3_det_north", "dst": "u4_det_center", "relation": "support", "description": "Convergent envelopment on decisive objective"}
+  ],
+  "dsm_triggers": [
+    {"dp_id": "DP 1", "condition": "Northern bypass (u3_det_north) encounters unscreened seam", "branch_action": "Shift RFC priority & u5_reserve to exploit N", "target_role": "u5_reserve"},
+    {"dp_id": "DP 2", "condition": "Blue commits reserve S against feint", "branch_action": "Drive u4_det_center & u3_det_north to envelop main body", "target_role": "u4_det_center"}
+  ],
+  "c2_sensor_ada_architecture": {
+    "recon_baseline": "1x DTG Recon Co (~2-3 BRM-3K) + 1x BTG Recon Co (~2 BRM-3K) + BN Recon Plts (Credo-M1) across multi-axis seams",
+    "role_display_overrides": {
+      "u1_dtg_rec": {"label": "DTG/BTG REC (BRM-3K/CREDO)", "sys": "BRM-3K + Credo-M1 Crag OPs", "km_plot": -6.0, "lat_plot": 0.74},
+      "u2_feint_south": {"km_plot": -0.9, "lat_plot": 0.24},
+      "u3_det_north": {"km_plot": 0.8, "lat_plot": 0.82},
+      "u4_det_center": {"km_plot": 2.4, "lat_plot": 0.52},
+      "u5_reserve": {"km_plot": 4.8, "lat_plot": 0.52},
+      "u6_ada": {"label": "FWD SA-19 SHORAD", "sys": "SA-19 / SA-24 (2-5 km fwd)", "km_plot": 3.0, "lat_plot": 0.16},
+      "u7_ew_uas": {"label": "ORLAN-10 / LEER-3 GCS", "sys": "1-3 km off TOC (Relay)", "km_plot": 7.6, "lat_plot": 0.48},
+      "u8_toc": {"label": "BDE MAIN TOC / IFC", "sys": "Masked C2 Hub (8-12 km)", "km_plot": 10.3, "lat_plot": 0.56},
+      "u9_arty": {"label": "DISPERSED PAAs (RFC)", "sys": "2A65 / 2S19 (7-11 km)", "km_plot": 10.0, "lat_plot": 0.84}
+    },
+    "enabler_nodes": [
+      {
+        "id": "e_zoopark",
+        "label": "ZOOPARK-1M CBR",
+        "sys": "3-6 km fwd/lat of IFC",
+        "echelon": "plt",
+        "functional_group": "radar",
+        "contact_forms": ["ELECTROMAGNETIC", "INDIRECT"],
+        "km_plot": 6.4,
+        "lat_plot": 0.84
+      },
+      {
+        "id": "e_dog_ear",
+        "label": "DOG EAR (BDE AD C2)",
+        "sys": "9S80M (4-10 km silent cue)",
+        "echelon": "plt",
+        "functional_group": "ada",
+        "contact_forms": ["AIR_ADA", "ELECTROMAGNETIC"],
+        "km_plot": 6.6,
+        "lat_plot": 0.16
+      },
+      {
+        "id": "e_sa17_sd",
+        "label": "SA-17 / SNOW DRIFT (DIV)",
+        "sys": "Buk-M2 + 9S18M1 (6-12 km)",
+        "echelon": "bty",
+        "functional_group": "ada_div",
+        "contact_forms": ["AIR_ADA"],
+        "km_plot": 10.6,
+        "lat_plot": 0.16
+      }
+    ],
+    "proximity_tethers": [
+      {"src": "u7_ew_uas", "dst": "u8_toc", "label": "1-3 km", "color": "#7c3aed"},
+      {"src": "e_zoopark", "dst": "u8_toc", "label": "3-6 km", "color": "#0369a1"},
+      {"src": "e_dog_ear", "dst": "u6_ada", "label": "SILENT CUE", "color": "#0e7490"},
+      {"src": "e_sa17_sd", "dst": "u8_toc", "label": "SHIELD", "color": "#0284c7"},
+      {"src": "e_sa17_sd", "dst": "u9_arty", "label": "ADA COV", "color": "#0284c7"}
+    ],
+    "why_notes": [
+      {"tag": "ORLAN GCS <-> TOC/IFC (1-3 km)", "color": "#7c3aed", "text": "Synchronizes dispersed axes via UAS/EW relay without pulling DF onto Main TOC."},
+      {"tag": "ZOOPARK-1M <-> IFC (3-6 km)", "color": "#0369a1", "text": "Wide-sector counterfire sky horizon; offset keeps Blue counter-battery off IFC/PAAs."},
+      {"tag": "SA-17/SNOW DRIFT (6-12 km) vs SA-19 (2-5 km)", "color": "#0284c7", "text": "Div Buk+TAR protects rear RFC hub; forward SA-19/SA-24 covers dispersed axes."},
+      {"tag": "DOG EAR (4-10 km) + CREDO-M1/BRM-3K", "color": "#0e7490", "text": "Dog Ear silently cues dispersed SHORAD; Credo-M1 crag OPs & BRM-3K locate soft seams."}
+    ]
+  }
+}

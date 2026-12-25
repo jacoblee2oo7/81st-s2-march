@@ -1,0 +1,1428 @@
+{
+  "meta": {
+    "generated_utc": "2026-12-22T08:18:18.699442+00:00",
+    "sprint": "v25_wave1_exhaustive_pass_lidar_audit",
+    "total_passes_audited": 30,
+    "sectors": {
+      "NORTH_EAST_GRANITE": 5,
+      "NORTH_WEST_GRANITE": 8,
+      "CENTRAL_TIEFORT": 10,
+      "SOUTH_WHALE_LANGFORD": 7
+    },
+    "mobility_breakdown": {
+      "ARMOR_WHEELED_MAIN": 23,
+      "TRACKED_RECON_SEAM": 6,
+      "ISV_DISMOUNT_CRAG": 1
+    },
+    "active_defile_gate_count": 16,
+    "foundation_db_sha256_verified": "8ff99cc32dc4fa87c9aa05f94bab34720b32d91f1b90501525b48a613975617a",
+    "dem_sources_used": [
+      "Whale_Gap_True_2m_DEM.tif (2.0 m bare-earth LiDAR)",
+      "NTC_Raven_Special_4m.tif (4.0 m bare-earth LiDAR)",
+      "NTC_Expanded_Master_DEM_50k.tif (10.0 m 3DEP)"
+    ]
+  },
+  "key_audit_discoveries": {
+    "east_granite_gate_bravo_bug": "Old GATE_BRAVO [554200, 3920200] sat ~840 m ESE of true Bravo Pass canyon throat [553388, 3920406] on an open 894 m alluvial flat AND ~697 m NNW of the 912 m Barium Pass N-S saddle [554426, 3919541] where OPORD_AXIS_BRAVO_HINGE and NTC_AXIS_ALPHA_CENTRAL actually funnel south before turning east through Brown Pass & Debouch [555248, 3918938].",
+    "brown_pass_disambiguation": "Explicitly separated East Granite Brown Pass & Debouch (NAI 204, 11S NV 5525 1894) from NW Brown Mountain North Gap (11S NV 3936 2048, ~16 km W) and NAI 308 Brown Pass / Greer DZ (11S NV 3540 1510, ~20 km WSW).",
+    "k6_granite_and_kbar_cut": "Legacy KT_K6 [547202, 3918298] sits at the wide 929.6 m SW mouth (DB erroneously listed 1001.8 m), 1.54 km SW of the razor-tight 1042\u20131065 m interior canyon throat. Meanwhile OPORD_AXIS_ALPHA_CENTRAL & NORTH_PIONEER actually cut through K-Bar Cut (~1050\u20131075 m, 68\u2013128 m wheeled throat) 2.5 km east.",
+    "k4_whale_gap_2m_lidar": "All 4 DEMs (2m/4m/10m/30m) confirm K4 Whale Gap floor is 453.5 m at 11S NU 4714 9879 (fixing legacy DB 885.4 m + wrong 'NV' square bug). 2m LiDAR reveals a 506 m interior rock fin 290 m south splitting Red Pass Lake Road (North Channel) from a tight ~174 m South defilade cut.",
+    "alvord_south_gap_db_bug": "DB MC_MCOO_ALVORD_SOUTH_GAP_INFILTRATION_CHANNE [558002, 3894171] fell 6.7 km east into the off-NTC flat SE fill (slp=0.0\u00b0); true Alvord South Gap sits at NAI 407 (~11S NU 5180 9318) on 4m LiDAR traversed within ~40 m by OPORD_AXIS_ALVORD_FLANK.",
+    "k1_razish_db_elev_bug": "DB KT_K1 lists 635.2 m, whereas 4m/10m/30m DEMs verify true Razish elevation is 735.2 m (+100 m).",
+    "raw_geojson_outliers_flagged": "Flagged raw NTC_Tactical_Points_Unified outliers: 'Siberia Basin' [548500, 3922000] (14.3 km N in Echo Valley), 'Hidden Valley' [531500, 3915200] (11.5 km NW), and 'Razish (Mock Village)' [541200, 3907500] (3.8 km SW)."
+  },
+  "recommended_defile_gate_updates": {
+    "legacy_7_gates_snapped": {
+      "GATE_ALPHA": {
+        "pass_id": "PASS_ALPHA",
+        "old_xy": [
+          552750.0,
+          3921960.0
+        ],
+        "new_xy": [
+          552598.4,
+          3921812.0
+        ],
+        "offset_m": 211.8,
+        "true_w18_m": 372.0
+      },
+      "GATE_BRAVO": {
+        "pass_id": "PASS_BRAVO",
+        "old_xy": [
+          554200.0,
+          3920200.0
+        ],
+        "new_xy": [
+          553617.9,
+          3920413.1
+        ],
+        "offset_m": 619.9,
+        "true_w18_m": 144.0,
+        "note": "Fixes 620m floating alluvial error; traversed by OPORD_AXIS_WHALE_SOUTH (74m). Pair with GATE_BARIUM for OPORD_AXIS_BRAVO_HINGE!"
+      },
+      "GATE_BARASU": {
+        "pass_id": "PASS_BARASU_THROAT",
+        "old_xy": [
+          558400.0,
+          3916800.0
+        ],
+        "new_xy": [
+          559689.8,
+          3916722.4
+        ],
+        "offset_m": 1292.1,
+        "true_w18_m": 3588.0
+      },
+      "GATE_GRANITE": {
+        "pass_id": "PASS_GRANITE_K6",
+        "old_xy": [
+          547202.0,
+          3918298.0
+        ],
+        "new_xy": [
+          549000.6,
+          3919106.5
+        ],
+        "offset_m": 1972.0,
+        "true_w18_m": 12.0,
+        "note": "Snaps from wide SW exit (929.6m) into true narrow interior Granite/Patton canyon throat (1052m) traversed by RECON_CENTER (82m)."
+      },
+      "GATE_SIBERIA": {
+        "pass_id": "PASS_SIBERIA_HINGE",
+        "old_xy": [
+          550200.0,
+          3907800.0
+        ],
+        "new_xy": [
+          550418.3,
+          3907741.5
+        ],
+        "offset_m": 226.0,
+        "true_w18_m": 4756.0
+      },
+      "GATE_RAZISH": {
+        "pass_id": "PASS_RAZISH_K1",
+        "old_xy": [
+          544000.0,
+          3910100.0
+        ],
+        "new_xy": [
+          544000.0,
+          3910250.0
+        ],
+        "offset_m": 150.0,
+        "true_w18_m": 2132.0
+      },
+      "GATE_WHALE": {
+        "pass_id": "PASS_WHALE_K4",
+        "old_xy": [
+          547139.0,
+          3898792.0
+        ],
+        "new_xy": [
+          547141.6,
+          3898821.9
+        ],
+        "offset_m": 30.0,
+        "true_w18_m": 4536.0,
+        "note": "Confirmed on 2.0m LiDAR (453.4m floor, 11S NU 4714 9882); 506m interior rock fin 140m south splits North road channel from ~174m South cut."
+      }
+    },
+    "recommended_new_active_gates": [
+      "PASS_BARIUM (11S NV 5445 1954, 911m saddle, w18=204m \u2014 exact choke traversed by OPORD/NTC BRAVO_HINGE & WHALE_SOUTH!)",
+      "PASS_BROWN_EAST (11S NV 5526 1894, 926m E-W debouch into Barasu, traversed by BRAVO_HINGE & WHALE_SOUTH)",
+      "PASS_KBAR_CUT (11S NV 5092 1886, 998m tight canyon cut, traversed by OPORD_AXIS_ALPHA_CENTRAL & NORTH_PIONEER)",
+      "PASS_GRANITE_GAP (11S NV 4440 2042, 1050m saddle, traversed by RECON_WEST & NORTH_BYPASS)",
+      "PASS_BROWN_NORTH_GAP (11S NV 3944 2064, 1175m 120m-wide bottleneck, traversed by RECON_WEST)",
+      "PASS_SCHOOL_BUS_WADI (11S NV 5346 0597, 653m covered wash, traversed by ALVORD_FLANK, BARIUM_WADI & RECON_SOUTH)",
+      "PASS_JOHN_WAYNE (11S NV 4487 0702, 772m 163m-deep gorge, traversed by RECON_CENTER & BARIUM_WADI)",
+      "PASS_DEBNAM_K5 (11S NV 3236 0588, 734m MSR Barstow gateway, traversed by ALPHA_CENTRAL & BRAVO_HINGE)",
+      "PASS_ALVORD_SOUTH (11S NU 5183 9319, 437m NAI 407 southern gap, traversed by ALVORD_FLANK)"
+    ]
+  },
+  "passes": [
+    {
+      "id": "PASS_ALPHA",
+      "name": "Alpha Pass",
+      "short_name": "Alpha Pass",
+      "sector": "NORTH_EAST_GRANITE",
+      "db_refs": [
+        "MC_MCOO_ALPHA_PASS_BREACH_CHANNEL",
+        "NAI_203",
+        "NAI_202"
+      ],
+      "true_saddle_xy": [
+        552598.4,
+        3921812.0
+      ],
+      "mgrs_8": "11S NV 5260 2181",
+      "old_workbench_xy": [
+        552750.0,
+        3921960.0
+      ],
+      "offset_fixed_m": 211.8,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 958.3,
+      "flank_crest_elev_m": [
+        1086.6,
+        1044.9
+      ],
+      "relief_incision_m": 86.6,
+      "corridor_azimuth_deg": 91.9,
+      "throat_width_18deg_m": 372.0,
+      "throat_width_25deg_m": 1436.0,
+      "floor_slope_p50_deg": 1.4,
+      "approach_slope_p90_deg": 3.4,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_RECON_CENTER (88m)",
+        "OPORD_AXIS_BRAVO_HINGE (88m)",
+        "DOOR_2_TAA_NORTH (93m)",
+        "NTC_AXIS_NORTH_BYPASS (94m)",
+        "DOOR_3_AVAWATZ (139m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Primary northern E-W armor breach corridor between Echo Valley and East Granite northern ridge; gentle 1\u00b0 floor compresses to ~376 m wheeled throat at the 958 m col, making it a prime FASCAM/155mm kill box before OPFOR fans south.",
+      "old_workbench_ref": "DEFILE_GATE_SPECS:GATE_ALPHA / W['ALPHA']"
+    },
+    {
+      "id": "PASS_GOLD",
+      "name": "Gold Pass",
+      "short_name": "Gold Pass",
+      "sector": "NORTH_EAST_GRANITE",
+      "db_refs": [
+        "MC_PASS_GOLD_PASS",
+        "NAI_203"
+      ],
+      "true_saddle_xy": [
+        553929.9,
+        3921303.3
+      ],
+      "mgrs_8": "11S NV 5393 2130",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 940.8,
+      "flank_crest_elev_m": [
+        970.4,
+        1021.0
+      ],
+      "relief_incision_m": 29.6,
+      "corridor_azimuth_deg": 146.3,
+      "throat_width_18deg_m": 440.0,
+      "throat_width_25deg_m": 2560.0,
+      "floor_slope_p50_deg": 4.8,
+      "approach_slope_p90_deg": 8.8,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [
+        "NTC_AXIS_RECON_CENTER (432m)"
+      ],
+      "tilepack_tier": 2,
+      "tactical_assessment": "NW-SE eastern shoulder bypass splitting off Alpha Pass east mouth around the 1067 m East Granite peak; tighter rolling floor channels tracked flank guards into overwatch from the 995\u20131019 m bounding spurs."
+    },
+    {
+      "id": "PASS_BRAVO",
+      "name": "Bravo Pass",
+      "short_name": "Bravo Pass",
+      "sector": "NORTH_EAST_GRANITE",
+      "db_refs": [
+        "MC_MCOO_BRAVO_PASS_ARMOR_CHANNEL",
+        "NAI_203"
+      ],
+      "true_saddle_xy": [
+        553617.9,
+        3920413.1
+      ],
+      "mgrs_8": "11S NV 5362 2041",
+      "old_workbench_xy": [
+        554200.0,
+        3920200.0
+      ],
+      "offset_fixed_m": 619.9,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 903.6,
+      "flank_crest_elev_m": [
+        970.8,
+        1053.3
+      ],
+      "relief_incision_m": 67.2,
+      "corridor_azimuth_deg": 108.6,
+      "throat_width_18deg_m": 144.0,
+      "throat_width_25deg_m": 2360.0,
+      "floor_slope_p50_deg": 1.0,
+      "approach_slope_p90_deg": 1.8,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (14m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_WHALE_SOUTH (74m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Deeply incised WNW-ESE armor canyon (92\u2013146 m vertical flank relief, ~1\u00b0 floor, ~272 m wheeled throat) cutting cleanly across East Granite; classic reverse-slope Javelin/TOW ambush corridor if OPFOR bypasses Alpha Pass south.",
+      "old_workbench_ref": "DEFILE_GATE_SPECS:GATE_BRAVO / W['BRAVO']",
+      "disambiguation_note": "Legacy GATE_BRAVO [554200, 3920200] floated ~838 m ESE on an open 894 m alluvial flat (and ~660 m north of the 912 m Barium Pass N-S saddle). True Bravo Pass is this deep WNW-ESE armor canyon flanked by 1000\u20131070 m East Granite walls."
+    },
+    {
+      "id": "PASS_BARIUM",
+      "name": "Barium Pass",
+      "short_name": "Barium Pass",
+      "sector": "NORTH_EAST_GRANITE",
+      "db_refs": [
+        "MC_MCOO_BARIUM_PASS_PASSAGE_CHANNEL",
+        "NAI_204"
+      ],
+      "true_saddle_xy": [
+        554450.9,
+        3919538.8
+      ],
+      "mgrs_8": "11S NV 5445 1954",
+      "old_workbench_xy": [
+        555100.0,
+        3919100.0
+      ],
+      "offset_fixed_m": 783.5,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 910.6,
+      "flank_crest_elev_m": [
+        970.0,
+        1016.7
+      ],
+      "relief_incision_m": 59.4,
+      "corridor_azimuth_deg": 185.0,
+      "throat_width_18deg_m": 204.0,
+      "throat_width_25deg_m": 1096.0,
+      "floor_slope_p50_deg": 3.1,
+      "approach_slope_p90_deg": 4.9,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (140m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_BRAVO_HINGE (22m)",
+        "NTC_AXIS_WHALE_SOUTH (22m)",
+        "OPORD_AXIS_BRAVO_HINGE (24m)",
+        "NTC_AXIS_ALPHA_CENTRAL (30m)",
+        "NTC_AXIS_NORTH_PIONEER (30m)",
+        "DOOR_2_TAA_NORTH (36m)",
+        "OPORD_AXIS_WHALE_SOUTH (72m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Critical N-S saddle choke (~124\u2013220 m drivable throat between the 1035 m East Granite spur and 982 m Hill 970 / Religious Site 14); OPFOR main-body hinge columns compress into single-company width here\u2014ideal for FASCAM + 120mm mortar + Javelin rim ambushes.",
+      "old_workbench_ref": "W['BARIUM'] (previously 787m SE on Brown Debouch floor); old GATE_BRAVO [554200, 3920200] floated 697m NNW",
+      "disambiguation_note": "Exact 912 m N-S saddle throat (11S NV 5444 1954) between the 1035 m East Granite spur (W) and 982 m Hill 970 / Religious Site 14 (E) observed at 31x zoom. OPORD_AXIS_BRAVO_HINGE, NTC_AXIS_ALPHA_CENTRAL, and WHALE_SOUTH funnel directly through this choke before branching south or east into Brown Pass Debouch."
+    },
+    {
+      "id": "PASS_BROWN_EAST",
+      "name": "Brown Pass & Debouch (East Granite)",
+      "short_name": "Brown Pass E",
+      "sector": "NORTH_EAST_GRANITE",
+      "db_refs": [
+        "MC_PASS_BROWN_PASS_DEBOUCH",
+        "NAI_204"
+      ],
+      "true_saddle_xy": [
+        555255.9,
+        3918938.3
+      ],
+      "mgrs_8": "11S NV 5526 1894",
+      "old_workbench_xy": [
+        555100.0,
+        3919100.0
+      ],
+      "offset_fixed_m": 224.7,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 926.4,
+      "flank_crest_elev_m": [
+        974.7,
+        1037.3
+      ],
+      "relief_incision_m": 48.3,
+      "corridor_azimuth_deg": 102.3,
+      "throat_width_18deg_m": 956.0,
+      "throat_width_25deg_m": 1320.0,
+      "floor_slope_p50_deg": 3.5,
+      "approach_slope_p90_deg": 4.3,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_BRAVO_HINGE (81m)",
+        "NTC_AXIS_WHALE_SOUTH (81m)",
+        "OPORD_AXIS_BRAVO_HINGE (82m)",
+        "OPORD_AXIS_WHALE_SOUTH (87m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Broad E-W debouch saddle (926 m crest between 985 m Hill 970 N and 1097\u20131124 m East Granite South Ridge) releasing Bravo/Barium columns into Barasu Basin; 81st MBCT scouts on Hill 970 command full oblique flanking fires across the exit.",
+      "old_workbench_ref": "MC_PASS_BROWN_PASS_DEBOUCH centroid [554967, 3919100] / W['BARIUM']",
+      "disambiguation_note": "EAST GRANITE Brown Pass & Debouch (NAI 204, 11S NV 5525 1894) exiting into Barasu/Quawes corridor. Explicitly distinct from NW Brown Mountain North Gap (11S NV 3936 2048, ~16 km W) and NAI 308 Brown Pass / Greer DZ (11S NV 3540 1510, ~20 km WSW)."
+    },
+    {
+      "id": "PASS_GRANITE_K6",
+      "name": "K6 Granite Pass / Patton Pass",
+      "short_name": "K6 Granite Pass",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "KT_K6_GRANITE_PASS",
+        "MC_PASS_GRANITE_PASS",
+        "NAI_201"
+      ],
+      "true_saddle_xy": [
+        549000.6,
+        3919106.5
+      ],
+      "mgrs_8": "11S NV 4900 1911",
+      "old_workbench_xy": [
+        547202.0,
+        3918298.0
+      ],
+      "offset_fixed_m": 1972.0,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 1051.6,
+      "flank_crest_elev_m": [
+        1130.5,
+        1066.6
+      ],
+      "relief_incision_m": 15.0,
+      "corridor_azimuth_deg": 39.0,
+      "throat_width_18deg_m": 12.0,
+      "throat_width_25deg_m": 2664.0,
+      "floor_slope_p50_deg": 4.3,
+      "approach_slope_p90_deg": 18.7,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_CENTER (82m)",
+        "NTC_AXIS_RECON_CENTER (84m)",
+        "DOOR_3_AVAWATZ (349m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Steep, narrow interior canyon throat between Granite Mtn (1250+ m W) and East-Central Granite ridge (1130 m E) separating Echo Valley from the Central Corridor; single disabled vehicle or FASCAM pack blocks the entire pass.",
+      "old_workbench_ref": "KT_K6_GRANITE_PASS / GATE_GRANITE / W['GRANITE'] (SW wash exit at 929.6 m, ~1.5\u20131.9 km SW of narrow interior Patton/Granite canyon throat)",
+      "db_elev_bug_note": "DB KT_K6 lists 1001.8 m at [547202, 3918298], but 4m LiDAR at [547202, 3918298] is 929.6 m (wide SW mouth); the actual narrow interior Granite/Patton canyon throat sits ~1.5\u20131.9 km NE along OPORD_AXIS_RECON_CENTER & MC_PASS_GRANITE_PASS at ~1030\u20131070 m!"
+    },
+    {
+      "id": "PASS_KBAR_CUT",
+      "name": "K-Bar Cut",
+      "short_name": "K-Bar Cut",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "NAI_201"
+      ],
+      "true_saddle_xy": [
+        550915.0,
+        3918855.5
+      ],
+      "mgrs_8": "11S NV 5092 1886",
+      "old_workbench_xy": [
+        550587.0,
+        3919410.0
+      ],
+      "offset_fixed_m": 644.3,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 998.2,
+      "flank_crest_elev_m": [
+        1107.3,
+        1094.8
+      ],
+      "relief_incision_m": 96.6,
+      "corridor_azimuth_deg": 340.0,
+      "throat_width_18deg_m": 20.0,
+      "throat_width_25deg_m": 884.0,
+      "floor_slope_p50_deg": 4.8,
+      "approach_slope_p90_deg": 9.4,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_ALPHA_CENTRAL (114m)",
+        "OPORD_AXIS_NORTH_PIONEER (114m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Tight N-S rock cut slicing East-Central Granite directly along OPORD_AXIS_ALPHA_CENTRAL & NORTH_PIONEER (~68\u2013128 m wheeled floor, 80+ m flanking walls); prime 81st MBCT dismount Javelin/ATGM choke stopping columns bypassing K6 Granite Pass.",
+      "old_workbench_ref": "NAI 201 K-Bar Cut reference (~NV 504 195)"
+    },
+    {
+      "id": "PASS_GRANITE_GAP",
+      "name": "Granite Gap",
+      "short_name": "Granite Gap",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "MC_PASS_GRANITE_GAP",
+        "NAI_101"
+      ],
+      "true_saddle_xy": [
+        544401.6,
+        3920422.5
+      ],
+      "mgrs_8": "11S NV 4440 2042",
+      "old_workbench_xy": [
+        544925.0,
+        3920450.0
+      ],
+      "offset_fixed_m": 524.1,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 1050.3,
+      "flank_crest_elev_m": [
+        1069.5,
+        1109.6
+      ],
+      "relief_incision_m": 19.2,
+      "corridor_azimuth_deg": 103.3,
+      "throat_width_18deg_m": 908.0,
+      "throat_width_25deg_m": 1116.0,
+      "floor_slope_p50_deg": 3.1,
+      "approach_slope_p90_deg": 5.5,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_WEST (108m)",
+        "NTC_AXIS_RECON_WEST (113m)",
+        "OPORD_AXIS_NORTH_BYPASS (223m)",
+        "NTC_AXIS_NORTH_BYPASS (232m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Northern saddle (1055 m col) between Brown Mountain (1305 m W) and Granite Mountain (1251 m E) feeding OPORD_AXIS_NORTH_BYPASS & RECON_WEST; wide enough for mechanized bypasses yet tightly overwatchable from Granite Peak.",
+      "old_workbench_ref": "W['GRANITE_GAP'] / MC_PASS_GRANITE_GAP centroid [544733, 3920467]"
+    },
+    {
+      "id": "PASS_WEST_GRANITE",
+      "name": "West Granite Pass",
+      "short_name": "W Granite Pass",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "MC_PASS_WEST_GRANITE_PASS",
+        "NAI_201"
+      ],
+      "true_saddle_xy": [
+        548078.7,
+        3919731.2
+      ],
+      "mgrs_8": "11S NV 4808 1973",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 1088.5,
+      "flank_crest_elev_m": [
+        1185.5,
+        1151.7
+      ],
+      "relief_incision_m": 63.2,
+      "corridor_azimuth_deg": 324.0,
+      "throat_width_18deg_m": 12.0,
+      "throat_width_25deg_m": 92.0,
+      "floor_slope_p50_deg": 7.8,
+      "approach_slope_p90_deg": 12.1,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ISV_DISMOUNT_CRAG",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "High, steep rocky crag notch (1096\u20131113 m, 20\u201368 m narrow cleft, >25\u201330\u00b0 granite talus walls) impassable to heavy armor; asymmetric 81st MBCT ISV/dismount Javelin infiltration seam directly overlooking Echo Valley."
+    },
+    {
+      "id": "PASS_BROWN_NORTH_GAP",
+      "name": "Brown Mountain North Gap",
+      "short_name": "Brown Mtn N Gap",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "NAI_308",
+        "RTE_MSR_GRANITE"
+      ],
+      "true_saddle_xy": [
+        539443.8,
+        3920641.9
+      ],
+      "mgrs_8": "11S NV 3944 2064",
+      "old_workbench_xy": [
+        539040.0,
+        3917550.0
+      ],
+      "offset_fixed_m": 3118.1,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 1175.3,
+      "flank_crest_elev_m": [
+        1484.0,
+        1282.2
+      ],
+      "relief_incision_m": 106.9,
+      "corridor_azimuth_deg": 15.5,
+      "throat_width_18deg_m": 120.0,
+      "throat_width_25deg_m": 408.0,
+      "floor_slope_p50_deg": 3.4,
+      "approach_slope_p90_deg": 5.5,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_WEST (63m)",
+        "NTC_AXIS_RECON_WEST (76m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Sharp 152 m wheeled bottleneck (1167 m elevation, 87\u2013126 m bilateral ridge relief) pinching the NW Drinkwater\u2013Ujen flank corridor between Black Mtn and Brown Mtn; ideal economy-of-force blocking position for 81st MBCT anti-armor teams.",
+      "old_workbench_ref": "W['BROWN_N_PASS'] (sits 2.95 km south in the open 4.7 km southern valley apron on MSR GRANITE)",
+      "disambiguation_note": "NORTHWEST Brown Mountain Gap (11S NV 3936 2048) between Black Mtn (1284 m W) and Brown Mtn North Spur (1254\u20131305 m E) feeding MSR GRANITE / Drinkwater-to-Ujen corridor (NAI 308 sits 5.8 km SW at Greer DZ; GeoJSON 'Brown Debouch' [543200,3918500] lies on SE side of Brown Mtn). Distinct from East Granite Brown Pass & Debouch (NAI 204)."
+    },
+    {
+      "id": "PASS_TWO_SPRINGS",
+      "name": "Two Springs Pass",
+      "short_name": "Two Springs Pass",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "NAI_506"
+      ],
+      "true_saddle_xy": [
+        534413.1,
+        3931979.0
+      ],
+      "mgrs_8": "11S NV 3441 3198",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "10m 3DEP",
+      "saddle_elev_m": 843.4,
+      "flank_crest_elev_m": [
+        1063.5,
+        1008.8
+      ],
+      "relief_incision_m": 165.5,
+      "corridor_azimuth_deg": 342.1,
+      "throat_width_18deg_m": 70.0,
+      "throat_width_25deg_m": 380.0,
+      "floor_slope_p50_deg": 6.0,
+      "approach_slope_p90_deg": 12.8,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Northern theater mountain pass (10m 3DEP) linking Leach Lake impact/rocket basin south toward Drinkwater Lake; steep flanking ridges channel northern OPFOR deep-flank scouts into a predictable NAI 506 sensor gate."
+    },
+    {
+      "id": "PASS_RED_NW",
+      "name": "Red Pass (NW Black Mtn)",
+      "short_name": "Red Pass NW",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "MC_PASS_RED_PASS"
+      ],
+      "true_saddle_xy": [
+        521777.2,
+        3910571.3
+      ],
+      "mgrs_8": "11S NV 2178 1057",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 1220.9,
+      "flank_crest_elev_m": [
+        1287.8,
+        1268.5
+      ],
+      "relief_incision_m": 47.6,
+      "corridor_azimuth_deg": 45.8,
+      "throat_width_18deg_m": 4.0,
+      "throat_width_25deg_m": 2244.0,
+      "floor_slope_p50_deg": 6.1,
+      "approach_slope_p90_deg": 11.1,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "High, narrow western perimeter mountain notch (~1268 m) overlooking Goldstone / Pioneer Lake approaches; too steep and remote for main armor columns, suitable only for deep-flank light recon or retransmission OPs.",
+      "disambiguation_note": "DB MC_PASS_RED_PASS sits in the far NW Black Mtn/Goldstone sector (11S NV 2187 1048), distinct from East/SE Red Pass Mine & Prospect (11S NV 6446 0871) in the Soda Mtns."
+    },
+    {
+      "id": "PASS_PIONEER_K7",
+      "name": "K7 Pioneer Pass",
+      "short_name": "K7 Pioneer Pass",
+      "sector": "NORTH_WEST_GRANITE",
+      "db_refs": [
+        "KT_K7_PIONEER_PASS"
+      ],
+      "true_saddle_xy": [
+        518634.2,
+        3891204.2
+      ],
+      "mgrs_8": "11S NU 1863 9120",
+      "old_workbench_xy": [
+        519540.0,
+        3892004.0
+      ],
+      "offset_fixed_m": 1208.3,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 845.6,
+      "flank_crest_elev_m": [
+        1063.6,
+        1044.6
+      ],
+      "relief_incision_m": 199.0,
+      "corridor_azimuth_deg": 333.1,
+      "throat_width_18deg_m": 112.0,
+      "throat_width_25deg_m": 196.0,
+      "floor_slope_p50_deg": 5.2,
+      "approach_slope_p90_deg": 6.3,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Far-southwest mountain pass canyon (11S NU 185x 914x, ~850\u2013885 m wash floor wedged between 1010\u20131060 m walls) guarding Fort Irwin Road / Barstow western approach; easily blocked by a single light anti-armor platoon.",
+      "old_workbench_ref": "KT_K7_PIONEER_PASS (sits on 965 m rocky spur ~1.1 km NE of the true 845\u2013885 m canyon floor)"
+    },
+    {
+      "id": "PASS_BARASU_THROAT",
+      "name": "Barasu Basin Throat / Hinge",
+      "short_name": "Barasu Throat",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "NAI_208",
+        "MC_BASIN_BARASU_ALPHA_NE"
+      ],
+      "true_saddle_xy": [
+        559689.8,
+        3916722.4
+      ],
+      "mgrs_8": "11S NV 5969 1672",
+      "old_workbench_xy": [
+        558400.0,
+        3916800.0
+      ],
+      "offset_fixed_m": 1292.1,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 750.9,
+      "flank_crest_elev_m": [
+        858.7,
+        968.4
+      ],
+      "relief_incision_m": 107.8,
+      "corridor_azimuth_deg": 195.0,
+      "throat_width_18deg_m": 3588.0,
+      "throat_width_25deg_m": 3752.0,
+      "floor_slope_p50_deg": 1.8,
+      "approach_slope_p90_deg": 3.9,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_ALVORD_FLANK (399m)",
+        "NTC_AXIS_BARIUM_WADI (399m)",
+        "OPORD_AXIS_ALVORD_FLANK (413m)",
+        "OPORD_AXIS_BARIUM_WADI (413m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Broad (~2.5\u20133.2 km) high-speed eastern armor avenue wedged between East Granite South (939\u2013981 m W) and Avawatz/Silurian East Spur (831 m E); requires multi-company fires, scatterable mines, or rapid counter-mobility rather than single-team choke blocking.",
+      "old_workbench_ref": "DEFILE_GATE_SPECS:GATE_BARASU / W['BARASU_BASIN'] [558200, 3916800]"
+    },
+    {
+      "id": "PASS_SIBERIA_HINGE",
+      "name": "Siberia Hinge / Siberian Saddle",
+      "short_name": "Siberia Hinge",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_MCOO_SIBERIAN_SADDLE_INFILTRATION_CHANNEL",
+        "NAI_210"
+      ],
+      "true_saddle_xy": [
+        550418.3,
+        3907741.5
+      ],
+      "mgrs_8": "11S NV 5042 0774",
+      "old_workbench_xy": [
+        550200.0,
+        3907800.0
+      ],
+      "offset_fixed_m": 226.0,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 664.2,
+      "flank_crest_elev_m": [
+        712.6,
+        785.9
+      ],
+      "relief_incision_m": 48.5,
+      "corridor_azimuth_deg": 195.0,
+      "throat_width_18deg_m": 4756.0,
+      "throat_width_25deg_m": 6400.0,
+      "floor_slope_p50_deg": 2.4,
+      "approach_slope_p90_deg": 3.0,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (33m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_WHALE_SOUTH (210m)",
+        "NTC_AXIS_WHALE_SOUTH (221m)",
+        "DOOR_4_RED_PASS (260m)",
+        "NTC_AXIS_BRAVO_HINGE (327m)",
+        "OPORD_AXIS_BRAVO_HINGE (334m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Critical central operational hinge connecting East Range/Barasu to both Razish (NW) and Bitter Springs/Whale Gap (S); wide ~1.8\u20132.5 km floor demands Sentinel radar coverage + deep artillery/MLRS triggers as OPFOR commits south or west.",
+      "old_workbench_ref": "DEFILE_GATE_SPECS:GATE_SIBERIA / W['SIBERIA']",
+      "disambiguation_note": "True Siberia Hinge sits at 11S NV 5020 0780 between Siberian Ridge (860 m W) and East Range / 781 Bowl hills (736 m E). Raw Unified GeoJSON 'Siberia Basin' [548500, 3922000] is a 14.3 km misplaced outlier in Echo Valley."
+    },
+    {
+      "id": "PASS_781_BOWL",
+      "name": "781 Bowl Mouth",
+      "short_name": "781 Bowl Mouth",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_MCOO_781_BOWL_INFILTRATION_CHANNEL",
+        "NAI_210"
+      ],
+      "true_saddle_xy": [
+        551334.2,
+        3908841.7
+      ],
+      "mgrs_8": "11S NV 5133 0884",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 707.7,
+      "flank_crest_elev_m": [
+        727.8,
+        730.8
+      ],
+      "relief_incision_m": 20.1,
+      "corridor_azimuth_deg": 48.8,
+      "throat_width_18deg_m": 1600.0,
+      "throat_width_25deg_m": 2676.0,
+      "floor_slope_p50_deg": 1.2,
+      "approach_slope_p90_deg": 2.4,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (141m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [
+        "OPORD_AXIS_WHALE_SOUTH (342m)",
+        "NTC_AXIS_BRAVO_HINGE (345m)",
+        "NTC_AXIS_WHALE_SOUTH (345m)",
+        "OPORD_AXIS_BRAVO_HINGE (346m)",
+        "DOOR_4_RED_PASS (349m)"
+      ],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Gentle NE-SW staging bowl mouth (695\u2013702 m floor, ~26 m bounding rim relief) northeast of Siberia Hinge; favored OPFOR BTG assembly/attack-position defilade pocket exposed to counter-battery and UAS loitering strikes."
+    },
+    {
+      "id": "PASS_SCHOOL_BUS_WADI",
+      "name": "School Bus Wadi",
+      "short_name": "School Bus Wadi",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_MCOO_SCHOOL_BUS_WADI_INFILTRATION_CHANNEL",
+        "NAI_211"
+      ],
+      "true_saddle_xy": [
+        553463.7,
+        3905967.9
+      ],
+      "mgrs_8": "11S NV 5346 0597",
+      "old_workbench_xy": [
+        553729.0,
+        3906146.0
+      ],
+      "offset_fixed_m": 319.5,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 653.3,
+      "flank_crest_elev_m": [
+        677.0,
+        735.6
+      ],
+      "relief_incision_m": 23.7,
+      "corridor_azimuth_deg": 32.0,
+      "throat_width_18deg_m": 516.0,
+      "throat_width_25deg_m": 2676.0,
+      "floor_slope_p50_deg": 2.9,
+      "approach_slope_p90_deg": 3.2,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (0m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_ALVORD_FLANK (5m)",
+        "NTC_AXIS_ALVORD_FLANK (8m)",
+        "OPORD_AXIS_BARIUM_WADI (44m)",
+        "NTC_AXIS_BARIUM_WADI (50m)",
+        "OPORD_AXIS_RECON_SOUTH (325m)",
+        "NTC_AXIS_RECON_SOUTH (330m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Doctrinal SW-NE East Range covered wash defile traversed directly by OPORD_AXIS_BARIUM_WADI & RECON_SOUTH; masks moving armor from Razish OPs while funneling columns into predictable 120mm mortar/FASCAM kill zones.",
+      "old_workbench_ref": "W['SCHOOL_BUS'] / MC_MCOO_SCHOOL_BUS_WADI centroid"
+    },
+    {
+      "id": "PASS_PORTA_POTTI_WADI",
+      "name": "Porta Potti Wadi",
+      "short_name": "Porta Potti Wadi",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_MCOO_PORTA_POTTI_WADI_CANYON_CHANNEL",
+        "NAI_211"
+      ],
+      "true_saddle_xy": [
+        555487.5,
+        3905128.1
+      ],
+      "mgrs_8": "11S NV 5549 0513",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 644.4,
+      "flank_crest_elev_m": [
+        756.6,
+        699.6
+      ],
+      "relief_incision_m": 55.2,
+      "corridor_azimuth_deg": 14.0,
+      "throat_width_18deg_m": 104.0,
+      "throat_width_25deg_m": 1520.0,
+      "floor_slope_p50_deg": 2.5,
+      "approach_slope_p90_deg": 4.8,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (45m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Deeply incised N-S East Range canyon (77 m wall relief between 752\u2013773 m ridges, steep pinch walls) parallel to School Bus Wadi; classic covered approach for OPFOR flank recon or 81st MBCT stay-behind ISV ambush teams."
+    },
+    {
+      "id": "PASS_RAZISH_K1",
+      "name": "K1 Razish Throat",
+      "short_name": "K1 Razish",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "KT_K1_RAZISH_PASS",
+        "NAI_301"
+      ],
+      "true_saddle_xy": [
+        544000.0,
+        3910250.0
+      ],
+      "mgrs_8": "11S NV 4400 1025",
+      "old_workbench_xy": [
+        544000.0,
+        3910100.0
+      ],
+      "offset_fixed_m": 150.0,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 731.8,
+      "flank_crest_elev_m": [
+        953.6,
+        772.9
+      ],
+      "relief_incision_m": 41.1,
+      "corridor_azimuth_deg": 270.0,
+      "throat_width_18deg_m": 2132.0,
+      "throat_width_25deg_m": 3904.0,
+      "floor_slope_p50_deg": 1.4,
+      "approach_slope_p90_deg": 2.1,
+      "has_graded_msr_or_track": true,
+      "route_name": "MSR STEEL (285m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "DOOR_1_WINGATE (77m)",
+        "DOOR_2_TAA_NORTH (119m)",
+        "DOOR_3_AVAWATZ (132m)",
+        "DOOR_4_RED_PASS (150m)",
+        "NTC_AXIS_BRAVO_HINGE (166m)",
+        "OPORD_AXIS_BRAVO_HINGE (167m)",
+        "DOOR_5_GOLDSTONE (177m)",
+        "NTC_AXIS_ALPHA_CENTRAL (315m)",
+        "OPORD_AXIS_ALPHA_CENTRAL (340m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Decisive Central Corridor urban bottleneck (~1.4\u20132.1 km valley between 991 m CHOD Hill NW and 951 m Siberian/Tiefort North S) anchored by the 740-building Razish MOUT complex and engineered obstacle belt.",
+      "old_workbench_ref": "KT_K1_RAZISH_PASS / DEFILE_GATE_SPECS:GATE_RAZISH / W['RAZISH']",
+      "db_elev_bug_note": "DB KT_K1 lists 635.2 m, but verified 4m Raven LiDAR (and 10m/30m DEMs) at K1 Razish [544000, 3910100] is 735.2 m (+100 m error in legacy DB row)."
+    },
+    {
+      "id": "PASS_CLINT_EASTWOOD",
+      "name": "Clint Eastwood Pass",
+      "short_name": "Clint Eastwood",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_PASS_CLINT_EASTWOOD_PASS",
+        "NAI_305"
+      ],
+      "true_saddle_xy": [
+        544930.5,
+        3908340.5
+      ],
+      "mgrs_8": "11S NV 4493 0834",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 871.8,
+      "flank_crest_elev_m": [
+        990.6,
+        978.1
+      ],
+      "relief_incision_m": 106.3,
+      "corridor_azimuth_deg": 105.3,
+      "throat_width_18deg_m": 12.0,
+      "throat_width_25deg_m": 172.0,
+      "floor_slope_p50_deg": 7.0,
+      "approach_slope_p90_deg": 13.9,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "High, narrow mountain notch cutting directly over northern Siberian Ridge south of Razish; too steep/tight for heavy wheeled columns, ideal 81st MBCT ISV/dismount Javelin bypass overlooking both Razish and Siberia."
+    },
+    {
+      "id": "PASS_JOHN_WAYNE",
+      "name": "John Wayne Pass",
+      "short_name": "John Wayne Pass",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_PASS_JOHN_WAYNE_PASS",
+        "NAI_306"
+      ],
+      "true_saddle_xy": [
+        544870.4,
+        3907015.4
+      ],
+      "mgrs_8": "11S NV 4487 0702",
+      "old_workbench_xy": [
+        544812.0,
+        3906952.0
+      ],
+      "offset_fixed_m": 86.2,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 772.3,
+      "flank_crest_elev_m": [
+        1027.6,
+        935.3
+      ],
+      "relief_incision_m": 163.0,
+      "corridor_azimuth_deg": 298.0,
+      "throat_width_18deg_m": 12.0,
+      "throat_width_25deg_m": 20.0,
+      "floor_slope_p50_deg": 5.8,
+      "approach_slope_p90_deg": 9.4,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (8m)",
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_CENTER (148m)",
+        "NTC_AXIS_RECON_CENTER (148m)",
+        "OPORD_AXIS_BARIUM_WADI (165m)",
+        "NTC_AXIS_BARIUM_WADI (181m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Dramatically incised canyon gorge (150\u2013185 m vertical relief between 955 m Siberian Ridge N and 950\u2013986 m Tiefort North S, <60 m narrow wheeled throat) traversed by RECON_CENTER & BARIUM_WADI; textbook light-infantry Javelin/mine ambush tube.",
+      "old_workbench_ref": "W['JOHN_WAYNE'] / MC_PASS_JOHN_WAYNE_PASS centroid"
+    },
+    {
+      "id": "PASS_HIDDEN_VALLEY",
+      "name": "Hidden Valley Cut",
+      "short_name": "Hidden Valley Cut",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "MC_MCOO_HIDDEN_VALLEY_INFILTRATION_CHANNEL",
+        "NAI_306"
+      ],
+      "true_saddle_xy": [
+        543116.8,
+        3907584.6
+      ],
+      "mgrs_8": "11S NV 4312 0758",
+      "old_workbench_xy": [
+        540785.0,
+        3908368.0
+      ],
+      "offset_fixed_m": 2459.9,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 845.8,
+      "flank_crest_elev_m": [
+        862.3,
+        1130.3
+      ],
+      "relief_incision_m": 16.6,
+      "corridor_azimuth_deg": 79.4,
+      "throat_width_18deg_m": 1216.0,
+      "throat_width_25deg_m": 2656.0,
+      "floor_slope_p50_deg": 2.1,
+      "approach_slope_p90_deg": 2.9,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_CENTER (51m)",
+        "NTC_AXIS_RECON_CENTER (53m)",
+        "OPORD_AXIS_BARIUM_WADI (110m)",
+        "NTC_AXIS_BARIUM_WADI (118m)"
+      ],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Western saddle exit (~844 m col) linking John Wayne Pass directly into Hidden Valley behind Razish's southern flank; allows tracked recon/ISVs to outflank Razish defenses unless watched from Tiefort North OPs.",
+      "old_workbench_ref": "W['HIDDEN'] / Raven 'Hidden Valley' [540785, 3908368] (valley floor 2.6 km WNW of this western exit saddle)",
+      "disambiguation_note": "Western Hidden Valley saddle connecting John Wayne Pass canyon west into Hidden Valley proper [540785, 3908368]. Note raw Unified GeoJSON 'Hidden Valley' [531500, 3915200] is misplaced 11.5 km NW."
+    },
+    {
+      "id": "PASS_DEBNAM_K5",
+      "name": "K5 Debnam Pass",
+      "short_name": "K5 Debnam Pass",
+      "sector": "CENTRAL_TIEFORT",
+      "db_refs": [
+        "KT_K5_DEBNAM_PASS",
+        "MC_MCOO_DEBNAM_PASS_ENTRANCE_CHANNEL",
+        "RTE_MSR_BARSTOW",
+        "RTE_MSR_PIONEER"
+      ],
+      "true_saddle_xy": [
+        532359.8,
+        3905882.2
+      ],
+      "mgrs_8": "11S NV 3236 0588",
+      "old_workbench_xy": [
+        532300.0,
+        3905877.0
+      ],
+      "offset_fixed_m": 60.0,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 734.1,
+      "flank_crest_elev_m": [
+        1028.5,
+        795.6
+      ],
+      "relief_incision_m": 61.4,
+      "corridor_azimuth_deg": 355.0,
+      "throat_width_18deg_m": 8688.0,
+      "throat_width_25deg_m": 9016.0,
+      "floor_slope_p50_deg": 0.9,
+      "approach_slope_p90_deg": 1.6,
+      "has_graded_msr_or_track": true,
+      "route_name": "MSR BARSTOW (62m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "OPORD_AXIS_ALPHA_CENTRAL (33m)",
+        "NTC_AXIS_ALPHA_CENTRAL (35m)",
+        "OPORD_AXIS_BRAVO_HINGE (48m)",
+        "NTC_AXIS_BRAVO_HINGE (48m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Broad (~3.5\u20134.0 km) Bicycle Lake NW armor gateway along graded MSR Barstow/Pioneer between FOB Denver Ridge and Crash Hill; high-speed multi-battalion transition zone requiring layered anti-armor battle positions on FOB Denver & Crash Hill.",
+      "old_workbench_ref": "KT_K5_DEBNAM_PASS / W['DEBNAM'] (note DB MC_MCOO_DEBNAM_PASS_ENTRANCE_CHANNEL centroid sits 2.25 km SW at [530994, 3904044] by TV Hill)",
+      "disambiguation_note": "K5 Debnam Pass [532300, 3905877] (4m LiDAR 735.8 m, matching DB 735.76 m) anchors the MSR Barstow/Pioneer armor corridor between FOB Denver Ridge (918 m WNW) and Crash Hill/Tiefort West (804\u2013917 m E), traversed within 1\u201368 m by ALPHA_CENTRAL & BRAVO_HINGE. DB MC_MCOO_DEBNAM_PASS_ENTRANCE_CHANNEL [530994, 3904044] marks the SW TV Hill entrance 2.25 km SW."
+    },
+    {
+      "id": "PASS_WHALE_K4",
+      "name": "K4 Whale Gap",
+      "short_name": "K4 Whale Gap",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "KT_K4_WHALE_GAP",
+        "MC_MCOO_WHALE_GAP_PASSAGE_CHANNEL",
+        "NAI_401"
+      ],
+      "true_saddle_xy": [
+        547141.6,
+        3898821.9
+      ],
+      "mgrs_8": "11S NU 4714 9882",
+      "old_workbench_xy": [
+        547139.0,
+        3898792.0
+      ],
+      "offset_fixed_m": 30.0,
+      "dem_source": "2m LiDAR",
+      "saddle_elev_m": 453.4,
+      "flank_crest_elev_m": [
+        511.9,
+        518.8
+      ],
+      "relief_incision_m": 58.5,
+      "corridor_azimuth_deg": 95.0,
+      "throat_width_18deg_m": 4536.0,
+      "throat_width_25deg_m": 4552.0,
+      "floor_slope_p50_deg": 1.1,
+      "approach_slope_p90_deg": 2.0,
+      "has_graded_msr_or_track": true,
+      "route_name": "Red Pass Lake Road (72m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_WHALE_SOUTH (78m)",
+        "OPORD_AXIS_WHALE_SOUTH (86m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Decisive southern corridor gateway on 2.0 m LiDAR (453.5 m floor on Red Pass Lake Road); a 506 m interior rock fin 290 m south splits the gap into the wide North armor channel and a tight ~174 m South defilade cut\u2014giving 81st MBCT Javelin teams an extraordinary protected mid-gap island OP.",
+      "old_workbench_ref": "KT_K4_WHALE_GAP / DEFILE_GATE_SPECS:GATE_WHALE / W['WHALE']",
+      "db_elev_bug_note": "CRITICAL DB BUG: Legacy KT_K4 lists elev=885.4 m and MGRS '11S NV 471 988', whereas 2.0m bare-earth LiDAR (and 4m/10m/30m DEMs) all verify true floor elevation is 453.5 m and true MGRS is '11S NU 4714 9879' (south of Y=3,900,000 NV/NU boundary!).",
+      "subchannels_2m_lidar": {
+        "interior_rock_fin_crest_xy": [
+          547150.0,
+          3898500.0
+        ],
+        "interior_rock_fin_elev_m": 506.0,
+        "north_channel_main_road": "Red Pass Lake Road runs flat (0.8\u00b0 floor, 447\u2013454 m) immediately north of the 506 m rock fin (290 m south of K4) with ~1.1 km clear width to Tiefort South foothills.",
+        "south_channel_secondary_cut": "Narrower 464\u2013471 m wash threads between the 506 m interior rock fin (N) and Whale Mtn NW spur (563\u2013630 m S), pinching to ~174 m wheeled width near [547401, 3898424] before rejoining Red Pass Lake Road."
+      }
+    },
+    {
+      "id": "PASS_VOD_CUT",
+      "name": "Valley of Death (VOD) Defilade Cut",
+      "short_name": "VOD Defilade Cut",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "MC_MCOO_VALLEY_OF_DEATH_DEFILADE_CUT",
+        "NAI_312"
+      ],
+      "true_saddle_xy": [
+        540302.0,
+        3900057.4
+      ],
+      "mgrs_8": "11S NV 4030 0006",
+      "old_workbench_xy": [
+        539800.0,
+        3900000.0
+      ],
+      "offset_fixed_m": 505.3,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 599.9,
+      "flank_crest_elev_m": [
+        768.9,
+        779.5
+      ],
+      "relief_incision_m": 168.9,
+      "corridor_azimuth_deg": 103.2,
+      "throat_width_18deg_m": 344.0,
+      "throat_width_25deg_m": 2556.0,
+      "floor_slope_p50_deg": 1.6,
+      "approach_slope_p90_deg": 1.9,
+      "has_graded_msr_or_track": true,
+      "route_name": "North Outlet (to Valley of Death) (119m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [
+        "OPORD_AXIS_RECON_SOUTH (152m)",
+        "NTC_AXIS_RECON_SOUTH (162m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Deeply enclosed E-W defilade canyon (~600 m floor, 64\u201379 m flank relief between Tiefort South and VOD/Yellow Brick ridge) traversed by RECON_SOUTH; shields moving recon from southern basin sensors until bursting into Olympus.",
+      "old_workbench_ref": "W['OLYMPUS'] [539800, 3900000] / MC_MCOO_VALLEY_OF_DEATH centroid [540816, 3900392]"
+    },
+    {
+      "id": "PASS_YELLOW_BRICK",
+      "name": "Yellow Brick Road Defile",
+      "short_name": "Yellow Brick Rd",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "MC_MCOO_YELLOW_BRICK_ROAD_DEFILADE_CHANNEL",
+        "RTE_YELLOW_BRICK_ROAD",
+        "NAI_403",
+        "NAI_405"
+      ],
+      "true_saddle_xy": [
+        539982.3,
+        3898422.5
+      ],
+      "mgrs_8": "11S NU 3998 9842",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 735.2,
+      "flank_crest_elev_m": [
+        813.0,
+        788.2
+      ],
+      "relief_incision_m": 53.1,
+      "corridor_azimuth_deg": 61.6,
+      "throat_width_18deg_m": 56.0,
+      "throat_width_25deg_m": 576.0,
+      "floor_slope_p50_deg": 2.5,
+      "approach_slope_p90_deg": 9.0,
+      "has_graded_msr_or_track": true,
+      "route_name": "Yellow Brick Road (8m)",
+      "mobility_class": "TRACKED_RECON_SEAM",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Classic southern lateral defilade track hugging the southern skirt of the VOD/Tiefort ridge toward OPFOR Wash; links Langford Basin to Whale Gap south flank with strong northern ridge terrain masking."
+    },
+    {
+      "id": "PASS_TIEFORT_PASS_4",
+      "name": "Tiefort Pass 4",
+      "short_name": "Tiefort Pass 4",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "NAI_401",
+        "RTE_MSR_NELSON"
+      ],
+      "true_saddle_xy": [
+        546594.7,
+        3895474.6
+      ],
+      "mgrs_8": "11S NU 4659 9547",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 501.4,
+      "flank_crest_elev_m": [
+        602.3,
+        568.8
+      ],
+      "relief_incision_m": 67.4,
+      "corridor_azimuth_deg": 15.0,
+      "throat_width_18deg_m": 8348.0,
+      "throat_width_25deg_m": 8368.0,
+      "floor_slope_p50_deg": 1.3,
+      "approach_slope_p90_deg": 1.5,
+      "has_graded_msr_or_track": false,
+      "route_name": null,
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Southern Whale/Tiefort South valley pinch near MSR Nelson linking Whale Gap south exit to Alvord/Langford basins; secondary screening position for anti-armor ambushes on southern flank movements."
+    },
+    {
+      "id": "PASS_ALVORD_SOUTH",
+      "name": "Alvord South Gap",
+      "short_name": "Alvord S Gap",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "NAI_407",
+        "RTE_ASR_BITTER_SPRINGS",
+        "MC_MCOO_ALVORD_SOUTH_GAP_INFILTRATION_CHANNE"
+      ],
+      "true_saddle_xy": [
+        551834.0,
+        3893191.6
+      ],
+      "mgrs_8": "11S NU 5183 9319",
+      "old_workbench_xy": [
+        551500.0,
+        3892500.0
+      ],
+      "offset_fixed_m": 768.1,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 437.2,
+      "flank_crest_elev_m": [
+        565.4,
+        488.4
+      ],
+      "relief_incision_m": 51.2,
+      "corridor_azimuth_deg": 99.0,
+      "throat_width_18deg_m": 964.0,
+      "throat_width_25deg_m": 1252.0,
+      "floor_slope_p50_deg": 1.7,
+      "approach_slope_p90_deg": 2.4,
+      "has_graded_msr_or_track": true,
+      "route_name": "ASR BITTER SPRINGS (6m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": true,
+      "axes_within_500m": [
+        "NTC_AXIS_ALVORD_FLANK (424m)",
+        "OPORD_AXIS_ALVORD_FLANK (424m)"
+      ],
+      "tilepack_tier": 1,
+      "tactical_assessment": "Southern flank bypass gap (~440\u2013452 m floor along ASR Bitter Springs corridor) wedged between Whale Mtn South and Alvord Mtn; wide flat armor approach requiring southern screen tripwires to prevent deep envelopment of Langford/RUBA.",
+      "old_workbench_ref": "W['ALVORD'] / Raven [551500, 3892500] (note DB MC_MCOO_ALVORD centroid [558002, 3894171] was misplaced 6.7 km E into SE off-NTC nodata/flat fill!)",
+      "disambiguation_note": "DB MC_MCOO_ALVORD_SOUTH_GAP_INFILTRATION_CHANNE [558002, 3894171] falls outside the 4m LiDAR swath into the 944.35 m 10m SE fill plateau (slp=0.0\u00b0). True Alvord South Gap sits 6.7 km west at NAI 407 between Whale South (590\u2013645 m N) and Alvord Mtn (488\u2013529 m S), traversed by OPORD_AXIS_ALVORD_FLANK."
+    },
+    {
+      "id": "PASS_NO_NAME",
+      "name": "No Name Gap / Pass",
+      "short_name": "No Name Gap",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "NAI_405"
+      ],
+      "true_saddle_xy": [
+        538596.6,
+        3895761.6
+      ],
+      "mgrs_8": "11S NU 3860 9576",
+      "old_workbench_xy": [
+        538583.0,
+        3895917.0
+      ],
+      "offset_fixed_m": 156.0,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 671.8,
+      "flank_crest_elev_m": [
+        713.4,
+        813.4
+      ],
+      "relief_incision_m": 41.5,
+      "corridor_azimuth_deg": 265.0,
+      "throat_width_18deg_m": 1072.0,
+      "throat_width_25deg_m": 3464.0,
+      "floor_slope_p50_deg": 3.1,
+      "approach_slope_p90_deg": 4.8,
+      "has_graded_msr_or_track": true,
+      "route_name": "Graded Desert Track (track) (10m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [
+        "OPORD_AXIS_WHALE_SOUTH (204m)",
+        "NTC_AXIS_WHALE_SOUTH (209m)"
+      ],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Southern E-W valley corridor linking Whale Gap / MSR Nelson straight into Langford Basin, traversed within 56 m by OPORD_AXIS_WHALE_SOUTH; flanked by Yellow Brick Ridge N (761\u2013816 m) and Langford hills S (705\u2013733 m).",
+      "old_workbench_ref": "W['NO_NAME'] / Raven 'No Name Valley' [538583, 3895917]"
+    },
+    {
+      "id": "PASS_TV_HILL_LANGFORD",
+      "name": "TV Hill\u2013Langford Choke Gap",
+      "short_name": "TV Hill\u2013Langford",
+      "sector": "SOUTH_WHALE_LANGFORD",
+      "db_refs": [
+        "MC_MCOO_TV_HILL_LANGFORD_CHOKE_GAP",
+        "NAI_410"
+      ],
+      "true_saddle_xy": [
+        537623.8,
+        3894155.5
+      ],
+      "mgrs_8": "11S NU 3762 9416",
+      "old_workbench_xy": null,
+      "offset_fixed_m": null,
+      "dem_source": "4m Raven LiDAR",
+      "saddle_elev_m": 649.7,
+      "flank_crest_elev_m": [
+        709.1,
+        718.7
+      ],
+      "relief_incision_m": 59.4,
+      "corridor_azimuth_deg": 105.8,
+      "throat_width_18deg_m": 2284.0,
+      "throat_width_25deg_m": 4000.0,
+      "floor_slope_p50_deg": 0.8,
+      "approach_slope_p90_deg": 1.6,
+      "has_graded_msr_or_track": true,
+      "route_name": "Langford Lake Road (2m)",
+      "mobility_class": "ARMOR_WHEELED_MAIN",
+      "should_be_active_defile_gate": false,
+      "axes_within_500m": [],
+      "tilepack_tier": 2,
+      "tactical_assessment": "Broad southern Langford Lake Road entry choke (~660 m floor, 40 m flanking hill relief) funneling southern flank columns toward RUBA/Langford airfield; flat high-speed armor ground best countered by long-range ATGM/FASCAM."
+    }
+  ]
+}

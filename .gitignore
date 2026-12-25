@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+venv/
+node_modules/
+out/qa_artifacts/
+out/catalog/
+out/wargame_reports/*.mp4
+out/wargame_reports/*.zip
+out/wargame_reports/_*.png
+out/wargame_reports/OPFOR_Northern_Approach_March_Slider.html
+out/wargame_reports/OPFOR_Northern_Approach_March_Mobile.html
+out/wargame_reports/iphone_simulator.html
+out/wargame_reports/pwa/

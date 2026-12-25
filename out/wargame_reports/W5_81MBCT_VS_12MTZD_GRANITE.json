@@ -1,0 +1,1221 @@
+{
+  "wargame_id": "W5_81MBCT_VS_12MTZD_GRANITE",
+  "sittemp_run_id": "BTG_12_MTZD__BTG_AREA_DEFENSE__W5_81MBCT_VS_12MTZD_GRANITE__ADAPTED_MBCT",
+  "ecoa_id": "W5_81MBCT_VS_12MTZD_GRANITE",
+  "adaptation_phase": "ADAPTED_MBCT",
+  "rcp": {
+    "blue_unit_id": "BDE_81_MBCT",
+    "blue_designation": "81st Mobile Brigade Combat Team (ISV \u2014 NTC Main Effort)",
+    "red_unit_id": "BTG_12_MTZD",
+    "red_designation": "12th Motorized (APC) BTG \u2014 Center Sequel",
+    "blue_total_wcp": 1053.6,
+    "red_total_wcp": 771.0,
+    "overall_force_ratio": 1.37,
+    "doctrinal_assessment": "UNFAVORABLE_FRONTAL (<1.5:1 \u2014 BYPASS MANDATORY)",
+    "pillars": [
+      {
+        "pillar": "MANEUVER_DF",
+        "blue_wcp": 516.0,
+        "red_wcp": 550.6,
+        "ratio": 0.94,
+        "advantage": "PARITY"
+      },
+      {
+        "pillar": "ANTI_ARMOR",
+        "blue_wcp": 291.0,
+        "red_wcp": 60.0,
+        "ratio": 4.85,
+        "advantage": "BLUE_EDGE"
+      },
+      {
+        "pillar": "INDIRECT_FIRES",
+        "blue_wcp": 150.6,
+        "red_wcp": 107.2,
+        "ratio": 1.4,
+        "advantage": "BLUE_EDGE"
+      },
+      {
+        "pillar": "ISR_UAS",
+        "blue_wcp": 96.0,
+        "red_wcp": 24.6,
+        "ratio": 3.9,
+        "advantage": "BLUE_EDGE"
+      },
+      {
+        "pillar": "ADA_EW_SHIELD",
+        "blue_wcp": 0.0,
+        "red_wcp": 28.6,
+        "ratio": 0.0,
+        "advantage": "OPFOR_EDGE"
+      }
+    ],
+    "counterfire": {
+      "blue_system": "M777A2 155mm",
+      "blue_range_km": 30.0,
+      "blue_dwell_s": 180.0,
+      "red_system": "2A65 Towed",
+      "red_range_km": 24.7,
+      "red_dwell_s": 210.0,
+      "range_delta_km": 5.3,
+      "dwell_delta_s": 30.0,
+      "verdict": "BLUE_DECISIVE_OVERMATCH_VS_TOWED"
+    }
+  },
+  "isv_exposure": {
+    "aa_id": "AA_BLUE_OPT1_NORTH_GRANITE",
+    "aa_length_km": 34.54,
+    "frontal_df_exposure_pct": 15.2,
+    "frontal_ada_exposure_pct": 14.5,
+    "first_df_exposure_s_km": 15.25,
+    "first_df_exposure_xy": [
+      534464.4,
+      3911760.8
+    ],
+    "optimal_dml_xy": [
+      544758.0,
+      3919344.6
+    ],
+    "optimal_dml_mgrs": "11S NV 4476 1934",
+    "dml_df_fan_count": 0,
+    "dml_to_ea_km": 2.59,
+    "risk_level": "MODERATE"
+  },
+  "bypass_audit": {
+    "start_xy": [
+      530850.0,
+      3901350.0
+    ],
+    "objective_xy": [
+      543250.0,
+      3916550.0
+    ],
+    "bypass_path_xy": [
+      [
+        530850.0,
+        3901350.0
+      ],
+      [
+        530850.0,
+        3901550.0
+      ],
+      [
+        531050.0,
+        3901750.0
+      ],
+      [
+        531250.0,
+        3901950.0
+      ],
+      [
+        531450.0,
+        3902150.0
+      ],
+      [
+        531650.0,
+        3902350.0
+      ],
+      [
+        531850.0,
+        3902550.0
+      ],
+      [
+        532050.0,
+        3902750.0
+      ],
+      [
+        532250.0,
+        3902950.0
+      ],
+      [
+        532450.0,
+        3903150.0
+      ],
+      [
+        532650.0,
+        3903350.0
+      ],
+      [
+        532850.0,
+        3903550.0
+      ],
+      [
+        533050.0,
+        3903750.0
+      ],
+      [
+        533050.0,
+        3903950.0
+      ],
+      [
+        533050.0,
+        3904150.0
+      ],
+      [
+        533050.0,
+        3904350.0
+      ],
+      [
+        533050.0,
+        3904550.0
+      ],
+      [
+        533050.0,
+        3904750.0
+      ],
+      [
+        533250.0,
+        3904950.0
+      ],
+      [
+        533450.0,
+        3905150.0
+      ],
+      [
+        533650.0,
+        3905350.0
+      ],
+      [
+        533850.0,
+        3905550.0
+      ],
+      [
+        534050.0,
+        3905750.0
+      ],
+      [
+        534250.0,
+        3905950.0
+      ],
+      [
+        534450.0,
+        3906150.0
+      ],
+      [
+        534650.0,
+        3906350.0
+      ],
+      [
+        534850.0,
+        3906550.0
+      ],
+      [
+        535050.0,
+        3906750.0
+      ],
+      [
+        535250.0,
+        3906950.0
+      ],
+      [
+        535450.0,
+        3907150.0
+      ],
+      [
+        535650.0,
+        3907350.0
+      ],
+      [
+        535850.0,
+        3907550.0
+      ],
+      [
+        536050.0,
+        3907750.0
+      ],
+      [
+        536250.0,
+        3907950.0
+      ],
+      [
+        536450.0,
+        3908150.0
+      ],
+      [
+        536650.0,
+        3908350.0
+      ],
+      [
+        536850.0,
+        3908550.0
+      ],
+      [
+        537050.0,
+        3908750.0
+      ],
+      [
+        537250.0,
+        3908950.0
+      ],
+      [
+        537450.0,
+        3909150.0
+      ],
+      [
+        537650.0,
+        3909350.0
+      ],
+      [
+        537850.0,
+        3909550.0
+      ],
+      [
+        538050.0,
+        3909750.0
+      ],
+      [
+        538250.0,
+        3909950.0
+      ],
+      [
+        538450.0,
+        3910150.0
+      ],
+      [
+        538650.0,
+        3910350.0
+      ],
+      [
+        538850.0,
+        3910550.0
+      ],
+      [
+        539050.0,
+        3910750.0
+      ],
+      [
+        539250.0,
+        3910950.0
+      ],
+      [
+        539450.0,
+        3911150.0
+      ],
+      [
+        539650.0,
+        3911350.0
+      ],
+      [
+        539850.0,
+        3911550.0
+      ],
+      [
+        539850.0,
+        3911750.0
+      ],
+      [
+        540050.0,
+        3911950.0
+      ],
+      [
+        540250.0,
+        3912150.0
+      ],
+      [
+        540450.0,
+        3912350.0
+      ],
+      [
+        540650.0,
+        3912550.0
+      ],
+      [
+        540650.0,
+        3912750.0
+      ],
+      [
+        540850.0,
+        3912950.0
+      ],
+      [
+        541050.0,
+        3913150.0
+      ],
+      [
+        541250.0,
+        3913350.0
+      ],
+      [
+        541450.0,
+        3913550.0
+      ],
+      [
+        541650.0,
+        3913750.0
+      ],
+      [
+        541650.0,
+        3913950.0
+      ],
+      [
+        541650.0,
+        3914150.0
+      ],
+      [
+        541650.0,
+        3914350.0
+      ],
+      [
+        541650.0,
+        3914550.0
+      ],
+      [
+        541850.0,
+        3914750.0
+      ],
+      [
+        542050.0,
+        3914950.0
+      ],
+      [
+        542250.0,
+        3915150.0
+      ],
+      [
+        542450.0,
+        3915350.0
+      ],
+      [
+        542650.0,
+        3915550.0
+      ],
+      [
+        542850.0,
+        3915750.0
+      ],
+      [
+        543050.0,
+        3915950.0
+      ],
+      [
+        543250.0,
+        3916150.0
+      ],
+      [
+        543050.0,
+        3916350.0
+      ],
+      [
+        543050.0,
+        3916550.0
+      ],
+      [
+        543250.0,
+        3916550.0
+      ]
+    ],
+    "mounted_segments_xy": [
+      [
+        530850.0,
+        3901350.0
+      ],
+      [
+        530850.0,
+        3901550.0
+      ],
+      [
+        531050.0,
+        3901750.0
+      ],
+      [
+        531250.0,
+        3901950.0
+      ],
+      [
+        531450.0,
+        3902150.0
+      ],
+      [
+        531650.0,
+        3902350.0
+      ],
+      [
+        531850.0,
+        3902550.0
+      ],
+      [
+        532050.0,
+        3902750.0
+      ],
+      [
+        532250.0,
+        3902950.0
+      ],
+      [
+        532450.0,
+        3903150.0
+      ],
+      [
+        532650.0,
+        3903350.0
+      ],
+      [
+        532850.0,
+        3903550.0
+      ],
+      [
+        533050.0,
+        3903750.0
+      ],
+      [
+        533050.0,
+        3903950.0
+      ],
+      [
+        533050.0,
+        3904150.0
+      ],
+      [
+        533050.0,
+        3904350.0
+      ],
+      [
+        533050.0,
+        3904550.0
+      ],
+      [
+        533050.0,
+        3904750.0
+      ],
+      [
+        533250.0,
+        3904950.0
+      ],
+      [
+        533450.0,
+        3905150.0
+      ],
+      [
+        533650.0,
+        3905350.0
+      ],
+      [
+        533850.0,
+        3905550.0
+      ],
+      [
+        534050.0,
+        3905750.0
+      ],
+      [
+        534250.0,
+        3905950.0
+      ],
+      [
+        534450.0,
+        3906150.0
+      ],
+      [
+        534650.0,
+        3906350.0
+      ],
+      [
+        534850.0,
+        3906550.0
+      ],
+      [
+        535050.0,
+        3906750.0
+      ],
+      [
+        535250.0,
+        3906950.0
+      ],
+      [
+        535450.0,
+        3907150.0
+      ],
+      [
+        535650.0,
+        3907350.0
+      ],
+      [
+        535850.0,
+        3907550.0
+      ],
+      [
+        536050.0,
+        3907750.0
+      ],
+      [
+        536250.0,
+        3907950.0
+      ],
+      [
+        536450.0,
+        3908150.0
+      ],
+      [
+        536650.0,
+        3908350.0
+      ],
+      [
+        536850.0,
+        3908550.0
+      ],
+      [
+        537050.0,
+        3908750.0
+      ],
+      [
+        537250.0,
+        3908950.0
+      ],
+      [
+        537450.0,
+        3909150.0
+      ],
+      [
+        537650.0,
+        3909350.0
+      ],
+      [
+        537850.0,
+        3909550.0
+      ],
+      [
+        538050.0,
+        3909750.0
+      ],
+      [
+        538250.0,
+        3909950.0
+      ],
+      [
+        538450.0,
+        3910150.0
+      ],
+      [
+        538650.0,
+        3910350.0
+      ],
+      [
+        538850.0,
+        3910550.0
+      ],
+      [
+        539050.0,
+        3910750.0
+      ],
+      [
+        539250.0,
+        3910950.0
+      ],
+      [
+        539450.0,
+        3911150.0
+      ],
+      [
+        539650.0,
+        3911350.0
+      ],
+      [
+        539850.0,
+        3911550.0
+      ],
+      [
+        539850.0,
+        3911750.0
+      ],
+      [
+        540050.0,
+        3911950.0
+      ],
+      [
+        540250.0,
+        3912150.0
+      ],
+      [
+        540450.0,
+        3912350.0
+      ],
+      [
+        540650.0,
+        3912550.0
+      ],
+      [
+        540650.0,
+        3912750.0
+      ],
+      [
+        540850.0,
+        3912950.0
+      ],
+      [
+        541050.0,
+        3913150.0
+      ],
+      [
+        541250.0,
+        3913350.0
+      ],
+      [
+        541450.0,
+        3913550.0
+      ],
+      [
+        541650.0,
+        3913750.0
+      ],
+      [
+        541650.0,
+        3913950.0
+      ],
+      [
+        541650.0,
+        3914150.0
+      ],
+      [
+        541650.0,
+        3914350.0
+      ],
+      [
+        541650.0,
+        3914550.0
+      ],
+      [
+        541850.0,
+        3914750.0
+      ],
+      [
+        542050.0,
+        3914950.0
+      ],
+      [
+        542250.0,
+        3915150.0
+      ],
+      [
+        542450.0,
+        3915350.0
+      ],
+      [
+        542650.0,
+        3915550.0
+      ],
+      [
+        542850.0,
+        3915750.0
+      ],
+      [
+        543050.0,
+        3915950.0
+      ],
+      [
+        543250.0,
+        3916150.0
+      ],
+      [
+        543050.0,
+        3916350.0
+      ],
+      [
+        543050.0,
+        3916550.0
+      ]
+    ],
+    "dismount_segments_xy": [
+      [
+        543250.0,
+        3916550.0
+      ]
+    ],
+    "bypass_length_km": 20.62,
+    "bypass_transit_min": 55.9,
+    "bypass_df_exposure_pct": 0.0,
+    "max_slope_traversed_deg": 26.5,
+    "uses_asymmetric_ridge": true,
+    "verdict": "CLEAN_BYPASS_FOUND",
+    "bypass_flank_direction": "SOUTH_FLANK",
+    "max_corridor_deviation_km": 4.12,
+    "corridor_aligned": true,
+    "detour_ratio": 0.6,
+    "objective_keyhole_mgrs": "11S NV 4325 1655",
+    "objective_keyhole_label": "West Granite >25\u00b0 Ridge",
+    "intercept_verdict": "TEMPO_WIN_IMPASSABLE_TERRAIN",
+    "tempo_margin_min": 99.0,
+    "red_impassable_at_objective": true
+  },
+  "qa_gates": [
+    {
+      "gate_id": "BLUE_ORBAT_PARITY",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "ISV=210, JAV=48",
+      "detail": "Exact 81st MBCT parity & 0 double-counting"
+    },
+    {
+      "gate_id": "RCP_FORCE_RATIO_FINITE",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "ratio=1.37:1",
+      "detail": "UNFAVORABLE_FRONTAL (<1.5:1 \u2014 BYPASS MANDATORY)"
+    },
+    {
+      "gate_id": "DML_ZERO_DF_EXPOSURE",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "hits=0, 4476 1934",
+      "detail": "Optimal DML shielded from DF fans"
+    },
+    {
+      "gate_id": "BYPASS_PATH_VALID",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "len=20.62km, 0.60x",
+      "detail": "CLEAN_BYPASS_FOUND (TEMPO_WIN_IMPASSABLE_TERRAIN)"
+    },
+    {
+      "gate_id": "BYPASS_EXPOSURE_MONOTONIC",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "byp=0.0% <= front=15.2%",
+      "detail": "Bypass avoids or matches frontal exposure"
+    },
+    {
+      "gate_id": "COUNTERFIRE_DUEL_PHYSICS",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "dRng=+5.3k, dDwl=+30s",
+      "detail": "BLUE_DECISIVE_OVERMATCH_VS_TOWED"
+    }
+  ],
+  "all_hard_gates_passed": true,
+  "solve_ms": 41.3,
+  "bn_shaping_slice": {
+    "slice_label": "GRANITE_PASS_LEAD_BN_SLICE",
+    "blue_unit_id": "BN_3_161_IN",
+    "blue_designation": "3-161 Infantry Battalion (ISV \u2014 East/South)",
+    "red_unit_ids": [
+      "BN_121_MTZD",
+      "CO_12_REC"
+    ],
+    "red_designation": "121st Motorized BN + 12th Recon Co (Granite Pass Choke)",
+    "blue_total_wcp": 267.2,
+    "red_total_wcp": 215.4,
+    "force_ratio": 1.24,
+    "doctrinal_assessment": "PARITY_FLANK_DECISIVE (0.85-1.5:1 \u2014 FIX & ENVELOP)",
+    "pillars": [
+      {
+        "pillar": "MANEUVER_DF",
+        "blue_wcp": 144.0,
+        "red_wcp": 115.2,
+        "ratio": 1.25,
+        "advantage": "BLUE_EDGE"
+      },
+      {
+        "pillar": "ANTI_ARMOR",
+        "blue_wcp": 88.0,
+        "red_wcp": 60.0,
+        "ratio": 1.47,
+        "advantage": "BLUE_EDGE"
+      },
+      {
+        "pillar": "INDIRECT_FIRES",
+        "blue_wcp": 11.2,
+        "red_wcp": 15.6,
+        "ratio": 0.72,
+        "advantage": "OPFOR_EDGE"
+      },
+      {
+        "pillar": "ISR_UAS",
+        "blue_wcp": 24.0,
+        "red_wcp": 24.6,
+        "ratio": 0.98,
+        "advantage": "PARITY"
+      },
+      {
+        "pillar": "ADA_EW_SHIELD",
+        "blue_wcp": 0.0,
+        "red_wcp": 0.0,
+        "ratio": 1.0,
+        "advantage": "PARITY"
+      }
+    ],
+    "organic_bn_only_red_unit_id": "BN_121_MTZD",
+    "organic_bn_only_red_wcp": 154.8,
+    "organic_bn_only_ratio": 1.73,
+    "tactical_summary": "3-161 IN (ISV) bypasses 121st Motorized BN and 12th Recon screens at Granite Pass while 2-146 FA exploits decisive dwell overmatch against towed 2A65 artillery."
+  },
+  "cmbs_audit": {
+    "model_version": "CMx2_v4.0",
+    "ew_c2_delta": {
+      "ew_active": {
+        "ew_tier": 2,
+        "tier_label": "MEDIUM_BTG_JAM",
+        "blue_handheld_atak_reliability": 0.0,
+        "blue_vehicle_fbcb2_reliability": 0.4,
+        "blue_fm_voice_reliability": 0.55,
+        "excalibur_gps_locked": true,
+        "arty_cep_m": 45.0,
+        "cff_delay_mult": 1.85,
+        "radio_df_detect_prob_per_tick": 0.018,
+        "df_ticks_evaluated": 30,
+        "radio_df_cumulative_detect_prob": 0.42,
+        "expected_ticks_to_df": 55.6
+      },
+      "ew_suppressed": {
+        "ew_tier": 0,
+        "tier_label": "NONE",
+        "blue_handheld_atak_reliability": 1.0,
+        "blue_vehicle_fbcb2_reliability": 1.0,
+        "blue_fm_voice_reliability": 1.0,
+        "excalibur_gps_locked": false,
+        "arty_cep_m": 4.0,
+        "cff_delay_mult": 1.0,
+        "radio_df_detect_prob_per_tick": 0.0,
+        "df_ticks_evaluated": 30,
+        "radio_df_cumulative_detect_prob": 0.0,
+        "expected_ticks_to_df": null
+      },
+      "atak_restored_delta": 1.0,
+      "fbcb2_restored_delta": 0.6,
+      "excalibur_unlocked_by_ew_kill": true,
+      "opfor_dispersed_c2_intact": {
+        "separation_m": 220.0,
+        "hops": 2,
+        "los_to_hq": true,
+        "opfor_jam_tier": 0,
+        "radio_intact": true,
+        "active_channels": [
+          "DISTANT_VISUAL",
+          "RADIO_MARKOV"
+        ],
+        "dominant_channel": "RADIO_MARKOV",
+        "local_channel_prob": 0.18,
+        "radio_single_hop_prob": 0.9,
+        "radio_chain_prob": 0.81,
+        "p_share": 0.844,
+        "c2_fractured": false
+      },
+      "opfor_dispersed_c2_jammed": {
+        "separation_m": 220.0,
+        "hops": 2,
+        "los_to_hq": true,
+        "opfor_jam_tier": 2,
+        "radio_intact": true,
+        "active_channels": [
+          "DISTANT_VISUAL",
+          "RADIO_MARKOV"
+        ],
+        "dominant_channel": "DISTANT_VISUAL",
+        "local_channel_prob": 0.18,
+        "radio_single_hop_prob": 0.34,
+        "radio_chain_prob": 0.116,
+        "p_share": 0.275,
+        "c2_fractured": true
+      },
+      "opfor_close_visual_fallback": {
+        "separation_m": 80.0,
+        "hops": 2,
+        "los_to_hq": true,
+        "opfor_jam_tier": 2,
+        "radio_intact": true,
+        "active_channels": [
+          "CLOSE_VISUAL",
+          "RADIO_MARKOV"
+        ],
+        "dominant_channel": "CLOSE_VISUAL",
+        "local_channel_prob": 0.72,
+        "radio_single_hop_prob": 0.34,
+        "radio_chain_prob": 0.116,
+        "p_share": 0.752,
+        "c2_fractured": false
+      },
+      "opfor_p_share_collapse": 0.569
+    },
+    "thermal_standoff": {
+      "summary": {
+        "blue_atgm_platform": "ATGM_JAVELIN",
+        "blue_atgm_range_m": 4000.0,
+        "blue_atgm_envelope_m": [
+          2500.0,
+          4000.0
+        ],
+        "blue_uas_platform": "BLUE_UAS_GHOSTX",
+        "blue_uas_range_m": 8000.0,
+        "red_platform": "BTR_82",
+        "red_range_m": 1500.0,
+        "atgm_standoff_edge_m": 2500.0,
+        "uas_standoff_edge_m": 6500.0,
+        "optical_smoke_blue_transmittance": 0.85,
+        "ir_aerosol_smoke_blue_transmittance": 0.12
+      },
+      "javelin_3km_spot": {
+        "observer_platform": "ATGM_JAVELIN",
+        "optics_tier": 7,
+        "optics_code": "US_FLIR_GEN2_CLU",
+        "is_thermal": true,
+        "base_max_range_m": 4000.0,
+        "effective_max_range_m": 4000.0,
+        "target_range_m": 3000.0,
+        "smoke_type": "NONE",
+        "smoke_transmittance": 1.0,
+        "can_detect": true,
+        "spot_prob": 0.543
+      },
+      "javelin_hc_smoke_spot": {
+        "observer_platform": "ATGM_JAVELIN",
+        "optics_tier": 7,
+        "optics_code": "US_FLIR_GEN2_CLU",
+        "is_thermal": true,
+        "base_max_range_m": 4000.0,
+        "effective_max_range_m": 3400.0,
+        "target_range_m": 2500.0,
+        "smoke_type": "STANDARD_HC_OPTICAL",
+        "smoke_transmittance": 0.85,
+        "can_detect": true,
+        "spot_prob": 0.511
+      },
+      "red_3km_spot": {
+        "observer_platform": "BTR_82",
+        "optics_tier": 4,
+        "optics_code": "RU_THERMAL_GEN1_APC",
+        "is_thermal": true,
+        "base_max_range_m": 1500.0,
+        "effective_max_range_m": 1500.0,
+        "target_range_m": 3000.0,
+        "smoke_type": "NONE",
+        "smoke_transmittance": 1.0,
+        "can_detect": false,
+        "spot_prob": 0.0
+      }
+    },
+    "lwr_aps_asymmetry": {
+      "target_armor": "T_90M",
+      "javelin_top_attack": {
+        "weapon_id": "ATGM_JAVELIN",
+        "target_platform": "T_90M",
+        "attack_profile": "TOP_ATTACK",
+        "uses_laser": false,
+        "lwr_equipped": true,
+        "lwr_triggered": false,
+        "shtora_ir_smoke_popped": false,
+        "reverse_displacement_m": 0.0,
+        "laser_break_prob": 0.0,
+        "aps_equipped": true,
+        "aps_intercept_prob": 0.05,
+        "aps_bypass_prob": 0.95,
+        "net_terminal_penetration_prob": 0.95
+      },
+      "flat_trajectory_at": {
+        "weapon_id": "ATGM_TOW",
+        "target_platform": "T_90M",
+        "attack_profile": "FLAT_DIRECT",
+        "uses_laser": false,
+        "lwr_equipped": true,
+        "lwr_triggered": false,
+        "shtora_ir_smoke_popped": false,
+        "reverse_displacement_m": 0.0,
+        "laser_break_prob": 0.0,
+        "aps_equipped": true,
+        "aps_intercept_prob": 0.65,
+        "aps_bypass_prob": 0.35,
+        "net_terminal_penetration_prob": 0.35
+      },
+      "laser_guided_at": {
+        "weapon_id": "LASER_DESIGNATED_ATGM",
+        "target_platform": "T_90M",
+        "attack_profile": "LASER_GUIDED",
+        "uses_laser": true,
+        "lwr_equipped": true,
+        "lwr_triggered": true,
+        "shtora_ir_smoke_popped": true,
+        "reverse_displacement_m": 25.0,
+        "laser_break_prob": 0.82,
+        "aps_equipped": true,
+        "aps_intercept_prob": 0.65,
+        "aps_bypass_prob": 0.35,
+        "net_terminal_penetration_prob": 0.063
+      },
+      "top_attack_vs_flat_bypass_gain": 0.6
+    },
+    "overwatch_bounding": {
+      "blue_bypass_infiltration": {
+        "ADVANCE": {
+          "posture": "ADVANCE",
+          "bounding_pct": 10.0,
+          "overwatch_pct": 60.0,
+          "reserve_support_pct": 30.0,
+          "distance_km": 20.62,
+          "base_speed_kmh": 40.3,
+          "effective_speed_kmh": 14.1,
+          "transit_min": 87.7,
+          "corridor_df_exposure_pct": 0.0,
+          "simultaneous_exposed_force_pct": 0.0,
+          "effective_exposure_pct": 0.0
+        },
+        "ASSAULT": {
+          "posture": "ASSAULT",
+          "bounding_pct": 15.0,
+          "overwatch_pct": 50.0,
+          "reserve_support_pct": 35.0,
+          "distance_km": 20.62,
+          "base_speed_kmh": 40.3,
+          "effective_speed_kmh": 22.16,
+          "transit_min": 55.8,
+          "corridor_df_exposure_pct": 0.0,
+          "simultaneous_exposed_force_pct": 0.0,
+          "effective_exposure_pct": 0.0
+        },
+        "DASH": {
+          "posture": "DASH",
+          "bounding_pct": 100.0,
+          "overwatch_pct": 0.0,
+          "reserve_support_pct": 0.0,
+          "distance_km": 20.62,
+          "base_speed_kmh": 40.3,
+          "effective_speed_kmh": 40.3,
+          "transit_min": 30.7,
+          "corridor_df_exposure_pct": 0.0,
+          "simultaneous_exposed_force_pct": 0.0,
+          "effective_exposure_pct": 0.0
+        }
+      },
+      "red_counterattack_bound": {
+        "ADVANCE": {
+          "posture": "ADVANCE",
+          "bounding_pct": 10.0,
+          "overwatch_pct": 60.0,
+          "reserve_support_pct": 30.0,
+          "distance_km": 11.5,
+          "base_speed_kmh": 28.0,
+          "effective_speed_kmh": 9.8,
+          "transit_min": 70.4,
+          "corridor_df_exposure_pct": 12.0,
+          "simultaneous_exposed_force_pct": 1.2,
+          "effective_exposure_pct": 2.6
+        },
+        "ASSAULT": {
+          "posture": "ASSAULT",
+          "bounding_pct": 15.0,
+          "overwatch_pct": 50.0,
+          "reserve_support_pct": 35.0,
+          "distance_km": 11.5,
+          "base_speed_kmh": 28.0,
+          "effective_speed_kmh": 15.4,
+          "transit_min": 44.8,
+          "corridor_df_exposure_pct": 12.0,
+          "simultaneous_exposed_force_pct": 1.8,
+          "effective_exposure_pct": 4.6
+        },
+        "DASH": {
+          "posture": "DASH",
+          "bounding_pct": 100.0,
+          "overwatch_pct": 0.0,
+          "reserve_support_pct": 0.0,
+          "distance_km": 11.5,
+          "base_speed_kmh": 28.0,
+          "effective_speed_kmh": 28.0,
+          "transit_min": 24.6,
+          "corridor_df_exposure_pct": 12.0,
+          "simultaneous_exposed_force_pct": 12.0,
+          "effective_exposure_pct": 12.0
+        }
+      }
+    },
+    "uav_shorad": {
+      "shorad_abort_threshold": 0.33,
+      "blue_point_50m_active_shorad": {
+        "uas_platform": "BLUE_UAS_GHOSTX",
+        "optics_tier": 9,
+        "optics_max_range_m": 8000.0,
+        "mode": "POINT",
+        "observe_radius_m": 50.0,
+        "shorad_tier": "MANPADS_ONLY",
+        "shorad_coverage_pct": 14.5,
+        "shorad_attrition_prob": 0.107,
+        "shorad_abort_threshold": 0.33,
+        "mission_aborted": false,
+        "raw_detect_prob": 0.785,
+        "effective_detect_prob": 0.785
+      },
+      "blue_area_350m_active_shorad": {
+        "uas_platform": "BLUE_UAS_GHOSTX",
+        "optics_tier": 9,
+        "optics_max_range_m": 8000.0,
+        "mode": "AREA",
+        "observe_radius_m": 350.0,
+        "shorad_tier": "MANPADS_ONLY",
+        "shorad_coverage_pct": 14.5,
+        "shorad_attrition_prob": 0.107,
+        "shorad_abort_threshold": 0.33,
+        "mission_aborted": false,
+        "raw_detect_prob": 0.193,
+        "effective_detect_prob": 0.193
+      },
+      "blue_point_50m_post_sead": {
+        "uas_platform": "BLUE_UAS_GHOSTX",
+        "optics_tier": 9,
+        "optics_max_range_m": 8000.0,
+        "mode": "POINT",
+        "observe_radius_m": 50.0,
+        "shorad_tier": "SUPPRESSED",
+        "shorad_coverage_pct": 14.5,
+        "shorad_attrition_prob": 0.053,
+        "shorad_abort_threshold": 0.33,
+        "mission_aborted": false,
+        "raw_detect_prob": 0.785,
+        "effective_detect_prob": 0.785
+      },
+      "opfor_orlan_50m_point": {
+        "uas_platform": "UAS_ORLAN10",
+        "optics_tier": 8,
+        "optics_max_range_m": 6000.0,
+        "mode": "POINT",
+        "observe_radius_m": 50.0,
+        "shorad_tier": "MANPADS_ONLY",
+        "shorad_coverage_pct": 25.0,
+        "shorad_attrition_prob": 0.123,
+        "shorad_abort_threshold": 0.33,
+        "mission_aborted": false,
+        "raw_detect_prob": 0.785,
+        "effective_detect_prob": 0.785
+      }
+    },
+    "live_ew_unit_alive": false,
+    "live_ew_tier": 1
+  },
+  "tempo_intercept_audit": {
+    "blue_transit_min": 55.9,
+    "blue_post_detect_min": 17.7,
+    "detour_ratio": 0.6,
+    "nearest_red_responder_id": "BN_121_MTZD",
+    "nearest_red_responder_label": "121st MTZD BN",
+    "red_c2_delay_min": 22.0,
+    "red_p_share": 0.41,
+    "red_optics_detect_range_m": 3000.0,
+    "red_uas_detect_range_m": 6000.0,
+    "blue_bounding_posture": "ASSAULT",
+    "red_response_posture": "DASH",
+    "red_intercept_min": null,
+    "red_impassable_at_objective": true,
+    "tempo_margin_min": 99.0,
+    "intercept_verdict": "TEMPO_WIN_IMPASSABLE_TERRAIN",
+    "objective_keyhole_mgrs": "11S NV 4325 1655",
+    "objective_keyhole_label": "West Granite >25\u00b0 Ridge",
+    "plain_english_tempo_summary": "ISV flank seam reaches West Granite >25\u00b0 Ridge (11S NV 4325 1655) in 56 min (18 min post-detection, 0.60x frontal distance); >25\u00b0 slopes block 121st MTZD BN counter-maneuver.",
+    "rea_basis": {
+      "ab2_ussr_cmd_delay_s": 30.0,
+      "ab2_hq_radius_inf_m": 1000.0,
+      "ab2_hq_radius_veh_m": 1500.0,
+      "ab2_reveal_hard_m": 150.0,
+      "ab2_reveal_los_m": 300.0,
+      "ab2_wheeled_p90_limit_deg": 13.5,
+      "ab2_tracked_p90_limit_deg": 17.5,
+      "ab2_dismount_p90_limit_deg": 32.0,
+      "ab2_degradation_factors": [
+        1.0,
+        0.75,
+        0.5
+      ],
+      "cmbs_opfor_p_share": 0.41,
+      "cmbs_opfor_jam_tier": 1,
+      "cmbs_recon_optics_m": 3000.0,
+      "cmbs_uas_optics_m": 6000.0,
+      "cmbs_blue_posture": "ASSAULT",
+      "cmbs_blue_posture_mult": 0.55,
+      "cmbs_red_posture": "DASH",
+      "cmbs_red_posture_mult": 1.0
+    }
+  }
+}

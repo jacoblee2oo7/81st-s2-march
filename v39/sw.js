@@ -1,5 +1,5 @@
 // 81st MBCT S2 Tactical Workbench — Network-First + Instant Offline Cache Service Worker
-const CACHE_NAME = "81mbct-s2-march-2051896de8";
+const CACHE_NAME = "81mbct-s2-march-349bed62d5";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -29,6 +29,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqPath = new URL(event.request.url).pathname;
+  if (reqPath.endsWith("/desktop.html") || reqPath.endsWith("/simulator.html") || reqPath.endsWith(".pdf") || reqPath.endsWith(".zip") || reqPath.endsWith(".mp4")) return;
   const isNav = event.request.mode === "navigate" || event.request.destination === "document";
   if (isNav) {
     event.respondWith(

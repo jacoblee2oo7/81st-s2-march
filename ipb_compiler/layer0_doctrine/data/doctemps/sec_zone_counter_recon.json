@@ -1,0 +1,226 @@
+{
+  "id": "SEC_ZONE_COUNTER_RECON",
+  "name": "Security Zone & Counter-Reconnaissance (Day 1-2)",
+  "category": "SECURITY",
+  "subtype": "SECURITY_ZONE",
+  "doctrine_ref": "TC 7-100.2 Ch.5 (Security Zone) & ATP 2-01.3",
+  "frontage_norm_km": 12.0,
+  "depth_norm_km": 14.0,
+  "default_feba_frac": 0.44,
+  "prep_state_modifiers": {
+    "HASTY": {"depth_scale": 0.78, "frontage_scale": 0.88, "obstacle_density": 0.45},
+    "DELIBERATE": {"depth_scale": 1.00, "frontage_scale": 1.00, "obstacle_density": 1.00}
+  },
+  "roles": [
+    {
+      "id": "u1_dtg_op",
+      "label": "DTG REC OP / UAS",
+      "echelon": "plt",
+      "functional_group": "dtg",
+      "contact_forms": ["VISUAL_RECON", "ELECTROMAGNETIC"],
+      "traits": ["RECON_SCREEN"],
+      "zone_band": {"zone_name": "FORWARD SCREEN ZONE (S)", "min_km_from_feba": -5.8, "max_km_from_feba": -1.4, "lateral_min_frac": 0.35, "lateral_max_frac": 0.85},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 800.0,
+      "depends_on": [],
+      "preferred_system_key": "recon",
+      "description": "DTG deep reconnaissance and EW cueing post stripping Blue cavalry visibility."
+    },
+    {
+      "id": "u2_n_screen",
+      "label": "NORTH CORRIDOR SCREEN",
+      "echelon": "plt",
+      "functional_group": "dfs",
+      "contact_forms": ["VISUAL_RECON", "DIRECT"],
+      "traits": ["RECON_SCREEN", "DIRECT_FIRE"],
+      "zone_band": {"zone_name": "FORWARD SCREEN ZONE (S)", "min_km_from_feba": -4.2, "max_km_from_feba": 0.4, "lateral_min_frac": 0.56, "lateral_max_frac": 0.92},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 850.0,
+      "depends_on": ["u1_dtg_op"],
+      "preferred_system_key": "screen",
+      "description": "Northern flank/basin screen guarding lateral turn corridors around main massif."
+    },
+    {
+      "id": "u3_guard",
+      "label": "COUNTER-RECON GUARD",
+      "echelon": "co",
+      "functional_group": "dfs",
+      "contact_forms": ["DIRECT", "OBSTACLE"],
+      "traits": ["DIRECT_FIRE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "COUNTER-RECON GUARD ZONE (G)", "min_km_from_feba": -1.6, "max_km_from_feba": 1.6, "lateral_min_frac": 0.14, "lateral_max_frac": 0.56},
+      "prefer_tpi": "any",
+      "min_separation_m": 950.0,
+      "depends_on": ["u2_n_screen"],
+      "preferred_system_key": "mdf",
+      "description": "Main Counter-Recon Guard Company fixing lead Blue reconnaissance and forcing deployment."
+    },
+    {
+      "id": "u4_rear_guard",
+      "label": "REAR BOUND ALT BP",
+      "echelon": "plt",
+      "functional_group": "dfs",
+      "contact_forms": ["DIRECT"],
+      "traits": ["DIRECT_FIRE", "BOUNDING_RESERVE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REARWARD BOUND ZONE", "min_km_from_feba": 1.6, "max_km_from_feba": 3.4, "lateral_min_frac": 0.12, "lateral_max_frac": 0.58},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 800.0,
+      "depends_on": ["u3_guard"],
+      "preferred_system_key": "screen",
+      "description": "Prepared rearward bounding position for Guard disengagement behind PL Handover."
+    },
+    {
+      "id": "u5_atr_handover",
+      "label": "MBZ HANDOVER ATGM",
+      "echelon": "plt",
+      "functional_group": "atr",
+      "contact_forms": ["DIRECT"],
+      "traits": ["DIRECT_FIRE", "HANDOVER_LOCKED", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "MBZ HANDOVER OVERWATCH", "min_km_from_feba": 3.2, "max_km_from_feba": 6.4, "lateral_min_frac": 0.24, "lateral_max_frac": 0.82},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 800.0,
+      "depends_on": ["u3_guard"],
+      "preferred_system_key": "atgm",
+      "description": "BTG Anti-Tank Reserve locked strictly behind PL Handover to cover Guard withdrawal — NEVER forward in Security Zone flat."
+    },
+    {
+      "id": "u6_mortar",
+      "label": "120mm MTR (DEFILADE)",
+      "echelon": "bty",
+      "functional_group": "mortar",
+      "contact_forms": ["INDIRECT"],
+      "traits": ["INDIRECT_FIRE", "MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "REARWARD BOUND ZONE", "min_km_from_feba": 3.4, "max_km_from_feba": 7.2, "lateral_min_frac": 0.14, "lateral_max_frac": 0.78},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 800.0,
+      "depends_on": ["u3_guard", "u5_atr_handover"],
+      "preferred_system_key": "mortar",
+      "description": "Defilade 120mm mortars providing immediate suppression and smoke for Guard break-contact."
+    },
+    {
+      "id": "u7_ada",
+      "label": "POINT ADA SHIELD",
+      "echelon": "bty",
+      "functional_group": "ada",
+      "contact_forms": ["AIR_ADA"],
+      "traits": ["ADA_UMBRELLA", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "MBZ HANDOVER OVERWATCH", "min_km_from_feba": 3.8, "max_km_from_feba": 8.4, "lateral_min_frac": 0.22, "lateral_max_frac": 0.85},
+      "prefer_tpi": "flat",
+      "min_separation_m": 850.0,
+      "depends_on": ["u5_atr_handover", "u6_mortar"],
+      "preferred_system_key": "ada",
+      "description": "Counter-UAS and tactical air defense parked on flat hardpack shielding Guard handover & fires."
+    },
+    {
+      "id": "u8_ew_uas",
+      "label": "EW / UAS GCS (MASKED)",
+      "echelon": "plt",
+      "functional_group": "ew",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW"],
+      "zone_band": {"zone_name": "MBZ HANDOVER OVERWATCH", "min_km_from_feba": 4.4, "max_km_from_feba": 9.2, "lateral_min_frac": 0.20, "lateral_max_frac": 0.86},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 800.0,
+      "depends_on": ["u7_ada"],
+      "preferred_system_key": "ew",
+      "description": "Masked EW DF & UAS ground control station behind hill shoulder (0% Blue FLOT LOS)."
+    },
+    {
+      "id": "u9_toc",
+      "label": "BTG JUMP CP (G)",
+      "echelon": "btg",
+      "functional_group": "toc",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "MBZ HANDOVER OVERWATCH", "min_km_from_feba": 4.2, "max_km_from_feba": 9.0, "lateral_min_frac": 0.16, "lateral_max_frac": 0.82},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 850.0,
+      "depends_on": ["u6_mortar", "u8_ew_uas"],
+      "preferred_system_key": "toc",
+      "description": "Mobile Guard/BTG Jump CP masked in defilade with terrain shadow against Blue direct optics."
+    },
+    {
+      "id": "u10_arty",
+      "label": "152mm FA BTY (DS)",
+      "echelon": "bty",
+      "functional_group": "fires",
+      "contact_forms": ["INDIRECT"],
+      "traits": ["INDIRECT_FIRE", "MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "MBZ HANDOVER OVERWATCH", "min_km_from_feba": 5.2, "max_km_from_feba": 10.4, "lateral_min_frac": 0.12, "lateral_max_frac": 0.88},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 900.0,
+      "depends_on": ["u7_ada", "u9_toc"],
+      "preferred_system_key": "arty",
+      "description": "Direct-support 152mm artillery in deep defilade executing <90s shoot-and-scoot counterfire."
+    }
+  ],
+  "edges": [
+    {"src": "u1_dtg_op", "dst": "u3_guard", "relation": "screen_for", "description": "Early warning & RF cueing forward of PL Contact"},
+    {"src": "u5_atr_handover", "dst": "u3_guard", "relation": "overwatch", "description": "Long-range AT overwatch from behind PL Handover"},
+    {"src": "u3_guard", "dst": "u4_rear_guard", "relation": "handover", "description": "Guard bounds back through PL Handover under AT/mortar smoke"},
+    {"src": "u7_ada", "dst": "u9_toc", "relation": "protect", "description": "C-UAS & SHORAD umbrella over Jump CP and PAAs"}
+  ],
+  "dsm_triggers": [
+    {"dp_id": "DP 1", "condition": "Blue MFRC/Lead fixes u3_guard OR >=30% Guard attrition", "branch_action": "Pop 120mm smoke; Guard bounds E->u4_rear_guard", "target_role": "u3_guard"},
+    {"dp_id": "DP 2", "condition": "Blue lead crosses PL Handover OR bypasses N via u2_n_screen", "branch_action": "Trigger u5_atr_handover + 152mm RFC salvo; displace Guard into MBZ", "target_role": "u5_atr_handover"}
+  ],
+  "c2_sensor_ada_architecture": {
+    "recon_baseline": "1x DTG Recon Co (~2-3 BRM-3K, 10-18 km) + 1x BTG Recon Co (~2 BRM-3K, 5-10 km) + BN Recon Plts (Credo-M1, 1-3 km)",
+    "role_display_overrides": {
+      "u1_dtg_op": {"label": "1x DTG RECON (BRM-3K)", "sys": "BRM-3K / UAS (10-18 km fwd)", "km_plot": -6.8, "lat_plot": 0.76},
+      "u2_n_screen": {"label": "BTG REC / CREDO-M1 (N)", "sys": "BRM-3K + Credo-M1 Crag OP", "km_plot": -3.2, "lat_plot": 0.80},
+      "u3_guard": {"km_plot": -1.2, "lat_plot": 0.36},
+      "u4_rear_guard": {"km_plot": 1.6, "lat_plot": 0.34},
+      "u5_atr_handover": {"km_plot": 4.4, "lat_plot": 0.72},
+      "u6_mortar": {"km_plot": 4.8, "lat_plot": 0.44},
+      "u7_ada": {"label": "FWD SA-19 SHORAD", "sys": "SA-19 / SA-18 (2-5 km fwd)", "km_plot": 2.4, "lat_plot": 0.14},
+      "u8_ew_uas": {"label": "ORLAN-10 / LEER-3 GCS", "sys": "1-3 km off TOC (Masked)", "km_plot": 7.8, "lat_plot": 0.46},
+      "u9_toc": {"label": "BDE MAIN TOC / IFC", "sys": "Jump/Main CP (8-12 km)", "km_plot": 10.4, "lat_plot": 0.54},
+      "u10_arty": {"label": "152mm FA BTY (DS PAA)", "sys": "2S19 / 2A65 (Deep Defilade)", "km_plot": 10.0, "lat_plot": 0.84}
+    },
+    "enabler_nodes": [
+      {
+        "id": "e_zoopark",
+        "label": "ZOOPARK-1M CBR",
+        "sys": "3-6 km fwd/lat of IFC",
+        "echelon": "plt",
+        "functional_group": "radar",
+        "contact_forms": ["ELECTROMAGNETIC", "INDIRECT"],
+        "km_plot": 6.6,
+        "lat_plot": 0.84
+      },
+      {
+        "id": "e_dog_ear",
+        "label": "DOG EAR (BDE AD C2)",
+        "sys": "9S80M (4-10 km silent cue)",
+        "echelon": "plt",
+        "functional_group": "ada",
+        "contact_forms": ["AIR_ADA", "ELECTROMAGNETIC"],
+        "km_plot": 6.4,
+        "lat_plot": 0.14
+      },
+      {
+        "id": "e_sa17_sd",
+        "label": "SA-17 / SNOW DRIFT (DIV)",
+        "sys": "Buk-M2 + 9S18M1 (6-12 km)",
+        "echelon": "bty",
+        "functional_group": "ada_div",
+        "contact_forms": ["AIR_ADA"],
+        "km_plot": 10.6,
+        "lat_plot": 0.16
+      }
+    ],
+    "proximity_tethers": [
+      {"src": "u8_ew_uas", "dst": "u9_toc", "label": "1-3 km", "color": "#7c3aed"},
+      {"src": "e_zoopark", "dst": "u9_toc", "label": "3-6 km", "color": "#0369a1"},
+      {"src": "e_dog_ear", "dst": "u7_ada", "label": "SILENT CUE", "color": "#0e7490"},
+      {"src": "e_sa17_sd", "dst": "u9_toc", "label": "SHIELD", "color": "#0284c7"},
+      {"src": "e_sa17_sd", "dst": "u10_arty", "label": "ADA COV", "color": "#0284c7"}
+    ],
+    "why_notes": [
+      {"tag": "ORLAN GCS <-> TOC/IFC (1-3 km)", "color": "#7c3aed", "text": "Cues counter-recon fires & strips Blue sUAS while keeping RF target off Main TOC."},
+      {"tag": "ZOOPARK-1M <-> IFC (3-6 km)", "color": "#0369a1", "text": "Sky-horizon pad spots Blue preparatory fires; offset keeps counterfire off TOC/PAA."},
+      {"tag": "SA-17/SNOW DRIFT (6-12 km) vs SA-19 (2-5 km)", "color": "#0284c7", "text": "Div Buk+TAR shields MBZ handover hub; forward SA-19 denies Blue air/UAS over Guard."},
+      {"tag": "DOG EAR (4-10 km) + CREDO-M1/BRM-3K", "color": "#0e7490", "text": "Dog Ear silently cues forward SA-19; BRM-3K & Credo-M1 screen 1-18 km fwd of Guard."}
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "id": "BTG_MANEUVER_DEFENSE",
+  "name": "BTG Maneuver Defense (Sequential Defile Delay)",
+  "category": "DEFENSE",
+  "subtype": "MANEUVER_DEFENSE",
+  "doctrine_ref": "TC 7-100.2 Ch.4 (4-65 to 4-89)",
+  "frontage_norm_km": 11.5,
+  "depth_norm_km": 16.0,
+  "default_feba_frac": 0.36,
+  "prep_state_modifiers": {
+    "HASTY": {"depth_scale": 0.80, "frontage_scale": 0.90, "obstacle_density": 0.50},
+    "DELIBERATE": {"depth_scale": 1.00, "frontage_scale": 1.00, "obstacle_density": 1.00}
+  },
+  "roles": [
+    {
+      "id": "u1_dtg_op",
+      "label": "DTG RECON / UAS OP",
+      "echelon": "plt",
+      "functional_group": "dtg",
+      "contact_forms": ["VISUAL_RECON", "ELECTROMAGNETIC"],
+      "traits": ["RECON_SCREEN"],
+      "zone_band": {"zone_name": "SECURITY / AMBUSH ZONE", "min_km_from_feba": -4.5, "max_km_from_feba": -1.0, "lateral_min_frac": 0.30, "lateral_max_frac": 0.85},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 800.0,
+      "depends_on": [],
+      "preferred_system_key": "recon",
+      "description": "Tracks approaching Blue march axis to cue first ambush trigger."
+    },
+    {
+      "id": "u2_ambush_bp1",
+      "label": "1 CO DELAY (BP-1)",
+      "echelon": "co",
+      "functional_group": "dfs",
+      "contact_forms": ["DIRECT", "OBSTACLE"],
+      "traits": ["DIRECT_FIRE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "DELAY PHASE LINE 1", "min_km_from_feba": -1.2, "max_km_from_feba": 1.4, "lateral_min_frac": 0.15, "lateral_max_frac": 0.72},
+      "prefer_tpi": "any",
+      "min_separation_m": 950.0,
+      "depends_on": ["u1_dtg_op"],
+      "preferred_system_key": "mdf",
+      "description": "Forward contact company inflicting early casualties, then breaking contact on DP trigger."
+    },
+    {
+      "id": "u3_bound_bp2",
+      "label": "2 CO BOUND (BP-2)",
+      "echelon": "co",
+      "functional_group": "mdf",
+      "contact_forms": ["DIRECT", "OBSTACLE"],
+      "traits": ["DIRECT_FIRE", "BOUNDING_RESERVE", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "DELAY PHASE LINE 2", "min_km_from_feba": 1.8, "max_km_from_feba": 4.4, "lateral_min_frac": 0.18, "lateral_max_frac": 0.80},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 950.0,
+      "depends_on": ["u2_ambush_bp1"],
+      "preferred_system_key": "mdf",
+      "description": "Sequential bounding position overwatches BP-1 withdrawal and engages Blue pursuit."
+    },
+    {
+      "id": "u4_atr_defile",
+      "label": "ATGM DEFILE OVERWATCH",
+      "echelon": "plt",
+      "functional_group": "atr",
+      "contact_forms": ["DIRECT"],
+      "traits": ["DIRECT_FIRE", "HANDOVER_LOCKED", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "DEFILE AMBUSH RING", "min_km_from_feba": 3.4, "max_km_from_feba": 6.6, "lateral_min_frac": 0.25, "lateral_max_frac": 0.85},
+      "prefer_tpi": "ridge",
+      "min_separation_m": 800.0,
+      "depends_on": ["u3_bound_bp2"],
+      "preferred_system_key": "atgm",
+      "description": "High-ground ATGM section dominating defile outlet behind handover line."
+    },
+    {
+      "id": "u5_spoiling_car",
+      "label": "SPOILING CATK (TK CO)",
+      "echelon": "co",
+      "functional_group": "car",
+      "contact_forms": ["DIRECT"],
+      "traits": ["BOUNDING_RESERVE", "DIRECT_FIRE"],
+      "zone_band": {"zone_name": "DEFILE AMBUSH RING", "min_km_from_feba": 4.2, "max_km_from_feba": 7.8, "lateral_min_frac": 0.20, "lateral_max_frac": 0.85},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 950.0,
+      "depends_on": ["u3_bound_bp2", "u4_atr_defile"],
+      "preferred_system_key": "tank",
+      "description": "Maneuver defense armored counterattack element ambushing extended Blue columns exiting choke."
+    },
+    {
+      "id": "u6_ada",
+      "label": "ADA SHIELD",
+      "echelon": "bty",
+      "functional_group": "ada",
+      "contact_forms": ["AIR_ADA"],
+      "traits": ["ADA_UMBRELLA", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "SUPPORT / RECOIL ZONE", "min_km_from_feba": 4.5, "max_km_from_feba": 8.8, "lateral_min_frac": 0.20, "lateral_max_frac": 0.85},
+      "prefer_tpi": "flat",
+      "min_separation_m": 850.0,
+      "depends_on": ["u5_spoiling_car"],
+      "preferred_system_key": "ada",
+      "description": "Hardpack ADA shielding maneuvering companies & CATK staging."
+    },
+    {
+      "id": "u7_ew_uas",
+      "label": "EW / UAS GCS (MASKED)",
+      "echelon": "plt",
+      "functional_group": "ew",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW"],
+      "zone_band": {"zone_name": "SUPPORT / RECOIL ZONE", "min_km_from_feba": 5.0, "max_km_from_feba": 9.6, "lateral_min_frac": 0.18, "lateral_max_frac": 0.86},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 800.0,
+      "depends_on": ["u6_ada"],
+      "preferred_system_key": "ew",
+      "description": "Masked EW/UAS tracking Blue pursuit columns in depth."
+    },
+    {
+      "id": "u8_toc",
+      "label": "BTG JUMP TOC (MASKED)",
+      "echelon": "btg",
+      "functional_group": "toc",
+      "contact_forms": ["ELECTROMAGNETIC"],
+      "traits": ["MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "SUPPORT / RECOIL ZONE", "min_km_from_feba": 5.2, "max_km_from_feba": 9.8, "lateral_min_frac": 0.18, "lateral_max_frac": 0.84},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 850.0,
+      "depends_on": ["u6_ada", "u7_ew_uas"],
+      "preferred_system_key": "toc",
+      "description": "Mobile TOC leaping rearward between delay bounds."
+    },
+    {
+      "id": "u9_arty",
+      "label": "152mm / MRL SCOOT PAAs",
+      "echelon": "bn",
+      "functional_group": "fires",
+      "contact_forms": ["INDIRECT"],
+      "traits": ["INDIRECT_FIRE", "MASKED_C2_EW", "ROAD_TETHERED"],
+      "zone_band": {"zone_name": "SUPPORT / RECOIL ZONE", "min_km_from_feba": 6.0, "max_km_from_feba": 10.8, "lateral_min_frac": 0.14, "lateral_max_frac": 0.86},
+      "prefer_tpi": "defilade",
+      "min_separation_m": 900.0,
+      "depends_on": ["u8_toc"],
+      "preferred_system_key": "arty",
+      "description": "High-tempo artillery supporting sequential disengagement & defile ambush."
+    }
+  ],
+  "edges": [
+    {"src": "u3_bound_bp2", "dst": "u2_ambush_bp1", "relation": "overwatch", "description": "BP-2 covers BP-1 break-contact"},
+    {"src": "u4_atr_defile", "dst": "u3_bound_bp2", "relation": "overwatch", "description": "Defile ATGM covers corridor mouth"},
+    {"src": "u5_spoiling_car", "dst": "u4_atr_defile", "relation": "support", "description": "Spoiling CATK strikes stalled pursuit"}
+  ],
+  "dsm_triggers": [
+    {"dp_id": "DP 1", "condition": "Blue reaches TRP West / 20% attrition on BP-1", "branch_action": "BP-1 drops smoke & bounds E->BP-2", "target_role": "u2_ambush_bp1"},
+    {"dp_id": "DP 2", "condition": "Blue enters defile EA under u4_atr_defile fire", "branch_action": "Launch u5_spoiling_car from flank defilade", "target_role": "u5_spoiling_car"}
+  ],
+  "c2_sensor_ada_architecture": {
+    "recon_baseline": "1x DTG Recon Co (~2-3 BRM-3K) + 1x BTG Recon Co (~2 BRM-3K) + BN Recon Plts (Credo-M1) tracking pursuit",
+    "role_display_overrides": {
+      "u1_dtg_op": {"label": "DTG/BTG REC (BRM-3K/CREDO)", "sys": "BRM-3K + Credo-M1 Crag OPs", "km_plot": -6.0, "lat_plot": 0.72},
+      "u2_ambush_bp1": {"km_plot": -1.4, "lat_plot": 0.44},
+      "u3_bound_bp2": {"km_plot": 1.6, "lat_plot": 0.72},
+      "u4_atr_defile": {"km_plot": 4.2, "lat_plot": 0.78},
+      "u5_spoiling_car": {"km_plot": 4.6, "lat_plot": 0.44},
+      "u6_ada": {"label": "FWD SA-19 SHORAD", "sys": "SA-19 / SA-18 (2-5 km fwd)", "km_plot": 2.4, "lat_plot": 0.16},
+      "u7_ew_uas": {"label": "ORLAN-10 / LEER-3 GCS", "sys": "1-3 km off TOC (Masked)", "km_plot": 7.8, "lat_plot": 0.48},
+      "u8_toc": {"label": "BDE MAIN TOC / IFC", "sys": "Jump/Main CP (8-12 km)", "km_plot": 10.4, "lat_plot": 0.56},
+      "u9_arty": {"label": "21st FA SCOOT PAAs", "sys": "2S19/MRL (Deep Defilade)", "km_plot": 10.2, "lat_plot": 0.84}
+    },
+    "enabler_nodes": [
+      {
+        "id": "e_zoopark",
+        "label": "ZOOPARK-1M CBR",
+        "sys": "3-6 km fwd/lat of IFC",
+        "echelon": "plt",
+        "functional_group": "radar",
+        "contact_forms": ["ELECTROMAGNETIC", "INDIRECT"],
+        "km_plot": 6.8,
+        "lat_plot": 0.84
+      },
+      {
+        "id": "e_dog_ear",
+        "label": "DOG EAR (BDE AD C2)",
+        "sys": "9S80M (4-10 km silent cue)",
+        "echelon": "plt",
+        "functional_group": "ada",
+        "contact_forms": ["AIR_ADA", "ELECTROMAGNETIC"],
+        "km_plot": 6.4,
+        "lat_plot": 0.16
+      },
+      {
+        "id": "e_sa17_sd",
+        "label": "SA-17 / SNOW DRIFT (DIV)",
+        "sys": "Buk-M2 + 9S18M1 (6-12 km)",
+        "echelon": "bty",
+        "functional_group": "ada_div",
+        "contact_forms": ["AIR_ADA"],
+        "km_plot": 10.6,
+        "lat_plot": 0.16
+      }
+    ],
+    "proximity_tethers": [
+      {"src": "u7_ew_uas", "dst": "u8_toc", "label": "1-3 km", "color": "#7c3aed"},
+      {"src": "e_zoopark", "dst": "u8_toc", "label": "3-6 km", "color": "#0369a1"},
+      {"src": "e_dog_ear", "dst": "u6_ada", "label": "SILENT CUE", "color": "#0e7490"},
+      {"src": "e_sa17_sd", "dst": "u8_toc", "label": "SHIELD", "color": "#0284c7"},
+      {"src": "e_sa17_sd", "dst": "u9_arty", "label": "ADA COV", "color": "#0284c7"}
+    ],
+    "why_notes": [
+      {"tag": "ORLAN GCS <-> TOC/IFC (1-3 km)", "color": "#7c3aed", "text": "Tracks pursuing Blue columns for rapid IFC relay without exposing Main TOC to DF."},
+      {"tag": "ZOOPARK-1M <-> IFC (3-6 km)", "color": "#0369a1", "text": "Sky-horizon pad acquires Blue counterfire; offset keeps return fire off TOC & PAAs."},
+      {"tag": "SA-17/SNOW DRIFT (6-12 km) vs SA-19 (2-5 km)", "color": "#0284c7", "text": "Div Buk+TAR covers recoil zone; mobile SA-19 bounds with delaying companies."},
+      {"tag": "DOG EAR (4-10 km) + CREDO-M1/BRM-3K", "color": "#0e7490", "text": "Dog Ear silently cues SA-19/MANPADS; Credo-M1 & BRM-3K cue sequential delay triggers."}
+    ]
+  }
+}

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>81st MBCT (ISV) // NTC Digital IPB Workbench</title>
+  <style>
+/*__WORKBENCH_CSS__*/
+  </style>
+</head>
+<body data-theme="light">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-badge">81st MBCT (ISV)</span>
+        <span class="brand-title">NTC DIGITAL IPB WORKBENCH</span>
+      </div>
+      <nav class="nav-tabs" aria-label="Workbench Views">
+        <button class="nav-tab active" data-view="map">Map &amp; 96-Hr Arc</button>
+        <button class="nav-tab" data-view="eventtemp">EventTemp &amp; DSM</button>
+        <button class="nav-tab" data-view="wargame">RCP &amp; Wargame</button>
+        <button class="nav-tab" data-view="orbat">ORBAT &amp; ODIN WEG</button>
+        <button class="nav-tab" data-view="doctrine">Doctrine &amp; QA</button>
+      </nav>
+      <div class="top-right">
+        <span id="modeBadge" class="mode-pill">OFFLINE BUNDLE</span>
+        <select id="themeSelect" class="theme-select" aria-label="Theme">
+          <option value="light">Light Briefing</option>
+          <option value="dark">TOC Night (Dark)</option>
+          <option value="redlens">Red-Lens Tent</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <!-- VIEW 1: MAP & 96-HR CAMPAIGN ARC -->
+      <section id="view-map" class="view-panel active">
+        <div class="map-grid">
+          <aside class="dock">
+            <div class="card">
+              <h3>96-Hr Campaign Phases</h3>
+              <div id="phaseList"></div>
+            </div>
+            <div class="card">
+              <h3>Map Overlays</h3>
+              <div id="layerToggles"></div>
+            </div>
+          </aside>
+
+          <div class="map-stage">
+            <div class="map-toolbar">
+              <button id="btnZoomIn" class="btn">+ Zoom</button>
+              <button id="btnZoomOut" class="btn">- Zoom</button>
+              <button id="btnResetZoom" class="btn">Reset View</button>
+            </div>
+            <div id="mapBanner" class="map-banner">Loading Campaign...</div>
+            <div id="tacticalSvgWrap">
+              <svg id="tacticalSvg" viewBox="0 0 1140 1080" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="coord-footer">
+              <span id="coordStatus">Hover Fort Irwin map for live MGRS / UTM / Quadrant NAI...</span>
+              <span>EPSG:26911 (UTM 11N)</span>
+            </div>
+          </div>
+
+          <aside class="dock right">
+            <div class="card">
+              <h3>Wargame &amp; RCP Telemetry</h3>
+              <div id="kpiGrid" class="metric-grid"></div>
+            </div>
+            <div class="card">
+              <h3>Decision Point Triggers</h3>
+              <div id="dpList"></div>
+            </div>
+            <div class="card">
+              <h3>Unit Inspector &amp; Live BDA</h3>
+              <div id="unitInspector"></div>
+            </div>
+            <div class="card">
+              <h3>OPFOR Active Units</h3>
+              <div id="unitList"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: EVENTTEMP & DSM -->
+      <section id="view-eventtemp" class="view-panel">
+        <div class="scroll-view">
+          <div class="view-header-bar">
+            <strong>IPB STEP-4b // EVENT TEMPLATE, TIME PHASE LINES &amp; DECISION SUPPORT MATRIX</strong>
+            <div id="ecoaSelector" style="display:flex;gap:6px;"></div>
+          </div>
+          <div class="two-col">
+            <div class="panel-box">
+              <h3>ECOA Discrimination NAIs</h3>
+              <div id="etNaiHost"></div>
+            </div>
+            <div class="panel-box">
+              <h3>DB2/DB3 Vehicle-Specific Time Phase Lines (TPLs)</h3>
+              <table class="data-tbl">
+                <thead><tr><th>Phase Line / AA</th><th>Platform</th><th>Trafficability</th><th>MGRS &amp; Speed</th></tr></thead>
+                <tbody id="etTplHost"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel-box">
+            <h3>High-Payoff Target List (HPTL)</h3>
+            <table class="data-tbl">
+              <thead><tr><th>Rank</th><th>Target Unit &amp; Systems</th><th>Payoff</th><th>Attack Guidance &amp; Fires Drill</th></tr></thead>
+              <tbody id="etHptlHost"></tbody>
+            </table>
+          </div>
+          <div class="panel-box">
+            <h3>Vector Event Matrix &amp; Decision Support Diagram</h3>
+            <div id="etMatrixSvgHost" class="svg-host"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: RCP & WARGAME -->
+      <section id="view-wargame" class="view-panel">
+        <div class="scroll-view">
+          <div class="view-header-bar">
+            <strong>BLUE 81st MBCT (ISV) vs OPFOR // RCP CORRELATION, COUNTERFIRE DUEL &amp; BYPASS</strong>
+            <div id="wgSelector" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <div class="two-col">
+            <div class="panel-box">
+              <h3>5-Pillar Warfighting Correlation (WCP)</h3>
+              <div id="wgSummaryHost"></div>
+            </div>
+            <div class="panel-box">
+              <h3>Counterfire Dwell Duel &amp; ISV Exposure Reduction</h3>
+              <div id="wgCfHost"></div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <h3>96-Hr NTC Campaign Progression Curve</h3>
+            <div class="svg-host">
+              <svg id="wgTimelineSvg" viewBox="0 0 900 220" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ORBAT & ODIN WEG -->
+      <section id="view-orbat" class="view-panel">
+        <div class="scroll-view">
+          <div class="view-header-bar">
+            <strong>RECURSIVE ORBAT LINE-AND-BLOCK &amp; STEP-3 DOCTEMP DIAGRAMS</strong>
+            <div id="orbatSelector" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          </div>
+          <div class="panel-box">
+            <h3>Unit Task Organization Tree (Zero Double-Counting Leaf Rollup)</h3>
+            <div id="orbatSvgHost" class="svg-host"></div>
+          </div>
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <h3 style="margin:0;border:none;padding:0;">Step-3 Terrain-Free DOCTEMP Diagrams</h3>
+              <div id="ttSelector" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div id="ttSvgHost" class="svg-host"></div>
+          </div>
+          <div class="panel-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h3 style="margin:0;border:none;padding:0;">ODIN WEG &amp; 81st MBCT Vehicle Specifications (40 Platforms)</h3>
+              <input id="vehFilterInput" type="search" placeholder="Filter vehicle, faction, weapon..." style="padding:5px 8px;border:1px solid var(--border);border-radius:4px;width:240px;" />
+            </div>
+            <div style="max-height:360px;overflow-y:auto;">
+              <table class="data-tbl">
+                <thead><tr><th>Platform</th><th>Class</th><th>Slope / Tether</th><th>Weapon &amp; Sensor Envelopes</th><th>Dwell</th><th>Primary Weapon</th></tr></thead>
+                <tbody id="vehicleTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: DOCTRINE & QA -->
+      <section id="view-doctrine" class="view-panel">
+        <div class="scroll-view">
+          <div class="panel-box">
+            <h3>Automated Qualification Scorecard (Phases 1–4)</h3>
+            <div id="qaLedgerHost" class="three-col"></div>
+          </div>
+          <div class="panel-box">
+            <h3>DB 1 // Unclipped Battlefield Standoff &amp; Doctrinal Spacing</h3>
+            <table class="data-tbl">
+              <thead><tr><th>DOCTEMP</th><th>BN-Obs</th><th>FEBA-BTG Recon</th><th>BTG-DTG Recon</th><th>Total Depth</th><th>Citation</th></tr></thead>
+              <tbody id="doctempTableBody"></tbody>
+            </table>
+          </div>
+          <div class="panel-box">
+            <h3>DB 4 // NTC CALL Lessons &amp; First-MBCT Adaptation Deltas</h3>
+            <table class="data-tbl">
+              <thead><tr><th>Avenue / CALL</th><th>Historical NTC Pattern</th><th>Day-1 ISV Opportunity</th><th>Enemy Vote Adaptation</th></tr></thead>
+              <tbody id="callTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+window.__IPB_DATA__ = /*__WORKBENCH_DATA__*/;
+  </script>
+  <script>
+/*__WORKBENCH_JS__*/
+  </script>
+</body>
+</html>

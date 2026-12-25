@@ -13,7 +13,7 @@ Then on your iPhone:
 3. The **81st S2** Arrowhead icon appears on your iPhone Home Screen! Because `sw.js` caches the entire `11.4 MB` terrain & 24-scenario bundle into iOS Cache Storage on first load, tapping the icon launches **100% full-screen (above the Camera Island, zero browser bars) even in Airplane Mode with zero cell reception**.
 
 ## Option B — Instant Same-Wi-Fi Home-Screen Icon Test from Your Mac
-From `/Users/jacoblee/Projects/NG/SOP/IPB_COMPILER/out/wargame_reports/pwa`:
+From `out/wargame_reports/pwa`:
 ```bash
 python3 -m http.server 8792 --bind 0.0.0.0
 ```
