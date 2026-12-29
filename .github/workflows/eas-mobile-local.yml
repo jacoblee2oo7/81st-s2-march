@@ -2,11 +2,17 @@ name: EAS Mobile Local Build (iOS 20 & Android v17)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build (all, ios, android)"
+        required: false
+        default: "all"
 
 jobs:
   ios-ipa:
     name: iOS Build 20 (.ipa)
-    runs-on: macos-26
+    if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'ios' }}
+    runs-on: macos-latest
     timeout-minutes: 45
     env:
       LANG: en_US.UTF-8
@@ -19,8 +25,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode 26+ toolchain
+      - name: Select latest Xcode toolchain
         run: |
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
           LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -v beta | sort -V | tail -n 1 || true)
           if [ -z "$LATEST_XCODE" ]; then
             LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)
@@ -146,11 +153,14 @@ jobs:
 
   android-apk:
     name: Android v17 (.apk)
+    if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       EAS_NO_VCS: "1"
       EAS_BUILD_NO_EXPO_GO_WARNING: "true"
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Free unused runner disk space
         run: |
@@ -173,13 +183,13 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
+      - name: Verify preinstalled Android SDK & accept licenses
         run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          ls -la "$ANDROID_HOME"
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$SDKMGR" ]; then
+            echo "Using sdkmanager: $SDKMGR"
+            yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
           fi
 
       - name: Restore Expo CLI session
