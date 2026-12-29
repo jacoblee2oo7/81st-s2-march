@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "81st S2 NTC",
+    "owner": "jacoblee2oo7s-team",
+    "slug": "jacoblee2oo7",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "s2fieldsuite",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1A1713",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jacoblee.s2ntc",
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.jacoblee.s2ntc",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withMavenMirrorFix",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1A1713",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 132
+        }
+      ],
+      [
+        "expo-asset",
+        {
+          "assets": [
+            "./assets/engine/headless_map_engine.html"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7b1eb209-d3ed-4eef-8864-c086a4cb7072"
+      }
+    }
+  }
+}
