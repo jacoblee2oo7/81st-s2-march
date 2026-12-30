@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NativeQuizCard } from '@/components/NativeQuizCard';
+import { OfflineGfeHubBannerCard } from '@/components/OfflineGfeIoaModal';
 import {
   DesertTopoBackdrop,
   HAS_NATIVE_APPLE_LIQUID_GLASS,
@@ -24,12 +25,14 @@ import {
   setThreatActor,
   studyFocusState,
   subscribeQuizScore,
+  useIoaRevision,
   useThreatActor,
 } from '@/data/s2Store';
 
 export default function HubScreen() {
   const insets = useSafeAreaInsets();
   const actor = useThreatActor();
+  useIoaRevision();
   const activeThreat = getActiveThreatCatalog(actor);
   const [mixedQuizOpen, setMixedQuizOpen] = useState(false);
   const [score, setScore] = useState(getQuizScore);
@@ -101,6 +104,9 @@ export default function HubScreen() {
                 />
               </View>
             </TacticalGlassView>
+
+            {/* Web / GFE Offline App (.html) & ODIN-Style IOA (.s2ntc) Field Data Updater */}
+            <OfflineGfeHubBannerCard />
 
             {/* Hero Live 12-COA Wargame Launcher */}
             <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.heroCard}>

@@ -36,9 +36,70 @@ const NativeWebView = WebView as unknown as React.ComponentType<
 
 let _cachedEngineUri: string | null = null;
 let _enginePromise: Promise<string> | null = null;
+const _gfeBlobQueryCache = new Map<string, string>();
+const MAX_GFE_BLOB_CACHE = 18;
 
 export function getCachedHeadlessEngineUri(): string | null {
+  if (
+    !_cachedEngineUri &&
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    typeof (window as any).__GFE_ENGINE_HTML__ === 'string' &&
+    (window as any).__GFE_ENGINE_HTML__.length > 0
+  ) {
+    _cachedEngineUri = '__GFE_INLINE_ENGINE__';
+  }
   return _cachedEngineUri;
+}
+
+/**
+ * Builds a `file://`- and `blob:`-safe iframe `src` for `headless_map_engine.html` on Web.
+ * On air-gapped GFE single-file bundles where `window.__GFE_ENGINE_HTML__` is hydrated via
+ * `DecompressionStream('gzip')`, appending `?query` to a `blob:` URL fails in Chromium/Edge
+ * (`ERR_FILE_NOT_FOUND`). Instead, we inject `window.__GFE_QUERY__` into `<head>` and cache
+ * a `blob:` URL per query string.
+ */
+export function resolveWebEngineIframeSrc(baseUri: string, queryStr: string): string {
+  const cleanQuery = queryStr.replace(/^\?/, '');
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const engineHtml = (window as any).__GFE_ENGINE_HTML__;
+    if (typeof engineHtml === 'string' && engineHtml.length > 0) {
+      const hit = _gfeBlobQueryCache.get(cleanQuery);
+      if (hit) return hit;
+      const storageGuard =
+        'try{void window.localStorage;}catch(_){var _m={},_s={getItem:function(k){return Object.prototype.hasOwnProperty.call(_m,k)?_m[k]:null;},setItem:function(k,v){_m[k]=String(v);},removeItem:function(k){delete _m[k];},clear:function(){_m={};},key:function(i){return Object.keys(_m)[i]||null;},get length(){return Object.keys(_m).length;}};try{Object.defineProperty(window,"localStorage",{value:_s,configurable:true});}catch(_){}try{Object.defineProperty(window,"sessionStorage",{value:_s,configurable:true});}catch(_){}}';
+      const inj = `<script>${storageGuard}window.__GFE_QUERY__=${JSON.stringify('?' + cleanQuery)};</script>`;
+      const headIdx = engineHtml.indexOf('<head>');
+      const patched =
+        headIdx >= 0
+          ? engineHtml.slice(0, headIdx + 6) + inj + engineHtml.slice(headIdx + 6)
+          : inj + engineHtml;
+      const blobUrl = URL.createObjectURL(new Blob([patched], { type: 'text/html' }));
+      if (_gfeBlobQueryCache.size >= MAX_GFE_BLOB_CACHE) {
+        for (const [oldKey, oldUrl] of _gfeBlobQueryCache.entries()) {
+          if (oldKey !== 'mode=map') {
+            _gfeBlobQueryCache.delete(oldKey);
+            try {
+              URL.revokeObjectURL(oldUrl);
+            } catch {}
+            break;
+          }
+        }
+      }
+      _gfeBlobQueryCache.set(cleanQuery, blobUrl);
+      return blobUrl;
+    }
+
+    let resolvedBase = baseUri;
+    if (
+      resolvedBase.startsWith('/assets/') &&
+      window.location.pathname.startsWith('/81st-s2-march/')
+    ) {
+      resolvedBase = `/81st-s2-march${resolvedBase}`;
+    }
+    return `${resolvedBase}${resolvedBase.includes('?') ? '&' : '?'}${cleanQuery}`;
+  }
+  return `${baseUri}${baseUri.includes('?') ? '&' : '?'}${cleanQuery}`;
 }
 
 export async function resolveHeadlessEngineUri(forceRefresh = false): Promise<string> {
@@ -49,6 +110,22 @@ export async function resolveHeadlessEngineUri(forceRefresh = false): Promise<st
   if (_cachedEngineUri) return _cachedEngineUri;
   if (_enginePromise) return _enginePromise;
   _enginePromise = (async () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const win = window as any;
+      if (typeof win.__GFE_ENGINE_HTML__ === 'string' && win.__GFE_ENGINE_HTML__.length > 0) {
+        _cachedEngineUri = '__GFE_INLINE_ENGINE__';
+        return _cachedEngineUri;
+      }
+      if (win.__GFE_ENGINE_READY__ && typeof win.__GFE_ENGINE_READY__.then === 'function') {
+        try {
+          await win.__GFE_ENGINE_READY__;
+        } catch {}
+        if (typeof win.__GFE_ENGINE_HTML__ === 'string' && win.__GFE_ENGINE_HTML__.length > 0) {
+          _cachedEngineUri = '__GFE_INLINE_ENGINE__';
+          return _cachedEngineUri;
+        }
+      }
+    }
     const mod = require('../../assets/engine/headless_map_engine.html');
     const asset = Asset.fromModule(mod);
     if (Platform.OS === 'web') {
@@ -185,7 +262,11 @@ export function Pass3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=pass3d&pass=${encodeURIComponent(initialPassRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const passQuery = `mode=pass3d&pass=${encodeURIComponent(initialPassRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const fullUrl =
+    Platform.OS === 'web'
+      ? resolveWebEngineIframeSrc(uri, passQuery)
+      : `${uri}${uri.includes('?') ? '&' : '?'}${passQuery}`;
   const passes = S2_CATALOG.passes || [];
   const modalIdx = Math.max(0, passes.findIndex((p) => p.id === modalPassId));
   const modalPass = passes[modalIdx] || passes[0];
@@ -692,7 +773,11 @@ export function KeyTerrain3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=kt3d&kt=${encodeURIComponent(initialKtRef.current)}${defaultActionsOn ? '&actions=1' : ''}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const ktQuery = `mode=kt3d&kt=${encodeURIComponent(initialKtRef.current)}${defaultActionsOn ? '&actions=1' : ''}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const fullUrl =
+    Platform.OS === 'web'
+      ? resolveWebEngineIframeSrc(uri, ktQuery)
+      : `${uri}${uri.includes('?') ? '&' : '?'}${ktQuery}`;
   const opsDeck = S2_CATALOG.officialOps || [];
   const isOpDeck = opsDeck.some((o) => o.kt_id === modalKtId);
   const kts = isOpDeck ? opsDeck : (S2_CATALOG.keyTerrain || []);
@@ -1844,7 +1929,11 @@ export function Nai3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=nai3d&nai=${encodeURIComponent(initialNaiRef.current)}&compact=${inFullscreenModal ? '0' : '1'}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const naiQuery = `mode=nai3d&nai=${encodeURIComponent(initialNaiRef.current)}&compact=${inFullscreenModal ? '0' : '1'}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const fullUrl =
+    Platform.OS === 'web'
+      ? resolveWebEngineIframeSrc(uri, naiQuery)
+      : `${uri}${uri.includes('?') ? '&' : '?'}${naiQuery}`;
   const allNais = buildUnifiedNaiLookup();
   const activeDeck =
     deckKeys && deckKeys.length
@@ -2467,7 +2556,11 @@ export function RouteOrBowl3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=route3d&route=${encodeURIComponent(initialRouteRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const routeQuery = `mode=route3d&route=${encodeURIComponent(initialRouteRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
+  const fullUrl =
+    Platform.OS === 'web'
+      ? resolveWebEngineIframeSrc(uri, routeQuery)
+      : `${uri}${uri.includes('?') ? '&' : '?'}${routeQuery}`;
   const allItems = buildUnifiedRouteBowlLookup();
   const activeDeck =
     deckKeys && deckKeys.length

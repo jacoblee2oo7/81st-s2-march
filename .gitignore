@@ -13,3 +13,6 @@ out/wargame_reports/OPFOR_Northern_Approach_March_Slider.html
 out/wargame_reports/OPFOR_Northern_Approach_March_Mobile.html
 out/wargame_reports/iphone_simulator.html
 out/wargame_reports/pwa/
+
+!assets/node_modules/
+!assets/node_modules/**

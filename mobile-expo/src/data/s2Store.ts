@@ -1,5 +1,19 @@
+import { Platform } from 'react-native';
 import { useEffect, useState } from 'react';
 
+import {
+  clearActivePackFromIndexedDb,
+  decodeS2NtcBytesToText,
+  encodeTextToS2NtcGzipBytes,
+  loadActivePackFromIndexedDb,
+  S2NTC_IDB_ACTIVE_KEY,
+  S2NTC_IOA_BUILTIN_VERSION,
+  S2NTC_IOA_FORMAT,
+  savePackToIndexedDb,
+  validateAndNormalizeS2NtcPack,
+  type S2IoaActiveMeta,
+  type S2NtcIoaPackPayload,
+} from './s2Ioa';
 import {
   aliasSerialForThreatActor,
   aliasTextForThreatActor,
@@ -1083,4 +1097,301 @@ export function generateQuizQuestion(domain: 'terrain' | 'nais' | 'vehicles' | '
     answer: correct,
     explain: `${dl.delta_id} (${dl.call_id} · ${activeThreat.actorLabel}): ${aliasTextForThreatActor(dl.day1_unadapted_opportunity, activeThreat.actor)}`,
   };
+}
+
+// ============================================================================
+// Interactive Offline App (IOA) .s2ntc Hot-Apply & IndexedDB Persistence Store
+// ============================================================================
+
+export type { S2IoaActiveMeta, S2NtcIoaPackPayload } from './s2Ioa';
+
+function stripCatalogDupOlvana(cat: Record<string, any>): Record<string, any> {
+  const copy: Record<string, any> = {};
+  Object.keys(cat).forEach((k) => {
+    if (k !== 'olvanaPack') {
+      copy[k] = cat[k];
+    }
+  });
+  return copy;
+}
+
+const _BUILTIN_CATALOG_JSON: string =
+  Platform.OS === 'web' ? JSON.stringify(stripCatalogDupOlvana(S2_CATALOG as any)) : '';
+const _BUILTIN_OLVANA_JSON: string =
+  Platform.OS === 'web' ? JSON.stringify(OLVANA_OPAA_PACK) : '';
+const _BUILTIN_GENERATED_AT = '2026-12-30T00:00:00Z';
+
+function countOlvanaPhotos(): number {
+  const vehs = OLVANA_OPAA_PACK?.vehicles;
+  if (!Array.isArray(vehs)) return 0;
+  let count = 0;
+  for (let i = 0; i < vehs.length; i++) {
+    if (vehs[i]?.image_uri) count += 1;
+  }
+  return count;
+}
+
+function buildBuiltinIoaMeta(): S2IoaActiveMeta {
+  return {
+    source: 'builtin',
+    format: S2NTC_IOA_FORMAT,
+    version: S2NTC_IOA_BUILTIN_VERSION,
+    generatedAt: _BUILTIN_GENERATED_AT,
+    importedAt: null,
+    fileName: null,
+    byteSize: null,
+    passCount: S2_CATALOG.passes.length,
+    opCount: (S2_CATALOG.officialOps || []).length,
+    ktCount: S2_CATALOG.keyTerrain.length,
+    naiCount: S2_CATALOG.quadrantNais.length,
+    olvanaPhotoCount: countOlvanaPhotos(),
+  };
+}
+
+function mutateRecordInPlace(target: Record<string, any>, nextObj: Record<string, any>): void {
+  const cloned = JSON.parse(JSON.stringify(nextObj)) as Record<string, any>;
+  Object.keys(target).forEach((k) => {
+    if (!Object.prototype.hasOwnProperty.call(cloned, k)) {
+      delete target[k];
+    }
+  });
+  Object.keys(cloned).forEach((k) => {
+    if (Array.isArray(target[k]) && Array.isArray(cloned[k])) {
+      target[k].splice(0, target[k].length, ...cloned[k]);
+    } else {
+      target[k] = cloned[k];
+    }
+  });
+}
+
+let _ioaRevision = 0;
+let _ioaMeta: S2IoaActiveMeta = buildBuiltinIoaMeta();
+let _ioaModalOpen = false;
+const _ioaListeners = new Set<() => void>();
+const _ioaModalListeners = new Set<(open: boolean) => void>();
+
+function notifyIoaChanged(): void {
+  _ioaListeners.forEach((fn) => fn());
+  _threatActorListeners.forEach((fn) => fn(_threatActor));
+}
+
+export function applyS2IoaPackInMemory(
+  pack: S2NtcIoaPackPayload,
+  opts?: {
+    source?: 'builtin' | 'indexeddb';
+    importedAt?: string | null;
+    fileName?: string | null;
+    byteSize?: number | null;
+    silentRevision?: boolean;
+  },
+): S2IoaActiveMeta {
+  const cleanCatalog = stripCatalogDupOlvana(pack.catalog);
+  mutateRecordInPlace(S2_CATALOG as unknown as Record<string, any>, cleanCatalog);
+  const nextOlvana = pack.olvanaPack || pack.catalog?.olvanaPack;
+  if (nextOlvana && typeof nextOlvana === 'object') {
+    mutateRecordInPlace(OLVANA_OPAA_PACK as unknown as Record<string, any>, nextOlvana);
+  }
+  _cachedOlvanaSerials = null;
+
+  _ioaMeta = {
+    source: opts?.source ?? 'indexeddb',
+    format: S2NTC_IOA_FORMAT,
+    version: pack.version || S2NTC_IOA_BUILTIN_VERSION,
+    generatedAt: pack.generatedAt || _BUILTIN_GENERATED_AT,
+    importedAt: opts?.importedAt ?? new Date().toISOString(),
+    fileName: opts?.fileName ?? null,
+    byteSize: opts?.byteSize ?? null,
+    passCount: S2_CATALOG.passes.length,
+    opCount: (S2_CATALOG.officialOps || []).length,
+    ktCount: S2_CATALOG.keyTerrain.length,
+    naiCount: S2_CATALOG.quadrantNais.length,
+    olvanaPhotoCount: countOlvanaPhotos(),
+  };
+
+  if (typeof window !== 'undefined') {
+    (window as any).__S2NTC_ACTIVE_META__ = _ioaMeta;
+  }
+
+  if (!opts?.silentRevision) {
+    _ioaRevision += 1;
+    notifyIoaChanged();
+  }
+  return _ioaMeta;
+}
+
+export async function importS2NtcBytesAndPersist(
+  input: ArrayBuffer | Uint8Array,
+  fileName = 'custom_pack.s2ntc',
+): Promise<S2IoaActiveMeta> {
+  const rawBytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const jsonText = await decodeS2NtcBytesToText(rawBytes);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (err: any) {
+    throw new Error(`Invalid JSON inside .s2ntc file: ${err?.message || String(err)}`);
+  }
+  const pack = validateAndNormalizeS2NtcPack(parsed);
+  const importedAt = new Date().toISOString();
+
+  await savePackToIndexedDb({
+    key: S2NTC_IDB_ACTIVE_KEY,
+    rawBytes,
+    fileName,
+    importedAt,
+    version: pack.version,
+    generatedAt: pack.generatedAt,
+    passCount: pack.passCount,
+    opCount: pack.opCount,
+    ktCount: pack.ktCount,
+    naiCount: pack.naiCount,
+    byteSize: rawBytes.byteLength,
+  });
+
+  return applyS2IoaPackInMemory(pack, {
+    source: 'indexeddb',
+    importedAt,
+    fileName,
+    byteSize: rawBytes.byteLength,
+  });
+}
+
+export async function exportCurrentS2NtcBytes(): Promise<{
+  bytes: Uint8Array;
+  fileName: string;
+}> {
+  const payload: S2NtcIoaPackPayload = {
+    format: S2NTC_IOA_FORMAT,
+    version: _ioaMeta.version || S2NTC_IOA_BUILTIN_VERSION,
+    generatedAt: new Date().toISOString(),
+    passCount: S2_CATALOG.passes.length,
+    opCount: (S2_CATALOG.officialOps || []).length,
+    ktCount: S2_CATALOG.keyTerrain.length,
+    naiCount: S2_CATALOG.quadrantNais.length,
+    catalog: stripCatalogDupOlvana(S2_CATALOG as unknown as Record<string, any>),
+    olvanaPack: OLVANA_OPAA_PACK as unknown as Record<string, any>,
+  };
+  const jsonText = JSON.stringify(payload);
+  const bytes = await encodeTextToS2NtcGzipBytes(jsonText);
+  const safeVer = String(payload.version || 'v21').replace(/[^A-Za-z0-9._-]+/g, '_');
+  return {
+    bytes,
+    fileName: `81st_S2_NTC_Data_${safeVer}.s2ntc`,
+  };
+}
+
+export async function resetS2IoaToBuiltin(): Promise<S2IoaActiveMeta> {
+  await clearActivePackFromIndexedDb().catch(() => {});
+  if (_BUILTIN_CATALOG_JSON) {
+    mutateRecordInPlace(
+      S2_CATALOG as unknown as Record<string, any>,
+      JSON.parse(_BUILTIN_CATALOG_JSON),
+    );
+  }
+  if (_BUILTIN_OLVANA_JSON) {
+    mutateRecordInPlace(
+      OLVANA_OPAA_PACK as unknown as Record<string, any>,
+      JSON.parse(_BUILTIN_OLVANA_JSON),
+    );
+  }
+  _cachedOlvanaSerials = null;
+  _ioaMeta = buildBuiltinIoaMeta();
+  if (typeof window !== 'undefined') {
+    delete (window as any).__S2NTC_BOOT_PACK__;
+    delete (window as any).__S2NTC_BOOT_META__;
+    (window as any).__S2NTC_ACTIVE_META__ = _ioaMeta;
+  }
+  _ioaRevision += 1;
+  notifyIoaChanged();
+  return _ioaMeta;
+}
+
+export function getIoaRevision(): number {
+  return _ioaRevision;
+}
+
+export function getIoaActiveMeta(): S2IoaActiveMeta {
+  return _ioaMeta;
+}
+
+export function subscribeIoaChanges(fn: () => void): () => void {
+  _ioaListeners.add(fn);
+  return () => {
+    _ioaListeners.delete(fn);
+  };
+}
+
+export function useIoaRevision(): number {
+  const [rev, setRev] = useState<number>(getIoaRevision);
+  useEffect(() => {
+    setRev(getIoaRevision());
+    return subscribeIoaChanges(() => setRev(getIoaRevision()));
+  }, []);
+  return rev;
+}
+
+export function useIoaActiveMeta(): S2IoaActiveMeta {
+  const [meta, setMeta] = useState<S2IoaActiveMeta>(getIoaActiveMeta);
+  useEffect(() => {
+    setMeta(getIoaActiveMeta());
+    return subscribeIoaChanges(() => setMeta(getIoaActiveMeta()));
+  }, []);
+  return meta;
+}
+
+export function getIoaModalOpen(): boolean {
+  return _ioaModalOpen;
+}
+
+export function setIoaModalOpen(open: boolean): void {
+  _ioaModalOpen = Boolean(open);
+  _ioaModalListeners.forEach((fn) => fn(_ioaModalOpen));
+}
+
+export function useIoaModalOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState<boolean>(getIoaModalOpen);
+  useEffect(() => {
+    setOpen(getIoaModalOpen());
+    const listener = (next: boolean) => setOpen(next);
+    _ioaModalListeners.add(listener);
+    return () => {
+      _ioaModalListeners.delete(listener);
+    };
+  }, []);
+  return [open, setIoaModalOpen];
+}
+
+// Synchronous pre-React boot hydration (populated by GFE <head> IndexedDB unpacker)
+// + asynchronous IndexedDB hydration fallback on standard HTTP/HTTPS web builds!
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  const win = window as any;
+  if (win.__S2NTC_BOOT_PACK__) {
+    try {
+      const validated = validateAndNormalizeS2NtcPack(win.__S2NTC_BOOT_PACK__);
+      const bootMeta = win.__S2NTC_BOOT_META__ || {};
+      applyS2IoaPackInMemory(validated, {
+        source: 'indexeddb',
+        importedAt: bootMeta.importedAt || null,
+        fileName: bootMeta.fileName || 'indexeddb_boot.s2ntc',
+        byteSize: bootMeta.byteSize || null,
+        silentRevision: true,
+      });
+    } catch {
+      // Ignore corrupt pre-boot pack and fall back cleanly to Built-In Build 21
+    }
+  } else if (!win.__S2NTC_BOOT_CHECKED__) {
+    win.__S2NTC_BOOT_CHECKED__ = true;
+    loadActivePackFromIndexedDb()
+      .then((res) => {
+        if (res) {
+          applyS2IoaPackInMemory(res.pack, {
+            source: 'indexeddb',
+            importedAt: res.record.importedAt,
+            fileName: res.record.fileName,
+            byteSize: res.record.byteSize,
+          });
+        }
+      })
+      .catch(() => {});
+  }
 }

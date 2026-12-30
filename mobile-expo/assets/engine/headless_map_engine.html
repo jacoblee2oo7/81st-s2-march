@@ -47942,7 +47942,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
 <script>
 (function () {
   "use strict";
-  const sp = new URLSearchParams(window.location.search || "");
+  if (typeof window !== "undefined" && window.location && window.location.protocol === "blob:") {
+    try {
+      const _origRep = window.history.replaceState;
+      const _origPush = window.history.pushState;
+      window.history.replaceState = function (st, ttl, u) {
+        try { return _origRep.call(this, st, ttl, u); } catch (_) {}
+      };
+      window.history.pushState = function (st, ttl, u) {
+        try { return _origPush.call(this, st, ttl, u); } catch (_) {}
+      };
+    } catch (_) {}
+  }
+  const sp = new URLSearchParams(window.__GFE_QUERY__ || window.location.search || "");
   let mode = (window.__EXPO_INIT_MODE || sp.get("mode") || "map").toLowerCase();
   const initPass = window.__EXPO_INIT_PASS || sp.get("pass") || "PASS_BARIUM";
   const initKt = window.__EXPO_INIT_KT || sp.get("kt") || "K8";

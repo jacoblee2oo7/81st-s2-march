@@ -32,6 +32,7 @@ import {
   NativePassCrossSectionSvg,
   Pass3dSandTableEmbed,
   resolveHeadlessEngineUri,
+  resolveWebEngineIframeSrc,
 } from '@/components/TacticalDiagrams';
 import {
   CRYSTAL_TEXT_SHADOW,
@@ -976,7 +977,7 @@ export default function LiveMapScreen() {
           return (
             <IframeTag
               ref={iframeRef}
-              src={`${engineUri}${engineUri.includes('?') ? '&' : '?'}mode=map`}
+              src={resolveWebEngineIframeSrc(engineUri, 'mode=map')}
               onLoad={() => sendEngineCmd({ type: 'SET_THREAT_ACTOR', actor })}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none' }}
               title="Fort Irwin 120Hz LiDAR Map Engine"
