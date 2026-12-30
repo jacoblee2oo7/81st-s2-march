@@ -23,7 +23,7 @@ This directory contains the **secondary native iOS & Android application** for t
 1. Install **Expo Go** from the **iOS App Store** or **Google Play Store** on your phone.
 2. Start the Metro dev server on this Mac (same Wi-Fi, or add `--tunnel` if across networks):
    ```bash
-   cd mobile-expo
+   cd /Users/jacoblee/Projects/NG/SOP/IPB_COMPILER/mobile-expo
    npx expo start
    ```
 3. Scan the terminal QR code with your **iPhone Camera** (or inside Expo Go on Android) to run the native `UIGlassEffect` app immediately.

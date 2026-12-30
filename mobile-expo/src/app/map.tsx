@@ -48,12 +48,15 @@ import {
   aliasTextForThreatActor,
   consumePendingMapCommand,
   getActiveThreatCatalog,
+  OLVANA_OPAA_PACK,
+  resolveActiveWargamePhysics,
   S2_CATALOG,
   setThreatActor,
   studyFocusState,
   subscribeMapCommands,
   useThreatActor,
   type KeyTerrainRecord,
+  type MapActivePhysicsSummary,
   type PassRecord,
   type QuadrantNaiRecord,
   type SerialRecord,
@@ -89,6 +92,7 @@ interface TelemetryState {
   storyBeat: StoryBeatSnapshot;
   activeVehCount: number;
   fps: number;
+  activePhysicsSummary?: MapActivePhysicsSummary | null;
 }
 
 interface SelectedUnitPayload {
@@ -130,7 +134,7 @@ function formatMarchHHour(totalMinutes: number): string {
   return `H${sign}${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
 
-const BATTALION_GROUPS = [
+const DONOVIA_BATTALION_GROUPS = [
   { id: 'BN_2_REC', label: '2nd Recon (DTG)' },
   { id: 'CO_21_REC', label: '21st Recon Co' },
   { id: 'BN_211_APC', label: '211th APC (FSE)' },
@@ -143,6 +147,21 @@ const BATTALION_GROUPS = [
   { id: 'BN_241_TK', label: '241st Tank (2E)' },
   { id: 'BN_242_TK', label: '242nd Tank (2E)' },
   { id: 'BN_24_MECH', label: '24th Mech (2E)' },
+];
+
+const OLVANA_BATTALION_GROUPS = [
+  { id: 'BN_2_REC', label: '62nd Recon BN' },
+  { id: 'CO_21_REC', label: '62nd Recon Co' },
+  { id: 'BN_211_APC', label: '62-1 Med CAB (FSE)' },
+  { id: 'BN_212_APC', label: '62-2 Hvy CAB (Main)' },
+  { id: 'BN_213_APC', label: '62-3 Mtn CAB (Depth)' },
+  { id: 'BN_214_TK', label: '62-4 Assault CAB' },
+  { id: 'BN_21_FA', label: '62nd Arty BN (PCL-181)' },
+  { id: 'BN_21_AD_EW', label: '62nd AD / INEW' },
+  { id: 'CO_21_EN_AT', label: '62nd Engr / AFT-10' },
+  { id: 'BN_241_TK', label: '63-1 Assault CAB (2E)' },
+  { id: 'BN_242_TK', label: '63-2 Assault CAB (2E)' },
+  { id: 'BN_24_MECH', label: '63-3 Mech CAB (2E)' },
 ];
 
 const SECTOR_BOOKMARKS = [
@@ -222,6 +241,7 @@ export default function LiveMapScreen() {
     },
     activeVehCount: 323,
     fps: 60,
+    activePhysicsSummary: null,
   });
 
   // Scenario & Forces state
@@ -345,6 +365,17 @@ export default function LiveMapScreen() {
     if (!engineReady) return;
     sendEngineCmd({ type: 'SET_THREAT_ACTOR', actor });
   }, [actor, engineReady, sendEngineCmd]);
+
+  const activePhysics = useMemo(
+    () =>
+      resolveActiveWargamePhysics(
+        actor,
+        activeVariant,
+        telemetry.activePhysicsSummary,
+        killEw21,
+      ),
+    [actor, activeVariant, telemetry.activePhysicsSummary, killEw21],
+  );
 
   const displayScenarioSummary = useMemo(() => {
     const raw = telemetry.scenarioSummary || 'COA 1A · Central Razish · 21st APC';
@@ -697,6 +728,7 @@ export default function LiveMapScreen() {
           storyBeat: data.storyBeat?.title ? data.storyBeat : prev.storyBeat,
           activeVehCount: data.activeVehCount ?? prev.activeVehCount,
           fps: data.fps || prev.fps,
+          activePhysicsSummary: data.activePhysicsSummary ?? prev.activePhysicsSummary,
         }));
         if (data.map3d && typeof data.map3d === 'object') {
           if (typeof data.map3d.active === 'boolean') setMap3dActive(data.map3d.active);
@@ -1343,14 +1375,14 @@ export default function LiveMapScreen() {
               </View>
 
               <Text style={styles.secLbl}>
-                {actor === 'OLVANA' ? '2. OPAA Operational Posture' : '2. Doctrinal Posture (TC 7-100.2)'}
+                {actor === 'OLVANA' ? '2. OPAA Operational Posture (ATP 7-100.3)' : '2. Doctrinal Posture (TC 7-100.2)'}
               </Text>
               <View style={styles.wrapRow}>
                 {[
-                  ['AREA_DEFENSE', 'Area Defense'],
-                  ['MOBILE_DEFENSE', 'Mobile Defense'],
-                  ['INTEGRATED_ATTACK', 'Integrated Attack'],
-                  ['DISPERSED_ATTACK', 'Dispersed Attack'],
+                  ['AREA_DEFENSE', actor === 'OLVANA' ? '5-Space Area Defense' : 'Area Defense'],
+                  ['MOBILE_DEFENSE', actor === 'OLVANA' ? '5-Space Mobile Defense' : 'Mobile Defense'],
+                  ['INTEGRATED_ATTACK', actor === 'OLVANA' ? 'Systems Confrontation Attack' : 'Integrated Attack'],
+                  ['DISPERSED_ATTACK', actor === 'OLVANA' ? 'Multi-Seam Dispersed Attack' : 'Dispersed Attack'],
                 ].map(([id, lbl]) => (
                   <TacticalPillButton
                     key={id}
@@ -1370,7 +1402,13 @@ export default function LiveMapScreen() {
               <View style={styles.wrapRow}>
                 {(['MECH_APC_21', 'MECH_IFV_111', 'MTZD_12', 'TANK_24'] as const).map((id) => {
                   const meta = activeThreat.variantLabels[id];
-                  const lbl = meta ? `${meta.title} (${meta.sub})` : id;
+                  const vPhys = resolveActiveWargamePhysics(actor, id, null, killEw21);
+                  const lbl =
+                    actor === 'OLVANA'
+                      ? `${meta.title} (≤${vPhys.slopeCapDeg}° · ${vPhys.faRangeKm}km/${vPhys.faDwellSec}s)`
+                      : meta
+                        ? `${meta.title} (${meta.sub})`
+                        : id;
                   return (
                     <TacticalPillButton
                       key={id}
@@ -1383,6 +1421,17 @@ export default function LiveMapScreen() {
                     />
                   );
                 })}
+              </View>
+
+              <View style={styles.saluteBox}>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>Active Variant: </Text>
+                  {`${activePhysics.variantTitle} · ${activePhysics.climbLabel} · ${activePhysics.firesLabel}`}
+                </Text>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>EW & Breach: </Text>
+                  {`${activePhysics.ewLabel} · ${activePhysics.breachLabel} · ${activePhysics.c2DragLabel}`}
+                </Text>
               </View>
 
               <Text style={styles.secLbl}>4. Assembly Origin</Text>
@@ -1580,6 +1629,43 @@ export default function LiveMapScreen() {
               <TacticalPillButton label="Close" onPress={() => setOpenDrawer(null)} />
             </View>
             <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
+              <Text style={styles.secLbl}>
+                {actor === 'OLVANA'
+                  ? '0. Active OPAA CAB Variant & ATP 7-100.3 Physics'
+                  : '0. Active DGF BTG Variant & March Physics'}
+              </Text>
+              <View style={styles.wrapRow}>
+                {(['MECH_APC_21', 'MECH_IFV_111', 'MTZD_12', 'TANK_24'] as const).map((id) => {
+                  const meta = activeThreat.variantLabels[id];
+                  const vPhys = resolveActiveWargamePhysics(actor, id, null, killEw21);
+                  return (
+                    <TacticalPillButton
+                      key={`forces-var-${id}`}
+                      label={`${meta.shortPill} (≤${vPhys.slopeCapDeg}°)`}
+                      active={activeVariant === id}
+                      onPress={() => {
+                        setActiveVariant(id);
+                        sendEngineCmd({ type: 'SET_VARIANT', variant: id });
+                      }}
+                    />
+                  );
+                })}
+              </View>
+              <View style={styles.saluteBox}>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>{`${activePhysics.variantTitle}: `}</Text>
+                  {activePhysics.platformMix}
+                </Text>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>Mobility & Fires: </Text>
+                  {`${activePhysics.climbLabel} · ${activePhysics.firesLabel}`}
+                </Text>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>EW & Breach: </Text>
+                  {`${activePhysics.ewLabel} · ${activePhysics.breachLabel} · ${activePhysics.c2DragLabel}`}
+                </Text>
+              </View>
+
               <Text style={styles.secLbl}>1. Echelon Scope & Vehicle Dispersion</Text>
               <View style={styles.wrapRow}>
                 {(
@@ -1621,10 +1707,10 @@ export default function LiveMapScreen() {
                 {actor === 'OLVANA' ? '2. Zoom to CAB / Battalion Echelon Hull' : '2. Zoom to Battalion / Echelon Hull'}
               </Text>
               <View style={styles.wrapRow}>
-                {BATTALION_GROUPS.map((bn) => (
+                {(actor === 'OLVANA' ? OLVANA_BATTALION_GROUPS : DONOVIA_BATTALION_GROUPS).map((bn) => (
                   <TacticalPillButton
                     key={bn.id}
-                    label={aliasTextForThreatActor(bn.label, actor)}
+                    label={bn.label}
                     onPress={() => {
                       sendEngineCmd({ type: 'ZOOM_BATTALION', bnId: bn.id });
                       setOpenDrawer(null);
@@ -1895,6 +1981,19 @@ export default function LiveMapScreen() {
               <TacticalPillButton label="Close" onPress={() => setOpenDrawer(null)} />
             </View>
             <ScrollView style={{ maxHeight: 330 }} contentContainerStyle={{ gap: 10 }}>
+              <View style={styles.saluteBox}>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>
+                    {actor === 'OLVANA' ? 'ATP 7-100.3 Engine: ' : 'TC 7-100.2 Engine: '}
+                  </Text>
+                  {`${activePhysics.shortPill} · ${activePhysics.climbLabel} · ${activePhysics.firesLabel}`}
+                </Text>
+                <Text style={styles.saluteRow}>
+                  <Text style={styles.saluteK}>EW / Breach / C2: </Text>
+                  {`${activePhysics.ewLabel} · ${activePhysics.breachLabel} · ${activePhysics.c2DragLabel}`}
+                </Text>
+              </View>
+
               <Text style={styles.secLbl}>1. Interactive Map-Tap & LOS Tools</Text>
               <View style={styles.wrapRow}>
                 <TacticalPillButton
@@ -1951,7 +2050,11 @@ export default function LiveMapScreen() {
                 />
               </View>
 
-              <Text style={styles.secLbl}>3. Quick 155mm FASCAM (4-Hr Defile Block)</Text>
+              <Text style={styles.secLbl}>
+                {actor === 'OLVANA'
+                  ? `3. Quick 155mm FASCAM (${activePhysics.breachDelayMin}m GSL-130 Breach)`
+                  : `3. Quick 155mm FASCAM (4-Hr Block · ${activePhysics.breachDelayMin}m Breach)`}
+              </Text>
               <View style={styles.wrapRow}>
                 {[
                   ['PASS_GRANITE_K6', 'Granite Pass'],
@@ -1991,7 +2094,11 @@ export default function LiveMapScreen() {
                 ))}
               </View>
 
-              <Text style={styles.secLbl}>{`5. Live BDA & EW Kill-Chain (1E ${bdaEch1}% · 2E ${bdaEch2}%)`}</Text>
+              <Text style={styles.secLbl}>
+                {actor === 'OLVANA'
+                  ? `5. Live BDA & ICP/INEW Paralysis (1E ${bdaEch1}% · 2E ${bdaEch2}%)`
+                  : `5. Live BDA & EW Kill-Chain (1E ${bdaEch1}% · 2E ${bdaEch2}%)`}
+              </Text>
               <View style={styles.wrapRow}>
                 {[100, 75, 50, 25].map((pct) => (
                   <TacticalPillButton
@@ -2017,9 +2124,13 @@ export default function LiveMapScreen() {
                 ))}
                 <TacticalPillButton
                   label={
-                    killEw21
-                      ? aliasTextForThreatActor('✓ 21st EW Killed (0.86× Drag)', actor)
-                      : aliasTextForThreatActor('Kill 21st EW Dome', actor)
+                    actor === 'OLVANA'
+                      ? killEw21
+                        ? `✓ 62nd ICP/INEW Killed (${activePhysics.ewKillDrag.toFixed(2)}× · 8→28m)`
+                        : `Kill 62nd ICP / CSZ-181 INEW (${activePhysics.ewRadiusKm}km)`
+                      : killEw21
+                        ? `✓ 21st EW Killed (${activePhysics.ewKillDrag.toFixed(2)}× Drag)`
+                        : `Kill 21st EW Dome (${activePhysics.ewRadiusKm}km)`
                   }
                   active={killEw21}
                   onPress={() => {
@@ -2174,6 +2285,10 @@ export default function LiveMapScreen() {
               <Text style={styles.saluteRow}>
                 <Text style={styles.saluteK}>Active Force & Clock: </Text>
                 {`${telemetry.activeVehCount} Active Vehicles · ${telemetry.clockText} · ${telemetry.fps} FPS`}
+              </Text>
+              <Text style={styles.saluteRow}>
+                <Text style={styles.saluteK}>Active Physics: </Text>
+                {`${activePhysics.climbLabel} · ${activePhysics.firesLabel} · ${activePhysics.ewLabel} · ${activePhysics.breachLabel}`}
               </Text>
             </View>
             <Text style={styles.secLbl}>Doctrinal Force & Position Symbology</Text>
@@ -2378,7 +2493,7 @@ export default function LiveMapScreen() {
                 <NativeKeyTerrainRubricSvg kt={selectedKt} />
                 {selectedKt.why_classification ? (
                   <Text style={styles.saluteRow} numberOfLines={3}>
-                    {selectedKt.why_classification}
+                    {aliasTextForThreatActor(selectedKt.why_classification, actor)}
                   </Text>
                 ) : null}
               </View>
@@ -2724,7 +2839,10 @@ export default function LiveMapScreen() {
                     </Text>
                     <Text style={styles.saluteRow} numberOfLines={1}>
                       <Text style={styles.saluteK}>Sensor: </Text>
-                      {selectedNai.record.ic_dossier.collector_mix.primary}
+                      {aliasTextForThreatActor(
+                        selectedNai.record.ic_dossier.collector_mix.primary,
+                        actor,
+                      )}
                     </Text>
                   </>
                 ) : null}
@@ -2778,69 +2896,96 @@ export default function LiveMapScreen() {
 
       {/* NATIVE APPLE LIQUID GLASS SELECTED RED PAA / ENEMY NAI SHEET */}
       {selectedRedTarget && !sheetMinimized ? (
-        <View style={[styles.sheetAnchor, { bottom: dockBottomOffset }]}>
-          <TacticalGlassView variant="sheet" borderRadius={24} contentStyle={styles.sheetBody}>
-            {renderSelectionGrabber()}
-            <View style={styles.sheetHeader}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <TacticalBadge
-                    label={selectedRedTarget.kind === 'red_paa' ? 'RED ARTILLERY PAA' : 'ENEMY RECON NAI'}
-                    tone={selectedRedTarget.kind === 'red_paa' ? 'crimson' : 'amber'}
-                  />
-                  {selectedRedTarget.raw.mgrs ? (
-                    <TacticalBadge label={selectedRedTarget.raw.mgrs} tone="cyan" />
+        (() => {
+          const redPaaPb =
+            actor === 'OLVANA' && selectedRedTarget.kind === 'red_paa'
+              ? OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks?.[selectedRedTarget.raw.id]
+              : undefined;
+          return (
+            <View style={[styles.sheetAnchor, { bottom: dockBottomOffset }]}>
+              <TacticalGlassView variant="sheet" borderRadius={24} contentStyle={styles.sheetBody}>
+                {renderSelectionGrabber()}
+                <View style={styles.sheetHeader}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <TacticalBadge
+                        label={
+                          selectedRedTarget.kind === 'red_paa'
+                            ? redPaaPb
+                              ? `OPAA DISPERSED PAA · <${redPaaPb.scootDwellSec}S SCOOT`
+                              : 'RED ARTILLERY PAA'
+                            : 'ENEMY RECON NAI'
+                        }
+                        tone={selectedRedTarget.kind === 'red_paa' ? 'crimson' : 'amber'}
+                      />
+                      {selectedRedTarget.raw.mgrs ? (
+                        <TacticalBadge label={selectedRedTarget.raw.mgrs} tone="cyan" />
+                      ) : null}
+                    </View>
+                    <Text style={styles.passTitle}>
+                      {redPaaPb
+                        ? `★ ${redPaaPb.name}`
+                        : `★ ${selectedRedTarget.raw.code || selectedRedTarget.raw.id} — ${aliasTextForThreatActor(selectedRedTarget.raw.name || '', actor)}`}
+                    </Text>
+                  </View>
+                  <View style={styles.sheetHdrActions}>
+                    <TacticalPillButton label="▾" onPress={minimizeSelectionSheet} />
+                    <TacticalPillButton label="✕" onPress={clearActiveSelection} />
+                  </View>
+                </View>
+
+                <View style={styles.saluteBox}>
+                  {redPaaPb ? (
+                    <>
+                      <Text style={styles.saluteRow}>
+                        <Text style={styles.saluteK}>Systems & Reach: </Text>
+                        {`${redPaaPb.systemMix} (${Math.round(redPaaPb.maxRangeM / 1000)} km)`}
+                      </Text>
+                      <Text style={styles.saluteRow}>
+                        <Text style={styles.saluteK}>3-Plt Wadis: </Text>
+                        {`${redPaaPb.dispersionSpacingM[0]}–${redPaaPb.dispersionSpacingM[1]}m dispersion · <${redPaaPb.scootDwellSec}s digital scoot · PGZ-09/HQ-17A`}
+                      </Text>
+                    </>
+                  ) : selectedRedTarget.raw.systems || selectedRedTarget.raw.sensor ? (
+                    <Text style={styles.saluteRow}>
+                      <Text style={styles.saluteK}>Systems: </Text>
+                      {aliasTextForThreatActor(
+                        selectedRedTarget.raw.systems || selectedRedTarget.raw.sensor,
+                        actor,
+                      )}
+                    </Text>
+                  ) : null}
+                  {selectedRedTarget.raw.ic_dossier ? (
+                    <Text style={styles.saluteRow} numberOfLines={3}>
+                      <Text style={styles.saluteK}>81st IC: </Text>
+                      {aliasTextForThreatActor(
+                        selectedRedTarget.raw.ic_dossier.defense_play.ic_planner_use,
+                        actor,
+                      )}
+                    </Text>
                   ) : null}
                 </View>
-                <Text style={styles.passTitle}>
-                  {`★ ${selectedRedTarget.raw.code || selectedRedTarget.raw.id} — ${selectedRedTarget.raw.name || ''}`}
-                </Text>
-              </View>
-              <View style={styles.sheetHdrActions}>
-                <TacticalPillButton label="▾" onPress={minimizeSelectionSheet} />
-                <TacticalPillButton label="✕" onPress={clearActiveSelection} />
-              </View>
-            </View>
 
-            <View style={styles.saluteBox}>
-              {selectedRedTarget.raw.systems || selectedRedTarget.raw.sensor ? (
-                <Text style={styles.saluteRow}>
-                  <Text style={styles.saluteK}>Systems: </Text>
-                  {aliasTextForThreatActor(
-                    selectedRedTarget.raw.systems || selectedRedTarget.raw.sensor,
-                    actor
-                  )}
-                </Text>
-              ) : null}
-              {selectedRedTarget.raw.ic_dossier ? (
-                <Text style={styles.saluteRow} numberOfLines={3}>
-                  <Text style={styles.saluteK}>81st IC: </Text>
-                  {aliasTextForThreatActor(
-                    selectedRedTarget.raw.ic_dossier.defense_play.ic_planner_use,
-                    actor
-                  )}
-                </Text>
-              ) : null}
+                <View style={styles.actionRow}>
+                  <TacticalPillButton
+                    label="Full IC Dossier & 3D →"
+                    ember
+                    style={{ flex: 1 }}
+                    onPress={() => {
+                      studyFocusState.naiItemKey =
+                        selectedRedTarget.kind === 'red_paa'
+                          ? `PAA:${selectedRedTarget.raw.id}`
+                          : `ENAI:${selectedRedTarget.raw.id}`;
+                      studyFocusState.naiCode = null;
+                      studyFocusState.quizDomain = null;
+                      router.navigate('/nais');
+                    }}
+                  />
+                </View>
+              </TacticalGlassView>
             </View>
-
-            <View style={styles.actionRow}>
-              <TacticalPillButton
-                label="Full IC Dossier & 3D →"
-                ember
-                style={{ flex: 1 }}
-                onPress={() => {
-                  studyFocusState.naiItemKey =
-                    selectedRedTarget.kind === 'red_paa'
-                      ? `PAA:${selectedRedTarget.raw.id}`
-                      : `ENAI:${selectedRedTarget.raw.id}`;
-                  studyFocusState.naiCode = null;
-                  studyFocusState.quizDomain = null;
-                  router.navigate('/nais');
-                }}
-              />
-            </View>
-          </TacticalGlassView>
-        </View>
+          );
+        })()
       ) : null}
 
       {/* BOTTOM NATIVE APPLE LIQUID GLASS TRANSPORT SCRUBBER (1:1 UITabBar Crystal Glass + Native SwiftUI Slider) */}

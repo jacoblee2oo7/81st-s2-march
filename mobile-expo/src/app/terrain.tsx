@@ -32,11 +32,14 @@ import {
   type BadgeTone,
 } from '@/components/TacticalGlass';
 import {
+  aliasTextForThreatActor,
   dispatchMapCommand,
   S2_CATALOG,
   studyFocusState,
+  useThreatActor,
   type KeyTerrainRecord,
   type PassRecord,
+  type ThreatActorId,
 } from '@/data/s2Store';
 
 type TerrainCat =
@@ -65,6 +68,7 @@ interface TerrainListItem {
 
 export default function TerrainStudyScreen() {
   const insets = useSafeAreaInsets();
+  const actor = useThreatActor();
   const [cat, setCat] = useState<TerrainCat>('ALL_PASSES');
   const [ktTierFilter, setKtTierFilter] = useState<'ALL' | 'DECISIVE' | 'KEY' | 'CONDITIONAL'>('ALL');
   const [opKindFilter, setOpKindFilter] = useState<'ALL' | 'NAMED_OP' | 'HILL_OP' | 'COP'>('ALL');
@@ -366,12 +370,12 @@ export default function TerrainStudyScreen() {
 
                 <View style={styles.sectionBox}>
                   <Text style={styles.boxKicker}>OPFOR MOBILITY & S2 COLLECTION CUE</Text>
-                  <Text style={styles.bodyTxt}>{selItem.door.s2_cue}</Text>
+                  <Text style={styles.bodyTxt}>{aliasTextForThreatActor(selItem.door.s2_cue, actor)}</Text>
                 </View>
               </TacticalGlassView>
             ) : selItem.kind === 'BOWL' && selItem.bowl ? (
               <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
-                <TacticalBadge label={`RECONSOLIDATION BOWL · ${selItem.bowl.echelon_role}`} tone="purple" />
+                <TacticalBadge label={`RECONSOLIDATION BOWL · ${aliasTextForThreatActor(selItem.bowl.echelon_role, actor)}`} tone="purple" />
                 <Text style={styles.detTitle}>{selItem.bowl.name}</Text>
                 <Text style={styles.detSub}>
                   {`${selItem.bowl.mgrs} · ${selItem.bowl.width_label} · ${selItem.bowl.flat_pct}% Flat (${selItem.bowl.slope_med_deg}° med)`}
@@ -428,7 +432,7 @@ export default function TerrainStudyScreen() {
 
                 <View style={styles.sectionBox}>
                   <Text style={styles.boxKicker}>STAGING & REFUEL / PAA SIGNIFICANCE</Text>
-                  <Text style={styles.bodyTxt}>{selItem.bowl.s2_note}</Text>
+                  <Text style={styles.bodyTxt}>{aliasTextForThreatActor(selItem.bowl.s2_note, actor)}</Text>
                 </View>
               </TacticalGlassView>
             ) : selItem.kind === 'MSR' && selItem.msr ? (
@@ -524,8 +528,11 @@ export default function TerrainStudyScreen() {
                 <View style={styles.sectionBox}>
                   <Text style={styles.boxKicker}>S2 TRAFFICABILITY & ENEMY MOBILITY ASSESSMENT</Text>
                   <Text style={styles.bodyTxt}>
-                    {selItem.msr.s2_assessment ||
-                      `${selItem.msr.surface} (${selItem.msr.length_km} km, p90 ${selItem.msr.slope_p90_deg}°).`}
+                    {aliasTextForThreatActor(
+                      selItem.msr.s2_assessment ||
+                        `${selItem.msr.surface} (${selItem.msr.length_km} km, p90 ${selItem.msr.slope_p90_deg}°).`,
+                      actor,
+                    )}
                   </Text>
                 </View>
 
@@ -663,6 +670,7 @@ function PassDossierCard({
   tone: BadgeTone;
   onJumpKt?: (ktId: string) => void;
 }) {
+  const actor: ThreatActorId = useThreatActor();
   const w18 = Math.round(pass.throat_width_18deg_m || 0);
   const w25 = Math.round(pass.throat_width_25deg_m || 0);
   const flanks = pass.flank_crest_elev_m || [pass.saddle_elev_m + 60, pass.saddle_elev_m + 80];
@@ -726,7 +734,7 @@ function PassDossierCard({
 
       <View style={styles.sectionBox}>
         <Text style={styles.boxKicker}>OPFOR VS. 81ST MBCT (ISV) TACTICAL ASSESSMENT</Text>
-        <Text style={styles.bodyTxt}>{pass.tactical_assessment}</Text>
+        <Text style={styles.bodyTxt}>{aliasTextForThreatActor(pass.tactical_assessment, actor)}</Text>
       </View>
     </TacticalGlassView>
   );
@@ -745,6 +753,7 @@ function KeyTerrainDossierCard({
   onJumpPass?: (passId: string) => void;
   isOfficialOp?: boolean;
 }) {
+  const actor: ThreatActorId = useThreatActor();
   const arch = (kt.source_map || kt.archetype || 'KEY_TERRAIN').replace(/_/g, ' ');
   return (
     <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
@@ -805,15 +814,17 @@ function KeyTerrainDossierCard({
             {`WHY ${kt.tier_label || 'KEY TERRAIN'} — 100-PT ATP 2-01.3 / FM 3-90 RUBRIC & COA MATRIX`}
           </Text>
           <NativeKeyTerrainRubricSvg kt={kt} />
-          {kt.why_classification ? <Text style={styles.bodyTxt}>{kt.why_classification}</Text> : null}
+          {kt.why_classification ? (
+            <Text style={styles.bodyTxt}>{aliasTextForThreatActor(kt.why_classification, actor)}</Text>
+          ) : null}
           {kt.bypass_test ? (
             <Text style={[styles.bodyTxt, { color: '#bae6fd', fontSize: 13.6 }]}>
-              {`Bypass & Chokepoint Test: ${kt.bypass_test}`}
+              {`Bypass & Chokepoint Test: ${aliasTextForThreatActor(kt.bypass_test, actor)}`}
             </Text>
           ) : null}
           {kt.loss_consequence ? (
             <Text style={[styles.bodyTxt, { color: '#fecaca', fontSize: 13.6 }]}>
-              {`If Ceded to 11th ACR: ${kt.loss_consequence}`}
+              {`If Ceded to ${actor === 'OLVANA' ? '11th ACR (OPAA Role)' : '11th ACR'}: ${aliasTextForThreatActor(kt.loss_consequence, actor)}`}
             </Text>
           ) : null}
         </View>
@@ -861,20 +872,22 @@ function KeyTerrainDossierCard({
 
       <View style={styles.sectionBox}>
         <Text style={styles.boxKicker}>TACTICAL SIGNIFICANCE</Text>
-        <Text style={styles.bodyTxt}>{kt.description}</Text>
+        <Text style={styles.bodyTxt}>{aliasTextForThreatActor(kt.description, actor)}</Text>
       </View>
 
       {kt.blue_81st_play ? (
         <View style={styles.sectionBox}>
           <Text style={styles.boxKicker}>81ST MBCT (ISV) SEIZURE / RETENTION PLAY</Text>
-          <Text style={styles.bodyTxt}>{kt.blue_81st_play}</Text>
+          <Text style={styles.bodyTxt}>{aliasTextForThreatActor(kt.blue_81st_play, actor)}</Text>
         </View>
       ) : null}
 
       {kt.red_opfor_use ? (
         <View style={styles.sectionBox}>
-          <Text style={[styles.boxKicker, { color: '#fca5a5' }]}>11TH ACR OPFOR THREAT USE</Text>
-          <Text style={styles.bodyTxt}>{kt.red_opfor_use}</Text>
+          <Text style={[styles.boxKicker, { color: '#fca5a5' }]}>
+            {actor === 'OLVANA' ? '11TH ACR (OPAA ROLE) THREAT USE' : '11TH ACR OPFOR THREAT USE'}
+          </Text>
+          <Text style={styles.bodyTxt}>{aliasTextForThreatActor(kt.red_opfor_use, actor)}</Text>
         </View>
       ) : null}
     </TacticalGlassView>

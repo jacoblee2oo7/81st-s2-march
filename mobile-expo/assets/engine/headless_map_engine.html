@@ -5236,6 +5236,9 @@ window.__createStep2DemEnvelopes = function (ctx) {
 
   function _drawBadge(c, x, y, text, bg, stroke, fg, alpha = 1.0) {
     if (!c || !text || alpha <= 0.04) return;
+    if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+      text = window.__aliasThreatText(text, "OLVANA");
+    }
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
     c.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -5269,7 +5272,9 @@ window.__createStep2DemEnvelopes = function (ctx) {
   function _isEwSuppressed() {
     if (state.killEw21) return true;
     const vId = String(state.btgVariant || "MECH_APC_21").toUpperCase();
-    if (vId === "MTZD_12") return true;
+    const _bvObj = (INTEL && INTEL.btg_variants && !Array.isArray(INTEL.btg_variants)) ? INTEL.btg_variants[vId] : null;
+    if (_bvObj) return (_bvObj.ew_active === false || Number(_bvObj.ew_tier ?? 2) === 0);
+    if (vId === "MTZD_12" && window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") return true;
     const variants = Array.isArray(INTEL.btg_variants) ? INTEL.btg_variants : [];
     for (let i = 0; i < variants.length; i++) {
       if (String(variants[i].id || "").toUpperCase() === vId) {
@@ -5671,7 +5676,7 @@ window.__createStep2DemEnvelopes = function (ctx) {
     const zA = getSemanticZoomAlphas(cam.zoom);
     const c2Nodes = _getScenarioC2Nodes(scKey, frameData);
     const ewOff = _isEwSuppressed();
-    const isMtzd = String(state.btgVariant || "").toUpperCase() === "MTZD_12";
+    const isMtzd = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";
 
     // A. #041 — 3D DEM-Masked SHORAD / MRAD Horizons (50m AGL sUAS vs 500m AGL MALE/rotary)
     const adaEmitters = [];
@@ -5786,8 +5791,9 @@ window.__createStep2DemEnvelopes = function (ctx) {
       const ewAz = gndNode ? Number(gndNode.az_deg || 255) : 255;
 
       // Ground R-330Zh (6m mast, 14 km — terrain-blocked by ridges!)
+      const _ewRadM = Number((((Array.isArray(INTEL.ew_ada_bubbles) && INTEL.ew_ada_bubbles.find((b) => b && b.id === "EW_21_LEER3")) || {}).radius_m) || 14000.0);
       if (gx !== null && gy !== null) {
-        const hzGnd = computePolarDemHorizon(gx, gy, 14000.0, 6.0, 2.5, { nSpokes: 72 });
+        const hzGnd = computePolarDemHorizon(gx, gy, _ewRadM, 6.0, 2.5, { nSpokes: 72 });
         out.ewCount += 1;
         out.horizons.push({ id: "EW_R330ZH_GND", kind: "EW_GROUND", shadowPct: Math.round(hzGnd.shadowFraction * 100) });
         if (c) {
@@ -5844,7 +5850,7 @@ window.__createStep2DemEnvelopes = function (ctx) {
         }
       }
       if (airX !== null && airY !== null) {
-        const hzAir = computePolarDemHorizon(airX, airY, 14000.0, 1200.0, 2.5, { nSpokes: 72, quantM: 250 });
+        const hzAir = computePolarDemHorizon(airX, airY, _ewRadM, 1200.0, 2.5, { nSpokes: 72, quantM: 250 });
         out.ewCount += 1;
         out.horizons.push({ id: "EW_LEER3_AIR_1200M", kind: "EW_AIRBORNE", shadowPct: Math.round(hzAir.shadowFraction * 100) });
         if (c) {
@@ -6009,7 +6015,7 @@ window.__createStep2DemEnvelopes = function (ctx) {
     }
 
     const shooterSig = shooters.map((s) => `${Math.round(s.cx / 100)}:${Math.round(s.cy / 100)}`).join(",");
-    const cacheKey = `${scKey}|${state.btgVariant || "MECH_APC_21"}|${shooters.length}|${shooterSig.slice(0, 120)}`;
+    const cacheKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${scKey}|${state.btgVariant || "MECH_APC_21"}|${shooters.length}|${shooterSig.slice(0, 120)}`;
     const cached = eaIntervisCache.get(cacheKey);
     if (cached) return cached;
 
@@ -6199,7 +6205,9 @@ window.__createStep2DemEnvelopes = function (ctx) {
     const ewDegraded = _isEwSuppressed();
     const bdaPenalty = Number(state.bdaEch1 ?? 100) < 60 ? 2.5 : 0.0;
     const nominalMin = 3.5;
-    const degradedMin = 11.5;
+    const _kcShare = (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__.cmbs_c2_p_share) || null;
+    const _kcDelta = (_kcShare && Number.isFinite(Number(_kcShare.red_c2_delay_delta_min))) ? Number(_kcShare.red_c2_delay_delta_min) : 8.0;
+    const degradedMin = nominalMin + _kcDelta;
     const latencyMin = Number(((ewDegraded ? degradedMin : nominalMin) + bdaPenalty).toFixed(1));
     const status = ewDegraded ? "DEGRADED_C2" : "NOMINAL_RFC";
     const scKey = currentScenarioKey();
@@ -7231,7 +7239,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const byId = {};
     c2Nodes.forEach((n) => { if (n && n.id) byId[n.id] = n; });
 
-    const ewKilled = Boolean(state.killEw21) || String(state.btgVariant || "") === "MTZD_12";
+    const ewKilled = Boolean(state.killEw21) || (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA" && String(state.btgVariant || "") === "MTZD_12");
     const inPenelopeWindow = (t >= 45 && t <= 85);
     const inForkWindow = (t >= 125 && t <= 165);
     const inContactCatkWindow = (t >= 220 && t <= 375);
@@ -7531,7 +7539,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const activeIdx = ((rawSlot % Math.max(1, benches.length)) + benches.length) % Math.max(1, benches.length);
     const elapsedInSlot = ((shiftedT % cycleMin) + cycleMin) % cycleMin;
     const remainingInSlot = Math.max(0, cycleMin - elapsedInSlot);
-    const bm21EtaMin = state.killEw21 ? 11.5 : 3.5;
+    const _c2Share = (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__.cmbs_c2_p_share) || null;
+    const _ewDeltaMin = (_c2Share && Number.isFinite(Number(_c2Share.red_c2_delay_delta_min))) ? Number(_c2Share.red_c2_delay_delta_min) : 8.0;
+    const bm21EtaMin = state.killEw21 ? Number((3.5 + _ewDeltaMin).toFixed(1)) : 3.5;
 
     let anyWarning = false;
     const sentinels = benches.map((b, idx) => {
@@ -7556,7 +7566,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
         continuousOnMin: Math.round(continuousOnMin * 10) / 10,
         counterfireWarning,
         riskLabel: counterfireWarning
-          ? `RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`
+          ? ((window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+              ? window.__aliasThreatText(`RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`, "OLVANA")
+              : `RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`)
           : (radiating ? `BLINK ACTIVE (${elapsedInSlot.toFixed(0)}/${cycleMin}m · SAFE)` : `DARK / SILENT (Next in ${remainingInSlot.toFixed(0)}m)`),
         bm21EtaMin,
         orlanDetectKm: Number(b.orlan10_detect_km || 30.0),
@@ -7578,7 +7590,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
   function computeSuasAndLancetGeometry(scKeyOpt, frameData) {
     const scKey = scKeyOpt || currentScenarioKey();
     const corr = ecoaCorridorBase(scKey);
-    const cacheKey = `${scKey}|${state.btgVariant || "MECH_APC_21"}|${state.killEw21 ? 1 : 0}`;
+    const cacheKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${scKey}|${state.btgVariant || "MECH_APC_21"}|${state.killEw21 ? 1 : 0}`;
     if (_suasCache.has(cacheKey)) return _suasCache.get(cacheKey);
 
     const scObj = getActiveScenarioObj(scKey);
@@ -8145,7 +8157,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
         c.font = "800 9.2px ui-monospace, Menlo, monospace";
         c.fillStyle = fx.targetable ? "#ffe4e6" : "#fef3c7";
         c.textAlign = "center";
-        c.fillText(`${fx.emitterId.replace(/_/g, " ").slice(0, 12)} · CEP ${fx.cepM}m`, sp[0], sp[1] - Math.max(10, ryPx + 5));
+        const _emLbl = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+          ? window.__aliasThreatText(fx.emitterId.replace(/_/g, " "), "OLVANA").slice(0, 14)
+          : fx.emitterId.replace(/_/g, " ").slice(0, 12);
+        c.fillText(`${_emLbl} · CEP ${fx.cepM}m`, sp[0], sp[1] - Math.max(10, ryPx + 5));
       } else if (fx.fixStatus === "LOB_ONLY") {
         const sp = worldToScreen(fx.trueX, fx.trueY);
         c.font = "800 8.8px ui-monospace, Menlo, monospace";
@@ -8209,9 +8224,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
       c.font = "800 9px ui-monospace, Menlo, monospace";
       c.textAlign = "center";
       c.fillStyle = sn.counterfireWarning ? "#fecaca" : (sn.radiating ? "#bae6fd" : "#cbd5e1");
-      const tag = sn.counterfireWarning
+      const _rawSnTag = sn.counterfireWarning
         ? `⚠ BM-21 WARN (${Math.round(sn.continuousOnMin)}m)`
         : (sn.radiating ? `BLINK ON · ${Math.round(sn.elapsedMin)}/${blink.cycleMin}m` : `DARK · NEXT ${Math.round(sn.remainingMin)}m`);
+      const tag = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+        ? window.__aliasThreatText(_rawSnTag, "OLVANA")
+        : _rawSnTag;
       c.fillText(tag, 0, -19);
       c.restore();
     });
@@ -8243,7 +8261,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         c.font = "800 8.8px ui-monospace, Menlo, monospace";
         c.fillStyle = b.degraded ? "#cbd5e1" : "#ffedd5";
         c.textAlign = "center";
-        c.fillText(b.degraded ? "LANCET-3 (EW DEGRADED)" : "ZALA / LANCET-3 HK", 0, -hPx * 0.5 - 5);
+        c.fillText(window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? (b.degraded ? "CH-901 (INEW DEGRADED)" : "ASN-301 / CH-901 HK") : (b.degraded ? "LANCET-3 (EW DEGRADED)" : "ZALA / LANCET-3 HK"), 0, -hPx * 0.5 - 5);
         c.restore();
       });
     }
@@ -8719,6 +8737,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     }
 
     function placeAndDrawStep4Pill(c, ax, ay, text, opts) {
+      if (text && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        text = window.__aliasThreatText(text, "OLVANA");
+      }
       const o = opts || {};
       const compact = Boolean(o.compact);
       const font = o.font || (compact ? "700 9px -apple-system, BlinkMacSystemFont, sans-serif" : "700 9.5px -apple-system, BlinkMacSystemFont, sans-serif");
@@ -9436,7 +9457,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const sk = resolveScKey(scKeyOpt);
       const t = Number.isFinite(Number(tQuery)) ? Number(tQuery) : Number(state.currentT || 0);
       const tContact = getScenarioContactMin(sk);
-      const isTowed12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";
+      const isTowed12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";
       const ewKilled = Boolean(state.killEw21);
       const bdaMult = clamp(state.bdaEch1 ?? 100, 0, 100) / 100;
 
@@ -9785,7 +9806,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const t = Number.isFinite(Number(tQuery)) ? Number(tQuery) : Number(state.currentT || 0);
       const allVeh = (frameData && Array.isArray(frameData.allVeh)) ? frameData.allVeh : [];
       const ewKilled = Boolean(state.killEw21);
-      const isTowed12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";
+      const isTowed12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";
       // Nominal 2S19 counterfire 3.5 min vs 11.5 min EW-degraded (7.5 min towed 2A65)
       const counterfireArrivalMin = ewKilled ? 11.5 : (isTowed12 ? 7.5 : 3.5);
 
@@ -9991,7 +10012,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const fiberStandoffM = clamp(fiberStandoffMIn !== undefined ? fiberStandoffMIn : rs.cpFiberStandoffM, 0, 2000);
       const t = Number(state.currentT || 0);
       const ewKilled = Boolean(state.killEw21);
-      const isMtzd12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";
+      const isMtzd12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";
       const ewOff = ewKilled || isMtzd12;
 
       const tSite = sampleTerrain(ux, uy);
@@ -10273,7 +10294,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const sk = resolveScKey(scKey);
       const t = Number.isFinite(Number(tQuery)) ? Number(tQuery) : Number(state.currentT || 0);
       const sc = getScenarioObj(sk);
-      const ewOff = Boolean(state.killEw21) || String(state.btgVariant || "").toUpperCase() === "MTZD_12";
+      const ewOff = Boolean(state.killEw21) || (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA" && String(state.btgVariant || "").toUpperCase() === "MTZD_12");
       const dps = Array.isArray(INTEL.decision_points) ? INTEL.decision_points : [];
       const tais = (INTEL.s3_handoff_overlay && Array.isArray(INTEL.s3_handoff_overlay.tais)) ? INTEL.s3_handoff_overlay.tais : [];
       const tContact = getScenarioContactMin(sk);
@@ -12768,7 +12789,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
       ctx.font = `700 ${Math.round(11 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.fillStyle = "#cbd5e1";
       const dSign = losRay.deltaElevM >= 0 ? "+" : "";
-      ctx.fillText(`Δ${dSign}${Math.round(losRay.deltaElevM)}m · ${losRay.wpnTag}`, ix + 6 * dpr, iy + ih - 7 * dpr);
+      const _losWpnTag = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+        ? window.__aliasThreatText(losRay.wpnTag, "OLVANA")
+        : losRay.wpnTag;
+      ctx.fillText(`Δ${dSign}${Math.round(losRay.deltaElevM)}m · ${_losWpnTag}`, ix + 6 * dpr, iy + ih - 7 * dpr);
     }
     ctx.restore();
   }
@@ -13528,6 +13552,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const pinBoxes = [];
       const draw3dPin = (lx, ly, z, txt, bgCol, stemH, borderCol) => {
         if (Math.abs(lx) > halfM * 1.06 || Math.abs(ly) > halfM * 1.06) return;
+        if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          txt = window.__aliasThreatText(txt, "OLVANA");
+        }
         const pGround = proj(lx, ly, z);
         if (pGround[0] < -40 * dpr || pGround[0] > W + 40 * dpr || pGround[1] < -20 * dpr || pGround[1] > H + 30 * dpr) return;
         ctx.font = `800 ${Math.round(11 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -15594,6 +15621,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const pinBoxes = [];
     const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinProps) => {
       if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }
       const pG = proj(lx, ly, z);
       if (pG[0] < -40 * dpr || pG[0] > W + 40 * dpr || pG[1] < -20 * dpr || pG[1] > H + 30 * dpr) return;
       ctx.font = `800 ${Math.round(11 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -15766,7 +15796,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
     const card = document.createElement("div");
     card.className = "p3d-card" + (isStudyLg ? " study-lg" : "");
-    const vigBtnsHtml = vigs.map((v, vi) => `<button type="button" class="p3d-vig-btn${vi === 0 ? " active" : ""}" data-kt3d-vig="${vi}">${esc(v.shortPill)}</button>`).join("");
+    const _alKtVig = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : s;
+    const vigBtnsHtml = vigs.map((v, vi) => `<button type="button" class="p3d-vig-btn${vi === 0 ? " active" : ""}" data-kt3d-vig="${vi}">${esc(_alKtVig(v.shortPill))}</button>`).join("");
     card.innerHTML = `
       <div class="p3d-bar">
         <div class="p3d-pills">
@@ -15836,8 +15867,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
         actionsOn: Boolean(viewState.actionsOn),
         vigIdx: Number(viewState.vigIdx || 0),
         opEyeH: Number(viewState.opEyeH || 1.8),
-        vignettes: vigs.map((v, i) => ({ idx: i, shortPill: v.shortPill, hHour: v.hHour, minute: v.minute, coa: v.coa, coaLabel: v.coaLabel, title: v.title, opRole: v.opRole, enemyValue: v.enemyValue, friendlyValue: v.friendlyValue })),
-        actors: evals.map((e) => ({ side: e.side, label: e.label, clear: e.clear, distKm: Number(e.distKm.toFixed(2)), deltaElevM: e.deltaElevM })),
+        vignettes: vigs.map((v, i) => ({ idx: i, shortPill: _alKtVig(v.shortPill), hHour: v.hHour, minute: v.minute, coa: v.coa, coaLabel: _alKtVig(v.coaLabel), title: _alKtVig(v.title), opRole: _alKtVig(v.opRole), enemyValue: _alKtVig(v.enemyValue), friendlyValue: _alKtVig(v.friendlyValue) })),
+        actors: evals.map((e) => ({ side: e.side, label: _alKtVig(e.label), clear: e.clear, distKm: Number(e.distKm.toFixed(2)), deltaElevM: e.deltaElevM })),
       };
       if (vigInline) {
         const isExpoHost = document.documentElement.classList.contains("expo-pass3d-only");
@@ -15846,16 +15877,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const chips = evals.map((e) => {
             const cBg = e.side === "BLUE" ? "rgba(3,105,161,0.35)" : "rgba(185,28,28,0.35)";
             const cBrd = e.clear ? (e.side === "BLUE" ? "#38bdf8" : "#34d399") : "#f59e0b";
-            return `<span style="padding:2px 6px;border-radius:5px;background:${cBg};border:1px solid ${cBrd};font-family:var(--mono,monospace);font-size:11px;font-weight:800;color:#fff;">${e.side === "BLUE" ? "81st" : "OPFOR"} ${esc(e.label)}: ${e.clear ? `SEES (${e.distKm.toFixed(2)}km)` : "MASKED"}</span>`;
+            return `<span style="padding:2px 6px;border-radius:5px;background:${cBg};border:1px solid ${cBrd};font-family:var(--mono,monospace);font-size:11px;font-weight:800;color:#fff;">${e.side === "BLUE" ? "81st" : "OPFOR"} ${esc(_alKtVig(e.label))}: ${e.clear ? `SEES (${e.distKm.toFixed(2)}km)` : "MASKED"}</span>`;
           }).join(" ");
           vigInline.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span style="font-weight:900;color:#fde047;font-size:12px;">${esc(curVig.coaLabel)} &middot; ${esc(curVig.hHour)} &mdash; ${esc(curVig.title)}</span>
-              <span style="font-family:var(--mono,monospace);font-size:11px;color:#cbd5e1;">${esc(curVig.opRole)}</span>
+              <span style="font-weight:900;color:#fde047;font-size:12px;">${esc(_alKtVig(curVig.coaLabel))} &middot; ${esc(curVig.hHour)} &mdash; ${esc(_alKtVig(curVig.title))}</span>
+              <span style="font-family:var(--mono,monospace);font-size:11px;color:#cbd5e1;">${esc(_alKtVig(curVig.opRole))}</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">${chips}</div>
-            <div><strong style="color:#fda4af;">Enemy Seen / Masked:</strong> ${esc(curVig.enemyValue)}</div>
-            <div><strong style="color:#7dd3fc;">Friendly Overwatch Value:</strong> ${esc(curVig.friendlyValue)}</div>
+            <div><strong style="color:#fda4af;">Enemy Seen / Masked:</strong> ${esc(_alKtVig(curVig.enemyValue))}</div>
+            <div><strong style="color:#7dd3fc;">Friendly Overwatch Value:</strong> ${esc(_alKtVig(curVig.friendlyValue))}</div>
           `;
         } else {
           vigInline.style.display = "none";
@@ -16182,7 +16213,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
       emitVignetteState();
       requestAnimationFrame(drawNow);
     }
-    return { drawNow, viewState, setActionsMode: applyVignetteSelection, emitVignetteState };
+    const refreshActorAliases = () => {
+      card.querySelectorAll("[data-kt3d-vig]").forEach((btn) => {
+        const vi = Number(btn.getAttribute("data-kt3d-vig") || 0);
+        if (vigs[vi]) btn.textContent = _alKtVig(vigs[vi].shortPill);
+      });
+    };
+    return { drawNow, viewState, setActionsMode: applyVignetteSelection, emitVignetteState, refreshActorAliases };
   }
 
   function buildKeyTerrainViewshedSvg(kt) {
@@ -17998,6 +18035,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const pinBoxes = [];
     const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinOpts) => {
       if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }
       const pG = proj(lx, ly, z);
       if (pG[0] < -40 * dpr || pG[0] > W + 40 * dpr || pG[1] < -20 * dpr || pG[1] > H + 30 * dpr) return;
       ctx.font = `800 ${Math.round(11 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -19218,6 +19258,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const pinBoxes = [];
     const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH) => {
       if (Math.abs(lx) > halfM * 1.02 || Math.abs(ly) > halfM * 1.02) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }
       const pG = proj(lx, ly, z);
       if (pG[0] < -30 * dpr || pG[0] > W + 30 * dpr || pG[1] < -20 * dpr || pG[1] > H + 30 * dpr) return;
       ctx.font = `800 ${Math.round(11 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
@@ -24049,6 +24092,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
     }
 
     function draw3dCalloutPill(sx, sy, stemTopY, text, bg, borderCol, textCol, hitObj, forcePlace) {
+      if (!text) return false;
+      if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        text = window.__aliasThreatText(text, "OLVANA");
+      }
       ctx.font = "800 11.5px Menlo, ui-monospace, SFMono-Regular, monospace";
       const tw = Math.ceil(ctx.measureText(text).width);
       const pw = tw + 14;
@@ -25491,6 +25538,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
         dpicm_attrition_pct: 18,
         ew_kill_c2_drag_factor: 0.86
       }, INTEL.sandbox_physics || {});
+      window.__BTG_VARIANTS__ = BTG_VARIANTS;
+      window.__SANDBOX_PHYSICS__ = SANDBOX_PHYS;
 
       /* ==================== 1. DECODED 200m TERRAIN / DEM / SLOPE / SURFACE GRID (#4, #7, #15) ==================== */
       function b64ToBytes(b64) {
@@ -28139,6 +28188,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
           .replace(/\bNTC_ECOA1\b/g, "NTC Box (COA 1A: Razish Area)").replace(/\bNTC_ECOA2\b/g, "NTC Box (COA 2A: Whale Area)").replace(/\bNTC_ECOA3\b/g, "NTC Box (COA 3A: Granite Area)")
           .replace(/\bOPORD_ECOA1\b/g, "OPORD (COA 1A: Razish Area)").replace(/\bOPORD_ECOA2\b/g, "OPORD (COA 2A: Whale Area)").replace(/\bOPORD_ECOA3\b/g, "OPORD (COA 3A: Granite Area)");
       }
+      const _origCleanDisplay = cleanDisplay;
+      cleanDisplay = function (s) {
+        const res = _origCleanDisplay(s);
+        return (res && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+          ? window.__aliasThreatText(res, "OLVANA")
+          : res;
+      };
       function fmtClock(tMin) {
         const m = Math.round(Number(tMin || 0));
         const sign = m < 0 ? "-" : "+";
@@ -28315,6 +28371,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
 
       const _scenarioVariantCache = {};
+      window.__VARIANT_TERRAIN_PROFILES__ = VARIANT_TERRAIN_PROFILES;
+      window.__SCENARIO_VARIANT_CACHE__ = _scenarioVariantCache;
 
       function clampVehOffsetToDem(cx, cy, dx, dy, maxSlopeDeg, avoidBoulder, placedVehs, vehIdx) {
         const minVehSep = 28.0;
@@ -30437,7 +30495,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               } else {
                 paaXY = [scootX, scootY];
               }
-              const effSpec = activeVarId === "MTZD_12"
+              const effSpec = (activeVarId === "MTZD_12" && window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA")
                 ? Object.assign({}, fSpec, { primary_system: "2A65 Towed 152mm" })
                 : fSpec;
               faBayInfo = { spec: effSpec, bays, bayIdx, firing: phaseFrac < 0.72, cx: paaXY[0], cy: paaXY[1], dwellSec: faDwellSec };
@@ -33364,7 +33422,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
         // 6. Close-Zoom Hardware Model & Bumper Stencil Tag (zoom >= 90x, auto-spaced)
         if (ultraDetail && zoom >= 90.0 && ((Number(v.vehIdx || 0) % (zoom >= 180 ? 1 : 2)) === 0)) {
           const bNum = `${String(v.unitId || "S").replace(/^S0?/, "")}-${Number(v.vehIdx || 0) + 1}`;
-          const stTxt = `${spec.tag} #${bNum}${isDugIn ? " · HD" : ""}`;
+          const _rawStTxt = `${spec.tag} #${bNum}${isDugIn ? " · HD" : ""}`;
+          const stTxt = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawStTxt, "OLVANA")
+            : _rawStTxt;
           c.save();
           c.font = "800 8.8px ui-monospace, Menlo, monospace";
           const tw = c.measureText(stTxt).width + 8;
@@ -33489,7 +33550,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
         c.restore();
 
         if (zoom >= 110.0 && ((Number(ds.sqIdx || 0) % 2) === 0)) {
-          const sqLbl = ds.settledBelt ? (hasAtgm ? "9-MAN TRENCH + KORNET" : "9-MAN INF TRENCH") : "ASSAULT SQUAD (WEDGE)";
+          const _rawSqLbl = ds.settledBelt ? (hasAtgm ? "9-MAN TRENCH + KORNET" : "9-MAN INF TRENCH") : "ASSAULT SQUAD (WEDGE)";
+          const sqLbl = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawSqLbl, "OLVANA")
+            : _rawSqLbl;
           c.save();
           c.font = "800 8.2px ui-monospace, Menlo, monospace";
           const tw = c.measureText(sqLbl).width + 8;
@@ -34365,6 +34429,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
 
       function drawNtcBoxBadge(c, ux, uy, lines, accentCol, bgCol, fgCol, mapRect) {
+        if (Array.isArray(lines) && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          lines = lines.map((s) => window.__aliasThreatText(s, "OLVANA"));
+        }
         const sp = worldToScreen(ux, uy);
         if (sp[0] < -120 || sp[0] > viewW + 120 || sp[1] < -40 || sp[1] > viewH + 40) return;
         c.save();
@@ -35170,6 +35237,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
       /* Draw crisp dark-haloed map-graphic text (watermarks, CATK labels, fallback BP tags) */
       function drawHaloText(c, txt, x, y, opts) {
+        if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          txt = window.__aliasThreatText(txt, "OLVANA");
+        }
         const font = (opts && opts.font) || "800 10.5px ui-monospace, Menlo, monospace";
         const fill = (opts && opts.fill) || "#e2e8f0";
         const stroke = (opts && opts.stroke) || "rgba(6, 11, 20, 0.92)";
@@ -36323,6 +36393,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
         // 4d. 6 RED PAAs (PAA-1..6) & 8 Enemy Collection NAIs (E-NAI 1-8)
         if (state.layers.redPaaNais && (RED_PAAS.length || RED_ENAIS.length)) {
           drawRedPaasAndEnais(ctx, sPx);
+        }
+        if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && (state.layers.redPaaNais || state.layers.voaGraphics) && typeof window.__drawOpaaWargameOverlays === "function") {
+          window.__drawOpaaWargameOverlays(ctx, sPx, worldToScreen, cam, viewW, viewH, deferredPills, RED_PAAS);
         }
 
         // 4d2. Step 3 Pre-Unit Underlays: 81st ISV >18° Edge/Wadis/Crags, Arrival Isochrones (H+1..H+6) & Lancet/Puma Corridors
@@ -37804,12 +37877,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
           return true;
         }
+        window.__PILL_TEMPORAL_CACHE__ = _pillTemporalCache.map;
         function drawPill(ax, ay, txt, bg, stroke, fg, hitObj, opts) {
           if (!txt) return false;
+          if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+            txt = window.__aliasThreatText(txt, "OLVANA");
+          }
           const pillAlpha = (opts && opts.alpha !== undefined) ? Number(opts.alpha) : 1.0;
           if (pillAlpha < 0.08) return false;
           const haloOnly = Boolean(opts && opts.haloOnly);
-          const subTxt = (opts && opts.subTxt) ? String(opts.subTxt) : "";
+          const _rawSubTxt = (opts && opts.subTxt) ? String(opts.subTxt) : "";
+          const subTxt = (_rawSubTxt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawSubTxt, "OLVANA")
+            : _rawSubTxt;
           const pScale = 0.95 + 0.18 * (state.uiScale - 1.0);
           const fPx = ((haloOnly ? 10.9 : 11.3) * pScale).toFixed(1);
           const subFPx = (9.7 * pScale).toFixed(1);
@@ -39209,7 +39289,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           { y: padT + 3,  h: 24, lbl: "1E MANEUVER",  bg: isVelAcc ? "rgba(184, 50, 39, 0.06)" : "rgba(224, 79, 22, 0.06)",  fg: isVelAcc ? "#943112" : "#e69a68" },
           { y: padT + 31, h: 25, lbl: "C2 / IFC / GCS", bg: isVelAcc ? "rgba(156, 91, 17, 0.07)" : "rgba(219, 161, 52, 0.08)", fg: isVelAcc ? "#824b0d" : "#e0b85c" },
           { y: padT + 60, h: 25, lbl: "FA / RDR / ADA", bg: isVelAcc ? "rgba(31, 78, 112, 0.07)" : "rgba(91, 155, 213, 0.08)", fg: isVelAcc ? "#1f4e70" : "#7ab4e3" },
-          { y: padT + 89, h: 23, lbl: "2E 24TH TK",   bg: isVelAcc ? "rgba(184, 50, 39, 0.05)" : "rgba(224, 79, 22, 0.05)",  fg: isVelAcc ? "#a62920" : "#e37e72" }
+          { y: padT + 89, h: 23, lbl: window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "2E 63RD CAB" : "2E 24TH TK",   bg: isVelAcc ? "rgba(184, 50, 39, 0.05)" : "rgba(224, 79, 22, 0.05)",  fg: isVelAcc ? "#a62920" : "#e37e72" }
         ];
         lanes.forEach((ln) => {
           svg.appendChild(elSvg("rect", { x: padL, y: ln.y, width: plotW, height: ln.h, fill: ln.bg, stroke: isVelAcc ? "rgba(87,83,74,0.22)" : "rgba(158,155,145,0.16)", "stroke-width": 0.6 }));
@@ -39304,8 +39384,11 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const by = splitH ? (subRow === 0 ? ln.y + 1 : ln.y + ln.h - bh - 1) : (ln.y + (ln.h - bh) * 0.5);
           const isSel = (state.selectedBnId === b.id || state.selectedC2NodeId === b.id);
 
+          const _alAcc = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : String(s || "");
+          const _bLabel = _alAcc(b.label);
+          const _bShort = _alAcc(b.short);
           const g = elSvg("g", { style: "cursor:pointer;" });
-          g.appendChild(elSvg("title", {}, `${b.label} | ${b.sTail.toFixed(1)}–${b.sHead.toFixed(1)} km (${b.lengthKm.toFixed(1)} km) | ${b.mode} (${b.compRatio.toFixed(1)}×) ${b.gateName ? "@ " + b.gateName : ""}`));
+          g.appendChild(elSvg("title", {}, `${_bLabel} | ${b.sTail.toFixed(1)}–${b.sHead.toFixed(1)} km (${b.lengthKm.toFixed(1)} km) | ${b.mode} (${b.compRatio.toFixed(1)}×) ${b.gateName ? "@ " + b.gateName : ""}`));
           g.appendChild(elSvg("rect", {
             x: xL.toFixed(1), y: by.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1),
             rx: 2.5, ry: 2.5, fill: st.fill, "fill-opacity": st.op,
@@ -39313,9 +39396,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
             "stroke-dasharray": isStaged ? "3,2" : null
           }));
           if (bw >= 30) {
-            const tag = (b.mode === "DEFILE_JAM" && bw >= 58)
-              ? `${b.short} ${b.compRatio.toFixed(1)}×`
-              : (bw >= 52 ? b.short : b.short.split(" ")[0]);
+            const _rawTag = (b.mode === "DEFILE_JAM" && bw >= 58)
+              ? `${_bShort} ${b.compRatio.toFixed(1)}×`
+              : (bw >= 52 ? _bShort : _alAcc(String(b.short || "").split(" ")[0]));
+            const tag = _alAcc(_rawTag);
             g.appendChild(elSvg("text", {
               x: (xL + bw * 0.5).toFixed(1), y: (by + bh * 0.5 + 2.5).toFixed(1),
               fill: st.fg, "font-size": splitH ? 7.0 : 7.6, "font-family": "ui-monospace, Menlo, monospace",
@@ -39360,7 +39444,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const sub = document.getElementById("mareySub");
         if (sub) {
           sub.textContent = state.bottomStripMode === "accordion"
-            ? "TC 7-100.2 Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect"
+            ? `${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3" : "TC 7-100.2"} Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect`
             : "Click or drag chart to scrub · Wheel zoom · [1–4] Docks · [F] Focus";
         }
         renderMareyDiagram();
@@ -39368,7 +39452,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
         return state.bottomStripMode;
       }
 
+      window.renderMareyDiagram = renderMareyDiagram;
       function renderMareyDiagram() {
+        const _mSub = document.getElementById("mareySub");
+        if (_mSub && state.bottomStripMode === "accordion") {
+          _mSub.textContent = `${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3" : "TC 7-100.2"} Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect`;
+        }
         const svg = document.getElementById("mareySvg");
         if (!svg) return;
         if (state.bottomStripMode === "accordion") {
@@ -39540,6 +39629,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (cpBtn) cpBtn.classList.toggle("active", state.activeTool === "cp_audit");
         canvas.classList.toggle("tool-active", state.activeTool !== "pan");
       }
+      window.updateFollowChip = updateFollowChip;
       function updateFollowChip() {
         const chip = document.getElementById("followChip");
         const txt = document.getElementById("followChipTxt");
@@ -41032,7 +41122,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const fTail = fLen ? `${state.fascamDrops[fLen - 1].x.toFixed(1)},${state.fascamDrops[fLen - 1].y.toFixed(1)},${state.fascamDrops[fLen - 1].tDrop}` : "";
         const oLen = state.opPins ? state.opPins.length : 0;
         const oTail = oLen ? `${state.opPins[oLen - 1].x.toFixed(1)},${state.opPins[oLen - 1].y.toFixed(1)}` : "";
-        return `${_simMutationEpoch}|${currentScenarioKey()}|${state.spacingMode}|${state.currentT.toFixed(5)}|${state.btgVariant}|${state.echelonScope}|${state.bdaEch1}|${state.bdaEch2}|${state.killEw21 ? 1 : 0}|${state.ghostMode}|${state.activeFlotId || ""}|${state.enemyMissionFocus}|${state.blueSentinelsOn ? 1 : 0}|${fLen}:${fTail}|${oLen}:${oTail}`;
+        return `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${_simMutationEpoch}|${currentScenarioKey()}|${state.spacingMode}|${state.currentT.toFixed(5)}|${state.btgVariant}|${state.echelonScope}|${state.bdaEch1}|${state.bdaEch2}|${state.killEw21 ? 1 : 0}|${state.ghostMode}|${state.activeFlotId || ""}|${state.enemyMissionFocus}|${state.blueSentinelsOn ? 1 : 0}|${fLen}:${fTail}|${oLen}:${oTail}`;
       }
 
       function renderFrame(opts) {
@@ -43720,7 +43810,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
       let lastRenderedBeatIdx = -1;
       let lastRenderedPinKey = "";
 
+      window.renderReaderBoard = function (fdOpt) { return renderReaderBoard(fdOpt || lastFrameData || {}); };
       function renderReaderBoard(frameData) {
+        frameData = frameData || lastFrameData || {};
+        const _alRb = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : s;
         const beatIdx = getActiveReaderBeatIdx(state.currentT);
         if (beatIdx !== state.readerBeatIdx) {
           state.readerBeatIdx = beatIdx;
@@ -43741,7 +43834,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const beatClock = (typeof beat.clockTag === "function") ? beat.clockTag(frameData) : beat.clockTag;
         const beatTitle = (typeof beat.title === "function") ? beat.title(frameData) : beat.title;
         if (elPill) elPill.textContent = `BEAT ${beatIdx + 1}/${READER_BEATS.length} · ${beatClock}`;
-        if (elTitle) elTitle.textContent = beatTitle;
+        if (elTitle) elTitle.textContent = _alRb(beatTitle);
         if (elNarr) {
           let spotPrefix = "";
           if (state.spotrep.active && state.spotrep.result) {
@@ -43758,7 +43851,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             const fascNote = top3.some((r) => r.fascamHit) ? " &bull; <strong>⚠ FASCAM +40m Delay/Reroute Active</strong>" : "";
             spotPrefix = `<div class="rb-spot-line"><strong>SPOTREP PROJECTION</strong> (${escHtml(sr.mgrs)} · ${escHtml(uSpec.short)} · ${escHtml(sr.spotTime)}L): ${parts.join(" &middot; ")}${custTxt}${fascNote}</div>`;
           }
-          elNarr.innerHTML = spotPrefix + beat.narrate(frameData);
+          elNarr.innerHTML = _alRb(spotPrefix + beat.narrate(frameData));
         }
         if (elBtnPtr) elBtnPtr.classList.toggle("active", Boolean(state.readerPointersOn));
         if (elPrev) elPrev.disabled = beatIdx <= 0;
@@ -43768,14 +43861,14 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const tags = [];
           if (state.spotrep.active) tags.push(`<span class="rb-alert-tag fascam">SPOTREP LIVE</span>`);
           if (state.fascamDrops.length > 0) tags.push(`<span class="rb-alert-tag fascam">FASCAM ${frameData.totalHaltedVeh || 0} HALT</span>`);
-          if (state.killEw21) tags.push(`<span class="rb-alert-tag ew">21st EW KILLED</span>`);
+          if (state.killEw21) tags.push(`<span class="rb-alert-tag ew">${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "CSZ-181 INEW KILLED" : "21st EW KILLED"}</span>`);
           if (frameData.spottedByOpCount > 0) tags.push(`<span class="rb-alert-tag op">OP SPOT ${frameData.spottedByOpCount}v</span>`);
           elAlerts.innerHTML = tags.join("");
         }
 
         const resolvedPtrs = resolveBeatPointers(beat, frameData);
         const ptrSig = resolvedPtrs.map((p) => `${p.label}:${Math.round(p.xy[0] / 200)},${Math.round(p.xy[1] / 200)}`).join("|");
-        const pinKey = `${beatIdx}:${state.readerPinnedPtrIdx}:${ptrSig}`;
+        const pinKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}:${beatIdx}:${state.readerPinnedPtrIdx}:${ptrSig}`;
         const elChips = document.getElementById("rbChips");
         if (elChips && (beatIdx !== lastRenderedBeatIdx || pinKey !== lastRenderedPinKey)) {
           lastRenderedBeatIdx = beatIdx;
@@ -44487,7 +44580,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         ec.fillStyle = "#0b1220"; ec.fillRect(0, fy, viewW, ftrH);
         ec.font = "700 9.5px ui-monospace, Menlo, monospace";
         ec.fillStyle = "#94a3b8";
-        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. TC 7-100.2 2D FORMATIONS`, 12, fy + 16);
+        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. ${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3 FIVE-SPACE" : "TC 7-100.2 2D FORMATIONS"}`, 12, fy + 16);
         ec.restore();
         return exp.toDataURL("image/png");
       }
@@ -47857,6 +47950,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
   const initRoute = window.__EXPO_INIT_ROUTE || sp.get("route") || "MSR:RTE_EAST_OUTLET_TO_OPFOR_WASH";
   const initActions = Boolean(window.__EXPO_INIT_ACTIONS || sp.get("actions") === "1");
   const initCompact = Boolean(window.__EXPO_INIT_COMPACT || sp.get("compact") === "1");
+  const rawInitActor = String(window.__ACTIVE_THREAT_ACTOR__ || sp.get("actor") || "DONOVIA").toUpperCase();
+  window.__ACTIVE_THREAT_ACTOR__ = rawInitActor === "OLVANA" ? "OLVANA" : "DONOVIA";
 
   if (mode === "pass3d" || mode === "kt3d" || mode === "nai3d" || mode === "route3d") {
     document.documentElement.classList.add("expo-pass3d-only");
@@ -47950,66 +48045,141 @@ window.__createStep3IsvS2Edge = function(ctx) {
   let storyOpen = false;
   let engineSuspended = false;
   let wasPlayingBeforeSuspend = false;
-  window.__ACTIVE_THREAT_ACTOR__ = window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA";
 
-  const OLVANA_BRIDGE_CFG = {"variantLabels":{"MECH_APC_21":{"title":"62-1 Medium CAB","sub":"ZBL-08 8\u00d78 \u00b7 \u226418\u00b0","shortPill":"62-1 Med CAB"},"MECH_IFV_111":{"title":"62-2 Heavy CAB","sub":"ZBD-04A IFV \u00b7 \u226428\u00b0","shortPill":"62-2 Hvy CAB"},"MTZD_12":{"title":"62-3 Light/Mtn CAB","sub":"ZTQ-15 / CSK-181 \u00b7 Crag","shortPill":"62-3 Mtn CAB"},"TANK_24":{"title":"62-4 Assault CAB","sub":"ZTZ-99A Armor \u00b7 Shock","shortPill":"62-4 Asslt CAB"}},"serialAliases":{"S01":{"name":"62nd REC Forward Screen (West)","short":"62 REC West","bn_name":"62nd Recon BN (CA-BDE)","btg_name":"62nd CA-BDE Recon Screen","veh_types_note":"11x CSK-181 4\u00d74, 7x ZBD-04A IFV"},"S02":{"name":"62nd REC Deep & ASN-209 UAS Det","short":"62 REC Ctr","bn_name":"62nd Recon BN (CA-BDE)","btg_name":"62nd CA-BDE Recon Screen","veh_types_note":"6x CSK-181 Recon, 6x ASN-209 UAS, 3x CH-901 Pod, 1x ZBD-04A"},"S03":{"name":"62-1 CAB Recon Plt","short":"62-1 REC S","bn_name":"62-1 CAB Recon Plt","btg_name":"62-1 Medium CAB","veh_types_note":"7x ZBL-08, 6x CSK-181 Recon"},"S04":{"name":"62-1 CSOP & Loiter Det","short":"62-1 CSOP","bn_name":"62-1 CAB Recon Plt","btg_name":"62-1 Medium CAB","veh_types_note":"4x HJ-12 ATGM Team, 2x CH-901 Pod"},"S05":{"name":"1/62-1 Medium IFV Co (FSE)","short":"1/62-1 ZBL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"13x ZBL-08 8\u00d78 IFV"},"S06":{"name":"2/62-1 Medium IFV Co (FSE)","short":"2/62-1 ZBL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"13x ZBL-08 8\u00d78 IFV"},"S07":{"name":"3/62-1 Medium APC Co (FSE)","short":"3/62-1 ZSL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"12x ZSL-10 8\u00d78 APC"},"S08":{"name":"62-1 PLL-05 Gun-Mortar & HJ-12","short":"62-1 PLL/AT","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"6x PLL-05 120mm, 4x HJ-12 ATGM, 1x GSL-130 Breacher"},"S09":{"name":"62nd Breacher & Minelayer Co","short":"62 Engr","bn_name":"62nd Engr & AFT-10 Reserve","btg_name":"62-1 Medium CAB","veh_types_note":"4x GSL-130 Breacher, 4x GBL-130 Minelayer"},"S10":{"name":"62nd CA-BDE AFT-10 NLOS AT Co","short":"62 AFT-10","bn_name":"62nd Engr & AFT-10 Reserve","btg_name":"62-1 Medium CAB","veh_types_note":"8x AFT-10 NLOS ATGM, 4x CSK-181"},"S11":{"name":"1/62-2 Heavy Mech Co","short":"1/62-2 ZBD","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBD-04A IFV"},"S12":{"name":"2/62-2 Heavy Mech Co","short":"2/62-2 ZBD","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBD-04A IFV"},"S13":{"name":"3/62-2 Medium Mech Co","short":"3/62-2 ZBL","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBL-08 8\u00d78 IFV"},"S14":{"name":"62-2 PLZ-07 122mm & HJ-12","short":"62-2 PLZ/AT","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"6x PLZ-07 122mm SPH, 4x HJ-12 ATGM"},"S15":{"name":"1/62 & 2/62 PCL-181 155mm Btys","short":"1-2/62 PCL","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"8x PCL-181 155mm Truck SPH"},"S16":{"name":"3/62 PCL-181 + PHL-11 MRL Bty","short":"3/62 PCL/MRL","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"4x PCL-181 155mm, 3x PHL-11 122mm MRL"},"S17":{"name":"78th GA PLZ-05 155mm BN [Att]","short":"78 PLZ-05","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"16x PLZ-05 155mm Tracked SPH"},"S18":{"name":"78th PHL-16 & BL-904 Radar","short":"78 PHL-16","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"4x PHL-16 370mm MRL, 2x BL-904 CB Radar"},"S19":{"name":"62nd HQ-17A, PGZ-09 & HQ-16 Btys","short":"62 AD IADS","bn_name":"62nd AD / INEW Umbrella","btg_name":"62nd CA-BDE Shield","veh_types_note":"12x FN-6 MANPADS, 4x PGZ-09 35mm, 3x HQ-16FE, 2x HQ-17A"},"S20":{"name":"62nd INEW & ASN-301 Swarm Det","short":"62 INEW/UAS","bn_name":"62nd AD / INEW Umbrella","btg_name":"62nd CA-BDE Shield","veh_types_note":"2x ASN-209 UAS, 2x OPAA INEW Jammer, 2x ASN-301 Swarm"},"S21":{"name":"1/62-3 Mtn High-Mob Co","short":"1/62-3 CSK","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"15x CSK-181 4\u00d74 (HJ-12 / RWS)"},"S22":{"name":"2/62-3 Mtn High-Mob Co","short":"2/62-3 CSK","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"15x CSK-181 4\u00d74 (HJ-12 / RWS)"},"S23":{"name":"3/62-3 Mtn Infil & CH-901 Co","short":"3/62-3 Infil","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"14x CSK-181 4\u00d74 + CH-901 Pods"},"S24":{"name":"62-3 Mtn Gun-Mortar & HJ-12","short":"62-3 Wpn/AT","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"6x PLL-05 120mm, 4x HJ-12 ATGM"},"S25":{"name":"1/62-2 Heavy Tank Co [DS]","short":"1/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"9x ZTZ-99A MBT"},"S26":{"name":"2/62-2 Heavy Tank Co [DS]","short":"2/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"8x ZTZ-96B MBT"},"S27":{"name":"3/62-2 Heavy Tank Co [DS]","short":"3/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"8x ZTZ-96B MBT"},"S28":{"name":"62-3 ZTQ-15 Mtn Light Tank Co","short":"62-3 ZTQ-15","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"8x ZTQ-15 Mountain Light Tank (<=32\u00b0)"},"S29":{"name":"62-4 Assault CAB Recon Plt","short":"62-4 REC","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"4x CSK-181 Recon / JRVG-1"},"S30":{"name":"1/62-4 Assault Tank Co","short":"1/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S31":{"name":"2/62-4 Assault Tank Co","short":"2/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S32":{"name":"3/62-4 Assault Tank Co","short":"3/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S33":{"name":"4/62-4 Shock Tank Co","short":"4/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"8x ZTZ-99A MBT"},"S34":{"name":"5/62-4 Shock Tank Co","short":"5/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"8x ZTZ-96B MBT"},"S35":{"name":"6/62-4 Shock Tank Co","short":"6/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-96B MBT"},"S36":{"name":"1/62-4 Mtn Flank ZTQ-15 Co","short":"1/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"6x ZTQ-15 Mountain Light Tank"},"S37":{"name":"2/62-4 Mtn Flank ZTQ-15 Co","short":"2/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTQ-15 Mountain Light Tank"},"S38":{"name":"3/62-4 Mtn Flank ZTQ-15 Co","short":"3/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"6x ZTQ-15 Mountain Light Tank"},"S39":{"name":"1/62-4 Assault Mech Co","short":"1/62-4 Mech","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"15x ZBL-08 8\u00d78 IFV"},"S40":{"name":"2/62-4 Assault Mech Co","short":"2/62-4 Mech","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"15x ZBL-08 8\u00d78 IFV"},"S41":{"name":"3/62-4 Heavy IFV Co","short":"3/62-4 ZBD","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"10x ZBD-04A IFV, 4x ZBL-08 8\u00d78"},"S42":{"name":"62-4 Attached PLZ-05 & PHL-11","short":"62-4 Fires","bn_name":"62-4th Fires / AD / Engr Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"12x PLZ-05 155mm SPH, 4x PHL-11 122mm MRL"},"S43":{"name":"62-4 HQ-17A, PGZ-09 & GSL-130","short":"62-4 AD/EN","bn_name":"62-4th Fires / AD / Engr Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"4x PGZ-09 35mm, 3x HQ-17A, 2x OPAA INEW, 2x GSL-130 Breacher, 2x GBL-130 Minelayer"}}};
+  const OLVANA_BRIDGE_CFG = {"variantLabels":{"MECH_APC_21":{"title":"62-1 Medium CAB","sub":"ZBL-08 8\u00d78 \u00b7 \u226418\u00b0","shortPill":"62-1 Med CAB"},"MECH_IFV_111":{"title":"62-2 Heavy CAB","sub":"ZBD-04A IFV \u00b7 \u226428\u00b0","shortPill":"62-2 Hvy CAB"},"MTZD_12":{"title":"62-3 Light/Mtn CAB","sub":"ZTQ-15 / CSK-181 \u00b7 Crag","shortPill":"62-3 Mtn CAB"},"TANK_24":{"title":"62-4 Assault CAB","sub":"ZTZ-99A Armor \u00b7 Shock","shortPill":"62-4 Asslt CAB"}},"serialAliases":{"S01":{"name":"62nd REC Forward Screen (West)","short":"62 REC West","bn_name":"62nd Recon BN (CA-BDE)","btg_name":"62nd CA-BDE Recon Screen","veh_types_note":"11x CSK-181 4\u00d74, 7x ZBD-04A IFV"},"S02":{"name":"62nd REC Deep & ASN-209 UAS Det","short":"62 REC Ctr","bn_name":"62nd Recon BN (CA-BDE)","btg_name":"62nd CA-BDE Recon Screen","veh_types_note":"6x CSK-181 Recon, 6x ASN-209 UAS, 3x CH-901 Pod, 1x ZBD-04A"},"S03":{"name":"62-1 CAB Recon Plt","short":"62-1 REC S","bn_name":"62-1 CAB Recon Plt","btg_name":"62-1 Medium CAB","veh_types_note":"7x ZBL-08, 6x CSK-181 Recon"},"S04":{"name":"62-1 CSOP & Loiter Det","short":"62-1 CSOP","bn_name":"62-1 CAB Recon Plt","btg_name":"62-1 Medium CAB","veh_types_note":"4x HJ-12 ATGM Team, 2x CH-901 Pod"},"S05":{"name":"1/62-1 Medium IFV Co (FSE)","short":"1/62-1 ZBL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"13x ZBL-08 8\u00d78 IFV"},"S06":{"name":"2/62-1 Medium IFV Co (FSE)","short":"2/62-1 ZBL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"13x ZBL-08 8\u00d78 IFV"},"S07":{"name":"3/62-1 Medium APC Co (FSE)","short":"3/62-1 ZSL","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"12x ZSL-10 8\u00d78 APC"},"S08":{"name":"62-1 PLL-05 Gun-Mortar & HJ-12","short":"62-1 PLL/AT","bn_name":"62-1st Medium CAB (FSE)","btg_name":"62-1 Medium CAB","veh_types_note":"6x PLL-05 120mm, 4x HJ-12 ATGM, 1x GSL-130 Breacher"},"S09":{"name":"62nd Breacher & Minelayer Co","short":"62 Engr","bn_name":"62nd Engr & AFT-10 Reserve","btg_name":"62-1 Medium CAB","veh_types_note":"4x GSL-130 Breacher, 4x GBL-130 Minelayer"},"S10":{"name":"62nd CA-BDE AFT-10 NLOS AT Co","short":"62 AFT-10","bn_name":"62nd Engr & AFT-10 Reserve","btg_name":"62-1 Medium CAB","veh_types_note":"8x AFT-10 NLOS ATGM, 4x CSK-181"},"S11":{"name":"1/62-2 Heavy Mech Co","short":"1/62-2 ZBD","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBD-04A IFV"},"S12":{"name":"2/62-2 Heavy Mech Co","short":"2/62-2 ZBD","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBD-04A IFV"},"S13":{"name":"3/62-2 Medium Mech Co","short":"3/62-2 ZBL","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"14x ZBL-08 8\u00d78 IFV"},"S14":{"name":"62-2 PLZ-07 122mm & HJ-12","short":"62-2 PLZ/AT","bn_name":"62-2nd Heavy CAB (Main)","btg_name":"62-2 Heavy CAB","veh_types_note":"6x PLZ-07 122mm SPH, 4x HJ-12 ATGM"},"S15":{"name":"1/62 & 2/62 PCL-181 155mm Btys","short":"1-2/62 PCL","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"8x PCL-181 155mm Truck SPH"},"S16":{"name":"3/62 PCL-181 + PHL-11 MRL Bty","short":"3/62 PCL/MRL","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"4x PCL-181 155mm, 3x PHL-11 122mm MRL"},"S17":{"name":"78th GA PLZ-05 155mm BN [Att]","short":"78 PLZ-05","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"16x PLZ-05 155mm Tracked SPH"},"S18":{"name":"78th PHL-16 & BL-904 Radar","short":"78 PHL-16","bn_name":"62nd Arty BN (+)","btg_name":"62nd CA-BDE Fires","veh_types_note":"4x PHL-16 370mm MRL, 2x BL-904 CB Radar"},"S19":{"name":"62nd HQ-17A, PGZ-09 & HQ-16 Btys","short":"62 AD IADS","bn_name":"62nd AD / INEW Umbrella","btg_name":"62nd CA-BDE Shield","veh_types_note":"12x FN-6 MANPADS, 4x PGZ-09 35mm, 3x HQ-16FE, 2x HQ-17A"},"S20":{"name":"62nd INEW & ASN-301 Swarm Det","short":"62 INEW/UAS","bn_name":"62nd AD / INEW Umbrella","btg_name":"62nd CA-BDE Shield","veh_types_note":"2x ASN-209 UAS, 2x OPAA INEW Jammer, 2x ASN-301 Swarm"},"S21":{"name":"1/62-3 Mtn High-Mob Co","short":"1/62-3 CSK","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"15x CSK-181 4\u00d74 (HJ-12 / RWS)"},"S22":{"name":"2/62-3 Mtn High-Mob Co","short":"2/62-3 CSK","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"15x CSK-181 4\u00d74 (HJ-12 / RWS)"},"S23":{"name":"3/62-3 Mtn Infil & CH-901 Co","short":"3/62-3 Infil","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"14x CSK-181 4\u00d74 + CH-901 Pods"},"S24":{"name":"62-3 Mtn Gun-Mortar & HJ-12","short":"62-3 Wpn/AT","bn_name":"62-3rd Light/Mtn CAB (Depth)","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"6x PLL-05 120mm, 4x HJ-12 ATGM"},"S25":{"name":"1/62-2 Heavy Tank Co [DS]","short":"1/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"9x ZTZ-99A MBT"},"S26":{"name":"2/62-2 Heavy Tank Co [DS]","short":"2/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"8x ZTZ-96B MBT"},"S27":{"name":"3/62-2 Heavy Tank Co [DS]","short":"3/62-2 ZTZ","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-2 Heavy CAB","veh_types_note":"8x ZTZ-96B MBT"},"S28":{"name":"62-3 ZTQ-15 Mtn Light Tank Co","short":"62-3 ZTQ-15","bn_name":"62nd Heavy Armor Reserve","btg_name":"62-3 Light/Mtn CAB","veh_types_note":"8x ZTQ-15 Mountain Light Tank (<=32\u00b0)"},"S29":{"name":"62-4 Assault CAB Recon Plt","short":"62-4 REC","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"4x CSK-181 Recon / JRVG-1"},"S30":{"name":"1/62-4 Assault Tank Co","short":"1/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S31":{"name":"2/62-4 Assault Tank Co","short":"2/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S32":{"name":"3/62-4 Assault Tank Co","short":"3/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (1)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-99A MBT"},"S33":{"name":"4/62-4 Shock Tank Co","short":"4/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"8x ZTZ-99A MBT"},"S34":{"name":"5/62-4 Shock Tank Co","short":"5/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"8x ZTZ-96B MBT"},"S35":{"name":"6/62-4 Shock Tank Co","short":"6/62-4 ZTZ","bn_name":"62-4th Assault Armor Group (2)","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTZ-96B MBT"},"S36":{"name":"1/62-4 Mtn Flank ZTQ-15 Co","short":"1/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"6x ZTQ-15 Mountain Light Tank"},"S37":{"name":"2/62-4 Mtn Flank ZTQ-15 Co","short":"2/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"7x ZTQ-15 Mountain Light Tank"},"S38":{"name":"3/62-4 Mtn Flank ZTQ-15 Co","short":"3/62-4 ZTQ","bn_name":"62-4th Flank Light Armor","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"6x ZTQ-15 Mountain Light Tank"},"S39":{"name":"1/62-4 Assault Mech Co","short":"1/62-4 Mech","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"15x ZBL-08 8\u00d78 IFV"},"S40":{"name":"2/62-4 Assault Mech Co","short":"2/62-4 Mech","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"15x ZBL-08 8\u00d78 IFV"},"S41":{"name":"3/62-4 Heavy IFV Co","short":"3/62-4 ZBD","bn_name":"62-4th Assault Mech Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"10x ZBD-04A IFV, 4x ZBL-08 8\u00d78"},"S42":{"name":"62-4 Attached PLZ-05 & PHL-11","short":"62-4 Fires","bn_name":"62-4th Fires / AD / Engr Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"12x PLZ-05 155mm SPH, 4x PHL-11 122mm MRL"},"S43":{"name":"62-4 HQ-17A, PGZ-09 & GSL-130","short":"62-4 AD/EN","bn_name":"62-4th Fires / AD / Engr Group","btg_name":"62-4 Assault CAB (2nd Ech)","veh_types_note":"4x PGZ-09 35mm, 3x HQ-17A, 2x OPAA INEW, 2x GSL-130 Breacher, 2x GBL-130 Minelayer"}},"wargameEngine":{"doctrineRef":"TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Five-Space Multi-Zone & Operational-System Confrontation","cabVariants":{"MECH_APC_21":{"id":"MECH_APC_21","name":"62-1st Medium Wheeled CAB","short":"62-1 Med CAB","short_label":"62-1 Medium CAB (ZBL-08 8\u00d78)","platform_mix":"ZBL-08 8\u00d78 + ZSL-10 + PLL-05","mobility_type":"High-Tempo 8\u00d78 Wheeled CAB","speed_mult":1.1,"defile_speed_mult":1.02,"dispersion_frontage_mult":1.08,"slope_cap_deg":18,"db_road_kmh":90.0,"db_offroad_kmh":38.0,"db_df_range_m":4000.0,"db_if_range_m":40000.0,"ada_radius_m":15000.0,"ada_system":"HQ-17A 8\u00d78 Moving SHORAD (15 km) / PGZ-09","fa_dwell_sec":55,"fa_system":"PCL-181 155mm / PLL-05 120mm (55s digital scoot)","ew_tier":2,"ew_active":true,"ew_system":"CSZ-181 INEW (18 km \u00b7 Tier-2)","ew_atak_pct":0,"ew_fbcb2_pct":32,"ew_excalibur_locked":true,"ew_arty_cep_m":52.0,"has_arena_aps_lwr":false,"aps_flat_intercept_pct":0,"aps_top_attack_bypass_pct":100,"thermal_range_m":2800.0,"equipment_summary":"38x ZBL-08 8\u00d78 IFV, 12x PCL-181 155mm SPH (40 km), 10x ZSL-10 8\u00d78 APC, 10x ZTQ-15 Light Tank, 12x HJ-12 ATGM, 6x PLL-05 120mm Gun-Mortar, 4x HQ-17A 8\u00d78 SHORAD, 2x CSZ-181 INEW","equipment":[{"system":"ZBL-08 8\u00d78 IFV","qty":38},{"system":"PCL-181 155mm Truck SPH","qty":12},{"system":"ZSL-10 8\u00d78 APC","qty":10},{"system":"ZTQ-15 Light Tank","qty":10},{"system":"HJ-12 Top-Attack ATGM","qty":12},{"system":"PLL-05 120mm Gun-Mortar","qty":6},{"system":"CSK-181 4\u00d74 Recon","qty":8},{"system":"HQ-17A 8\u00d78 SHORAD","qty":4},{"system":"GBL-130 Scatterable Minelayer","qty":2},{"system":"CSZ-181 INEW Jammer","qty":2}],"tactical_note":"High-tempo 1.10x wheeled ZBL-08 8\u00d78 Medium CAB dashing 90 km/h along graded MSR corridors under a moving 15 km HQ-17A SHORAD dome and 18 km CSZ-181 Tier-2 INEW jamming umbrella; <=18 deg wheeled slope ceiling channels columns into Bravo, Barium, and Granite pass throats backed by 40 km PCL-181 (55s digital scoot) and organic PLL-05 120mm gun-mortars."},"MECH_IFV_111":{"id":"MECH_IFV_111","name":"62-2nd Heavy Tracked CAB","short":"62-2 Hvy CAB","short_label":"62-2 Heavy CAB (ZBD-04A + ZTZ-99A)","platform_mix":"ZBD-04A + ZTZ-99A (JD-3 Laser Dazzler/APS)","mobility_type":"Tracked Heavy IFV + MBT Breach CAB","speed_mult":1.06,"defile_speed_mult":0.94,"dispersion_frontage_mult":1.1,"slope_cap_deg":28,"db_road_kmh":72.0,"db_offroad_kmh":45.0,"db_df_range_m":5000.0,"db_if_range_m":40000.0,"ada_radius_m":15000.0,"ada_system":"HQ-17A (15 km) / PGZ-09 35mm AHEAD","fa_dwell_sec":55,"fa_system":"PLZ-05 / PCL-181 155mm (39\u201340 km \u00b7 55s scoot)","ew_tier":2,"ew_active":true,"ew_system":"CSZ-181 INEW (18 km \u00b7 Tier-2)","ew_atak_pct":0,"ew_fbcb2_pct":32,"ew_excalibur_locked":true,"ew_arty_cep_m":52.0,"has_arena_aps_lwr":true,"aps_flat_intercept_pct":68,"aps_top_attack_bypass_pct":94,"thermal_range_m":3600.0,"equipment_summary":"28x ZBD-04A Tracked IFV, 24x ZTZ-99A / ZTZ-96B MBT (JD-3 Laser Dazzler), 12x PLZ-05 / PCL-181 155mm SPH (39\u201340 km), 6x PLZ-07 122mm SPH, 6x AFT-10 10km NLOS ATGM, 4x GSL-130 Breacher, 4x PGZ-09 / HQ-17A","equipment":[{"system":"ZBD-04A Tracked IFV","qty":28},{"system":"ZTZ-99A / ZTZ-96B MBT (JD-3)","qty":24},{"system":"PLZ-05 / PCL-181 155mm SPH","qty":12},{"system":"PLZ-07 122mm Tracked SPH","qty":6},{"system":"AFT-10 10km NLOS ATGM","qty":6},{"system":"CSK-181 / JRVG-1 Recon","qty":6},{"system":"GSL-130 Assault Breacher","qty":4},{"system":"PGZ-09 35mm / HQ-17A SHORAD","qty":4},{"system":"GBL-130 Scatterable Minelayer","qty":2},{"system":"CSZ-181 INEW Jammer","qty":2}],"tactical_note":"Balanced 2:2 Tank-IFV Heavy CAB maneuvering across <=28 deg off-road shoulders with 5.0 km GP125/GP100 gun-launched ATGMs and ZTZ-99A JD-3 active laser warning/dazzler countermeasures (disrupts 68% flat-trajectory LRF/SACLOS fire; passive IIR top-attack Javelin bypasses 94% from >20 deg crags), backed by 28-min GSL-130 dual line-charge breachers and 39\u201340 km PLZ-05/PCL-181 55s digital fires."},"MTZD_12":{"id":"MTZD_12","name":"62-3rd Light / Mountain CAB","short":"62-3 Mtn CAB","short_label":"62-3 Light/Mtn CAB (\u226432\u00b0 Crag)","platform_mix":"ZTQ-15 (\u226432\u00b0) + CSK-181 + CH-901","mobility_type":"High-Angle Mountain Light Armor + 4\u00d74 Infiltration","speed_mult":1.12,"defile_speed_mult":1.15,"dispersion_frontage_mult":1.25,"slope_cap_deg":32,"db_road_kmh":85.0,"db_offroad_kmh":46.0,"db_df_range_m":5000.0,"db_if_range_m":40000.0,"ada_radius_m":15000.0,"ada_system":"HQ-17A (15 km) / PGZ-09 / FN-6","fa_dwell_sec":55,"fa_system":"PCL-181 / PLL-05 (55s digital scoot)","ew_tier":2,"ew_active":true,"ew_system":"CSZ-181 INEW (18 km \u00b7 Tier-2)","ew_atak_pct":0,"ew_fbcb2_pct":32,"ew_excalibur_locked":true,"ew_arty_cep_m":52.0,"has_arena_aps_lwr":false,"aps_flat_intercept_pct":0,"aps_top_attack_bypass_pct":100,"thermal_range_m":3200.0,"equipment_summary":"42x CSK-181 4\u00d74 Assault, 14x ZTQ-15 Mountain Light Tank (\u226432\u00b0 \u00b7 5km GP105), 12x PCL-181 155mm SPH (40 km \u00b7 55s), 9x PLL-05 120mm Gun-Mortar, 12x HJ-12 ATGM, 8x CH-901 Loitering Launch Pods, 6x FN-6 MANPADS","equipment":[{"system":"CSK-181 4\u00d74 Protected Assault","qty":42},{"system":"ZTQ-15 Mountain Light Tank (\u226432\u00b0)","qty":14},{"system":"PCL-181 155mm Truck SPH (DS)","qty":12},{"system":"HJ-12 Top-Attack ATGM","qty":12},{"system":"PLL-05 120mm 6\u00d76 Gun-Mortar","qty":9},{"system":"CH-901 Loitering Swarm Pod","qty":8},{"system":"FN-6 MANPADS","qty":6},{"system":"HQ-17A / PGZ-09 (BDE AD DS)","qty":4},{"system":"CSZ-181 INEW (BDE EW DS)","qty":2}],"tactical_note":"Asymmetric ATP 7-100.3 mountain-seam CAB (1.12x march tempo, 1.15x defile agility, 1.25x multi-seam dispersion): ZTQ-15 light tanks (5.0 km GP105) and CSK-181 HJ-12 squads climb 18\u00b0\u201332\u00b0 mountain shoulders across K-Bar Cut, Patton Pass, and K18/K21 crag spurs to outflank valley FASCAM while saturating Blue ISV hides with CH-901 loitering swarms under full brigade 18 km CSZ-181 Tier-2 INEW, 15 km HQ-17A SHORAD, and 55s 40 km PCL-181 fires."},"TANK_24":{"id":"TANK_24","name":"62-4th Assault Armor CAB","short":"62-4 Asslt CAB","short_label":"62-4 Assault CAB (ZTZ-99A + PHL-16 70km)","platform_mix":"ZTZ-99A + ZBD-04A + PHL-16 70km MRL","mobility_type":"Heavy Armor Shock Exploitation CAB","speed_mult":1.15,"defile_speed_mult":0.95,"dispersion_frontage_mult":1.28,"slope_cap_deg":28,"db_road_kmh":78.0,"db_offroad_kmh":48.0,"db_df_range_m":5000.0,"db_if_range_m":70000.0,"ada_radius_m":15000.0,"ada_system":"HQ-17A (15 km) / PGZ-09 / HQ-16FE (40 km)","fa_dwell_sec":55,"fa_system":"PHL-16 70km MRL & PLZ-05 / PCL-181 (55s scoot)","ew_tier":2,"ew_active":true,"ew_system":"CSZ-181 INEW (18 km \u00b7 Tier-2)","ew_atak_pct":0,"ew_fbcb2_pct":32,"ew_excalibur_locked":true,"ew_arty_cep_m":52.0,"has_arena_aps_lwr":true,"aps_flat_intercept_pct":72,"aps_top_attack_bypass_pct":94,"thermal_range_m":4000.0,"equipment_summary":"36x ZTZ-99A / ZTZ-96B MBT (JD-3 Laser Dazzler), 14x ZBD-04A Tracked IFV, 12x PLZ-05 155mm SPH, 6x PHL-16 370mm Precision MRL (70 km \u00b7 78th GA DS), 4x HQ-17A / PGZ-09, 4x GSL-130 Breacher","equipment":[{"system":"ZTZ-99A / ZTZ-96B Heavy MBT (JD-3)","qty":36},{"system":"ZBD-04A Tracked IFV","qty":14},{"system":"PLZ-05 155mm Tracked SPH","qty":12},{"system":"PHL-16 370mm Precision MRL (70 km)","qty":6},{"system":"ZTQ-15 Flank Light Tank","qty":12},{"system":"HQ-17A / PGZ-09 SHORAD","qty":7},{"system":"GSL-130 Assault Breacher","qty":4},{"system":"CSZ-181 INEW Jammer","qty":2}],"tactical_note":"High-momentum 1.15x heavy shock exploitation CAB (<=28 deg tracked climb, 1.28x assault wedge expansion) backed by 78th Group Army PHL-16 70 km precision MRL interdiction, 55s PLZ-05/PCL-181 salvos, and 15 km HQ-17A / 40 km HQ-16FE air defense; commits through ruptured Frontier passes or executes Depth Defense armored counterattacks under JD-3 laser dazzler protection."}},"sandboxPhysics":{"breach_delay_min":28,"duration_min":240,"dpicm_attrition_pct":22,"ew_kill_c2_drag_factor":0.74,"fascam_default_radius_m":900.0,"op_viewshed_max_range_m":8500.0,"op_observer_height_m":2.5,"op_target_height_m":2.5,"cmbs_c2_p_share":{"opfor_ew_intact_p_share":0.88,"opfor_ew_degraded_t1_p_share":0.31,"opfor_ew_degraded_t2_p_share":0.08,"p_share_delta_t0_to_t1":0.57,"red_c2_delay_ew_alive_min":8.0,"red_c2_delay_ew_killed_min":28.0,"red_c2_delay_delta_min":20.0,"blue_ew_relief":{"atak_pct_tier2_to_tier0":[0,100],"fbcb2_pct_tier2_to_tier0":[32,100],"excalibur_locked_tier2_to_tier0":[true,false],"arty_cep_m_tier2_to_tier0":[52.0,4.0]},"summary":"Severing 62nd Ops Spt BN CSZ-181 INEW & centralized ICP C2 link (S20) triggers an ATP 7-100.3 Systems-Confrontation paralysis cliff: OPAA 2-hop C2 P_share collapses from 0.88 to 0.31 (delta -0.57) and 0.08 at Tier-2, stretching CAB decision lag from 8.0 to 28.0 min (+20.0 min, 0.74x march tempo drag) while restoring Blue ATAK 0%->100%, FBCB2 32%->100%, and Excalibur 4 m precision fires."}},"ewAdaBubbles":{"ADA_21_SA17_BUK":{"id":"ADA_21_SA17_BUK","kind":"ADA","subkind":"MRAD","system":"HQ-16FE","label":"62nd AD HQ-16FE Medium SAM (40 km)","unit_label":"62nd AD BN / 78th GA [DS]","serial_ids":["S19"],"paa_ids":["HIDE_AD_SIBERIA_N","HIDE_AD_BITTER_N","HIDE_AD_GRANITE_E"],"radius_m":40000.0,"color":"#ef4444","dash":"10,6","shorad_abort_pct":33.0,"shutoff_on_kill_21_ew":false,"shutoff_variants":[],"effect_summary":"40 km HQ-16FE active-radar medium SAM umbrella; denies high/medium-altitude ISR, Gray Eagle standoff, and fixed-wing CAS across the Five-Space Multi-Zone sector until SEAD completes."},"ADA_21_SA22_PANTSIR":{"id":"ADA_21_SA22_PANTSIR","kind":"ADA","subkind":"SHORAD","system":"HQ-17A","label":"62nd AD HQ-17A Moving SHORAD (15 km)","unit_label":"62nd AD BN","serial_ids":["S19"],"paa_ids":["HIDE_AD_SIBERIA_N","HIDE_AD_BITTER_N","HIDE_AD_GRANITE_E"],"radius_m":15000.0,"color":"#f97316","dash":"6,4","shorad_abort_pct":33.0,"max_suas_attrition_pct":68.0,"shutoff_on_kill_21_ew":false,"shutoff_variants":[],"effect_summary":"15 km HQ-17A fire-on-the-move phased-array SHORAD dome; up to 68% sUAS attrition forces Blue tactical UAS behind friendly ridge slant-masks."},"ADA_21_2S6M_TUNGUSKA":{"id":"ADA_21_2S6M_TUNGUSKA","kind":"ADA","subkind":"SHORAD","system":"PGZ-09 35mm AHEAD","label":"62nd AD PGZ-09 35mm AHEAD (6 km)","unit_label":"62nd AD BN","serial_ids":["S19"],"paa_ids":["HIDE_AD_SIBERIA_N","HIDE_AD_BITTER_N","HIDE_AD_GRANITE_E"],"radius_m":6000.0,"color":"#fb923c","dash":"4,3","shorad_abort_pct":33.0,"max_suas_attrition_pct":54.0,"shutoff_on_kill_21_ew":false,"shutoff_variants":[],"effect_summary":"6 km PGZ-09 twin-35mm programmable AHEAD C-UAS shield; 54% sUAS/loitering kill rate over CAB columns and dispersed PCL-181 PAAs."},"EW_21_LEER3":{"id":"EW_21_LEER3","kind":"EW","subkind":"JAM_DF","system":"CSZ-181 INEW","label":"62nd Ops Spt CSZ-181 INEW (18 km \u00b7 Tier-2)","unit_label":"62nd Ops Spt / INEW BN","serial_ids":["S20"],"paa_ids":["HIDE_EW_EAST_RIDGE","HIDE_EW_BARASU_E"],"radius_m":18000.0,"color":"#c084fc","dash":"8,4","ew_tier":2,"shutoff_on_kill_21_ew":true,"shutoff_variants":[],"ew_metrics":{"blue_handheld_atak_pct":0,"blue_vehicle_fbcb2_pct":32,"blue_fm_voice_pct":48,"excalibur_gps_locked":true,"arty_cep_m":52.0,"cff_delay_mult":2.05,"radio_df_prob_per_tick_pct":2.5,"radio_df_30tick_cum_pct":54.0},"effect_summary":"18 km Tier-2 CSZ-181 INEW paralysis dome: handheld ATAK 0%, vehicle FBCB2 32%, Excalibur GNSS locked out (52 m ballistic CEP, 2.05x CFF lag), and 54% 30-tick VHF emitter DF."},"ADA_24_TOR_TUNGUSKA":{"id":"ADA_24_TOR_TUNGUSKA","kind":"ADA","subkind":"SHORAD","system":"62nd Reserve HQ-17A/PGZ-09","label":"62nd Reserve HQ-17A / PGZ-09 (15 km)","unit_label":"62-4 Assault CAB AD / INEW","serial_ids":["S43"],"paa_ids":["HIDE_24AD_BARASU"],"radius_m":15000.0,"color":"#fb7185","dash":"6,4","shorad_abort_pct":33.0,"max_suas_attrition_pct":68.0,"shutoff_on_kill_21_ew":false,"shutoff_variants":[],"effect_summary":"15 km Rear/Depth Defense HQ-17A & PGZ-09 umbrella shielding 62-4 Assault CAB assembly, CA-BDE ICP, and Barasu dispersed PCL-181/PHL-16 PAAs."}},"dispersedPaaPlaybooks":{"PAA_1":{"paaId":"PAA_1","code":"PAA-1","name":"PAA-1 \u00b7 North Granite Dispersed PCL-181 Complex","unit":"62nd Arty BN (1st & 2nd PCL-181 Btys)","systemMix":"9x PCL-181 155mm Truck SPH (40 km) + BL-904 CBR","primarySystem":"PCL-181 155mm SPH (40 km)","maxRangeM":40000.0,"scootDwellSec":55,"dispersionSpacingM":[840,1230],"subHides":[[330,560,"Plt 1A \u00b7 3x PCL-181 (NV 4893 2136)"],[-520,520,"Plt 1B \u00b7 3x PCL-181 (NV 4808 2132)"],[710,-190,"Plt 1C \u00b7 3x PCL-181 (NV 4931 2061)"]],"scootNote":"55s digital shoot-and-scoot: 3x 3-gun PCL-181 wadi platoons separated 840\u20131,230 m fire synchronized 40 km ERFB-BB / GP155 salvos onto K6 Granite & Iron Triangle, bounding 1.1 km before counterfire lands.","cuasEscortNote":"Escorted by 2x PGZ-09 35mm AHEAD SPAAGs (6 km) in passive EO/IR overwatch on AJ5/AJ6 benches + umbrella HQ-17A (15 km)."},"PAA_2":{"paaId":"PAA_2","code":"PAA-2","name":"PAA-2 \u00b7 781 Bowl Dispersed PHL-16 / PHL-11 Rocket PAA","unit":"78th GA PHL-16 Det [DS] & 62nd MRL Bty","systemMix":"6x PHL-16 370mm MRL (70 km) + 6x PHL-11 122mm MRL (40 km)","primarySystem":"PHL-16 370mm / PHL-11 122mm MRL (70 km)","maxRangeM":70000.0,"scootDwellSec":55,"dispersionSpacingM":[820,1040],"subHides":[[410,710,"Plt 2A \u00b7 2x PHL-16 70km (NV 5621 1251)"],[-410,710,"Plt 2B \u00b7 2x PHL-16 70km (NV 5539 1251)"],[630,-170,"Plt 2C \u00b7 3x PHL-11 40km (NV 5643 1163)"]],"scootNote":"55s digital MRL scoot: 2\u20133 launcher pods dispersed 820\u20131,040 m across 781 Bowl washes deliver 70 km precision C2/radar strikes and 40 km pass-isolation sheaves, displacing immediately to reload adits.","cuasEscortNote":"Guarded by dedicated PGZ-09 35mm AHEAD C-UAS section + HQ-17A 15 km TELAR screening against Gray Eagle & loitering munitions."},"PAA_3":{"paaId":"PAA_3","code":"PAA-3","name":"PAA-3 \u00b7 Siberia Rear Dispersed PCL-181 / PLL-05 Hide","unit":"62nd Arty BN (3rd PCL-181 Bty) & CAB PLL-05","systemMix":"6x PCL-181 155mm (40 km) + 6x PLL-05 120mm Gun-Mortar","primarySystem":"PCL-181 155mm / PLL-05 120mm (40 km)","maxRangeM":40000.0,"scootDwellSec":55,"dispersionSpacingM":[838,1280],"subHides":[[-120,460,"Plt 3A \u00b7 3x PCL-181 (NV 5208 0966)"],[-820,0,"Plt 3B \u00b7 3x PCL-181 (NV 5138 0920)"],[460,-460,"Plt 3C \u00b7 3x PLL-05 120mm (NV 5266 0874)"]],"scootNote":"55s automated digital fire-and-displace across three low-slope (0.5 deg) Siberia micro-wadis spaced 840\u20131,280 m apart covering Razish, John Wayne, and Tiefort North.","cuasEscortNote":"Protected by PGZ-09 twin-35mm AHEAD air-burst escort and FN-6 MANPADS teams on flanking 780 m Siberia spurs."},"PAA_4":{"paaId":"PAA_4","code":"PAA-4","name":"PAA-4 \u00b7 Barasu South Exploitation PLZ-05 / PHL-16 Complex","unit":"62-4 Assault CAB Fires Grp (PLZ-05 + PHL-11/16)","systemMix":"9x PLZ-05 / PCL-181 155mm (40 km) + 3x PHL-16 MRL (70 km)","primarySystem":"PLZ-05 155mm / PHL-16 MRL (70 km)","maxRangeM":70000.0,"scootDwellSec":55,"dispersionSpacingM":[820,1275],"subHides":[[540,140,"Plt 4A \u00b7 3x PLZ-05 155mm (NV 5774 1494)"],[-410,-710,"Plt 4B \u00b7 3x PLZ-05 155mm (NV 5679 1409)"],[410,-710,"Plt 4C \u00b7 3x PHL-16 70km (NV 5761 1409)"]],"scootNote":"55s digital shoot-and-scoot across 820\u20131,275 m Barasu flats supporting 62-4 Assault CAB shock commitment and deep 70 km counter-reserve interdiction.","cuasEscortNote":"Covered by 62-4 AD PGZ-09 35mm AHEAD pair & 15 km HQ-17A SHORAD ring anchored in Barasu West."},"PAA_5":{"paaId":"PAA_5","code":"PAA-5","name":"PAA-5 \u00b7 Leach Lake South Deep PHL-16 / PCL-181 Complex","unit":"78th Group Army Fires Bde [DS]","systemMix":"6x PHL-16 370mm Precision MRL (70 km) + 6x PCL-181 (40 km)","primarySystem":"PHL-16 370mm Precision MRL (70 km)","maxRangeM":70000.0,"scootDwellSec":55,"dispersionSpacingM":[835,1030],"subHides":[[0,480,"Plt 5A \u00b7 2x PHL-16 70km (NV 4550 2808)"],[-790,210,"Plt 5B \u00b7 2x PHL-16 70km (NV 4471 2781)"],[240,-420,"Plt 5C \u00b7 3x PCL-181 40km (NV 4574 2718)"]],"scootNote":"Deep Rear Defense 55s shoot-and-scoot across three 835\u20131,030 m playa rim hides ranging all of Fort Irwin out to 70 km with Beidou/INS guided 370mm salvos.","cuasEscortNote":"Shielded beneath 40 km HQ-16FE medium SAM umbrella and dedicated PGZ-09 35mm AHEAD point C-UAS."},"PAA_6":{"paaId":"PAA_6","code":"PAA-6","name":"PAA-6 \u00b7 Bitter Springs Dispersed PCL-181 / PHL-11 Complex","unit":"62nd Arty BN Southern Firepower Grp (ECOA 2)","systemMix":"6x PCL-181 155mm (40 km) + 3x PHL-11 122mm MRL (40 km)","primarySystem":"PCL-181 155mm / PHL-11 MRL (40 km)","maxRangeM":40000.0,"scootDwellSec":55,"dispersionSpacingM":[926,1196],"subHides":[[140,540,"Plt 6A \u00b7 3x PCL-181 40km (NV 5434 0194)"],[-330,-560,"Plt 6B \u00b7 3x PCL-181 40km (NV 5387 0084)"],[710,-190,"Plt 6C \u00b7 3x PHL-11 40km (NV 5491 0121)"]],"scootNote":"55s digital MRSI shoot-and-scoot across three 925\u20131,200 m Bitter Springs East washes isolating K4 Whale Gap, Whale Mountain OPs, and Langford approaches.","cuasEscortNote":"Escorted by roving PGZ-09 35mm AHEAD SPAAG (6 km) and Bitter North HQ-17A 15 km SHORAD."}},"aft10DefiladePockets":[{"id":"AFT10_GRANITE_ECHO","label":"AFT-10 Pocket 1 \u00b7 Echo Reverse-Slope Wadi","x":545700.0,"y":3922200.0,"xy":[545700.0,3922200.0],"mgrs":"11S NV 4570 2220","targetSector":"K6 Granite Pass & Wormhole EA (5.3 km)","range_m":10000.0,"distBehindPassKm":5.34,"elev_m":972.8,"slope_deg":0.5,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"100% masked behind Granite North ridge (5.3 km behind K6); fires 10 km TV/IIR fiber-optic top-attack missiles cued by NAI 103/201 crest FOs."},{"id":"AFT10_BARIUM_BARASU","label":"AFT-10 Pocket 2 \u00b7 Barium South Defilade Draw","x":554200.0,"y":3916100.0,"xy":[554200.0,3916100.0],"mgrs":"11S NV 5420 1610","targetSector":"K-Bar Cut, Alpha/Bravo & Barium Throats (4.5 km)","range_m":10000.0,"distBehindPassKm":4.52,"elev_m":816.2,"slope_deg":1.5,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"Depth Defense reverse-slope wadi 4.5 km south of K-Bar/Barium; unjammable fiber-optic lock covers all three northeastern pass exits."},{"id":"AFT10_RAZISH_780","label":"AFT-10 Pocket 3 \u00b7 Hill 780 / Razish East Wash","x":547100.0,"y":3911500.0,"xy":[547100.0,3911500.0],"mgrs":"11S NV 4710 1150","targetSector":"K1 Razish Throat & Belt Grizzly EA (3.2 km)","range_m":10000.0,"distBehindPassKm":3.21,"elev_m":682.7,"slope_deg":0.1,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"Zero-LOS defilade pocket 3.2 km behind K1 Razish & Hill 780; defeats Blue breachers in Belt Grizzly from outside direct-fire/Javelin reach."},{"id":"AFT10_SIBERIA_JW","label":"AFT-10 Pocket 4 \u00b7 Siberia Hinge Reverse Wadi","x":550100.0,"y":3906000.0,"xy":[550100.0,3906000.0],"mgrs":"11S NV 5010 0600","targetSector":"John Wayne Pass, Foothills & Eastwood EA (5.3 km)","range_m":10000.0,"distBehindPassKm":5.32,"elev_m":593.9,"slope_deg":1.0,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"5.3 km behind John Wayne Pass inside Siberia South draw; interlocks 10 km NLOS top-attack across John Wayne, Eastwood, and Crash Hill."},{"id":"AFT10_VOD_781_SOUTH","label":"AFT-10 Pocket 5 \u00b7 781 South / School Bus Wash","x":553900.0,"y":3903600.0,"xy":[553900.0,3903600.0],"mgrs":"11S NV 5390 0360","targetSector":"Valley of Death & Tiefort East Flank (4.3 km)","range_m":10000.0,"distBehindPassKm":4.34,"elev_m":553.6,"slope_deg":1.1,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"Tucked 4.3 km east of Valley of Death inside School Bus lower wash; strikes targets entering VOD or Noah DZ without exposing hull thermal signature."},{"id":"AFT10_BITTER_WHALE","label":"AFT-10 Pocket 6 \u00b7 Bitter Springs West Pocket","x":550600.0,"y":3899300.0,"xy":[550600.0,3899300.0],"mgrs":"11S NU 5060 9930","targetSector":"K4 Whale Gap & Alvord North Approach (3.4 km)","range_m":10000.0,"distBehindPassKm":3.43,"elev_m":420.7,"slope_deg":0.0,"system":"AFT-10 (HJ-10) Fiber-Optic NLOS ATGM","tacticalNote":"3.4 km east of K4 Whale Gap behind Whale Mountain northern spur; seals Belt WOLF and Alvord South Gap with 10 km NLOS top-attack."}],"decisionPoints":[{"id":"DP-1","label":"DP-1 H-60 INEW & ASN-301 Paralysis Cue","xy":[559400.0,3916740.0],"mgrs":"11S NV 5940 1674","linked_nais":["NAI 208","NAI 203","NAI 204"],"trigger_rule":"62nd Ops Spt BN activates 18 km CSZ-181 Tier-2 INEW jamming and launches ASN-301 anti-radiation loiterers at H-60 across Barasu / Barium or Bitter Springs corridors ahead of 62-1/62-2 CAB lead elements.","s2_action":"Enforce <=30s AN/TPQ-53 radar radiate-and-scoot EMCON, verify fiber-remoted TOC links, confirm OPAA main-effort corridor (Central ECOA 1 vs Whale Southern ECOA 2), and cue MICO TLS DF onto CSZ-181 emitters."},{"id":"DP-2","label":"DP-2 18\u00b0\u201332\u00b0 High-Seam 62-3 Mtn CAB Flank","xy":[549001.0,3919107.0],"mgrs":"11S NV 4900 1911","linked_nais":["NAI 201","NAI 209","NAI 210"],"trigger_rule":"62-3 Light/Mtn CAB commits ZTQ-15 mountain light tanks (<=32 deg) and CSK-181 HJ-12/CH-901 squads along 18\u00b0\u201332\u00b0 crag shoulders at K-Bar Cut, Patton Pass, or K18/K21 ridges bypassing valley FASCAM.","s2_action":"Vector flank high-crag Javelin OPs to block 18\u00b0\u201332\u00b0 shoulders ahead of ZTQ-15 climb, enforce >=2.5 km ISV Dismount Line under cliff thermal masks against CH-901 loitering swarms, and register 120mm mortar screening sheaves."},{"id":"DP-3","label":"DP-3 <55s BL-904/PCL-181 CF & ICP/INEW HPT","xy":[557200.0,3914800.0],"mgrs":"11S NV 5720 1480","linked_nais":["NAI 208","NAI 207","NAI 204"],"trigger_rule":"BL-904 counter-battery radar and dispersed 3-platoon PCL-181 (40 km) / PHL-16 (70 km) PAAs initiate <55s digital MRSI prep while 62nd CA-BDE ICP coordinates 62-4 Assault CAB commitment from Barasu.","s2_action":"Execute System-vs-System HPT strike on 62nd ICP & CSZ-181 INEW node (S20) to trigger OPAA's 8->28 min C2 paralysis cliff (0.74x drag), and target SX2190 ammo transloads / wadi scoot bottlenecks inside the 55s PCL-181 loop."},{"id":"DP-4","label":"DP-4 GSL-130 28m Breach & AFT-10 10km NLOS","xy":[549700.0,3901200.0],"mgrs":"11S NV 4970 0120","linked_nais":["NAI 312","NAI 401","NAI 404","NAI 407"],"trigger_rule":"In offense, GSL-130 assault breachers push to obstacle edges for a 28-min dual 120m line-charge breach under ZTZ-99A JD-3 dazzler overwatch; in defense, reverse-slope AFT-10 pockets fire 10 km fiber-optic NLOS top-attack from 3\u20136.5 km depth.","s2_action":"Prioritize passive oblique IIR Javelin kills on lead GSL-130 line-charge decks from >20 deg crags outside JD-3 laser cones; in Blue offense, drop 120mm WP/HC obscuration to blind crest FOs and sever AFT-10 fiber-optic video guidance."}],"uasOrbits":{"RED_ORLAN10_CENTRAL":{"id":"RED_ORLAN10_CENTRAL","name":"62nd Recon ASN-209 (Deep/Central ISR-Strike)","platform":"ASN-209 Medium UAS","role":"ATP 7-100.3 Deep Area & Frontier Sensor-Fires Loop cueing 40 km PCL-181 & 70 km PHL-16 salvos over Iron Triangle, Granite Bowl & Razish"},"RED_LEER3_EW":{"id":"RED_LEER3_EW","name":"62nd Ops Spt ASN-301 / INEW Surge (Anti-Rad & DF)","platform":"ASN-301 Anti-Rad Swarm + INEW Relay","role":"Deep Area H-60 anti-radiation radar hunt (AN/TPQ-53 / Sentinel) & 18 km Tier-2 CSZ-181 VHF/GNSS paralysis orbit launched from S20"},"RED_ZALA_WHALE":{"id":"RED_ZALA_WHALE","name":"62-3 Recon CH-901 Loitering Swarm (Whale / Bitter)","platform":"CH-901 Loitering Munition Swarm","role":"Frontal Blocking & Southern High-Seam EO/IR loitering hunter-killer screen over Bitter Springs & K4 Whale Gap"}},"firesProfile":{"spHowitzerSystem":"PCL-181 / PLZ-05 155mm SP","spHowitzerRangeM":40000.0,"mrlStandardSystem":"PHL-11 122mm Modular MRL","mrlStandardRangeM":40000.0,"mrlDeepSystem":"PHL-16 370mm Precision MRL","mrlDeepRangeM":70000.0,"cbRadarSystem":"BL-904 Phased-Array CBR","scootDwellSec":55,"scootIntervalMin":4},"envelopeRoleMap":{"DEEP_AREA":{"spaceId":"DEEP_AREA","spaceOrder":1,"spaceTitle":"Deep Area","label":"DEEP AREA \u00b7 ASN-209/301 ISR-Strike & CSZ-181 INEW","shortLabel":"DEEP AREA","groupLabel":"ISR-Strike & INEW Group","systems":"ASN-209 EO/SAR \u00b7 ASN-301 Anti-Rad \u00b7 CSZ-181 (18 km)","orbits":[{"id":"RED_ORLAN10_CENTRAL","name":"62nd Recon ASN-209 (Deep/Central ISR-Strike)","platform":"ASN-209 Medium UAS","spanLabel":"15\u201330 km fwd","role":"Deep Area EO/IR/GMTI sensor-shooter relay cueing 40 km PCL-181 & 70 km PHL-16 strikes"},{"id":"RED_LEER3_EW","name":"62nd Ops Spt ASN-301 / INEW Surge (Anti-Rad & DF)","platform":"ASN-301 Loitering Anti-Rad + INEW","spanLabel":"15\u201328 km deep","role":"H-60 anti-radiation loiter hunting AN/TPQ-53 & Sentinel emitters paired with 18 km CSZ-181 jamming"},{"id":"RED_ZALA_WHALE","name":"62-3 Recon CH-901 Loitering Swarm (Whale / Bitter)","platform":"CH-901 Loitering Munition Pod","spanLabel":"7\u201315 km fwd","role":"Frontal Blocking & High-Seam loitering swarm hunting Blue scouts and parked M1301 ISVs"}]},"DISRUPTION":{"spaceId":"FRONTAL_BLOCKING","spaceOrder":2,"spaceTitle":"Frontal Blocking Zone","label":"FRONTAL BLOCKING \u00b7 62nd Recon & CH-901","shortLabel":"FRONTAL BLOCKING","groupLabel":"Recon / Screen & Loitering Group","systems":"CSK-181 \u00b7 JRVG-1 \u00b7 CH-901 Swarms \u00b7 FN-6"},"MAIN_DEFENSE":{"spaceId":"FRONTIER_DEFENSE","spaceOrder":3,"spaceTitle":"Frontier Defense Zone","label":"FRONTIER DEFENSE \u00b7 Frontier Def Grp & GBL-130","meLabel":"FRONTIER DEFENSE \u00b7 Frontier Def Grp & GBL-130","seLabel":"HIGH-SEAM / FLANK BLOCK \u00b7 62-3 Mtn CAB (\u226432\u00b0)","shortLabel":"FRONTIER DEFENSE","groupLabel":"Frontier Defense & High-Seam Blocking Group","systems":"GBL-130 \u00b7 ZBD-04A \u00b7 HJ-12 \u00b7 ZTQ-15 (\u226432\u00b0)"},"MAIN_DEFENSE_SE":{"spaceId":"FRONTIER_HIGH_SEAM","spaceOrder":3,"spaceTitle":"Frontier High-Seam / Flank Zone","label":"HIGH-SEAM / FLANK BLOCK \u00b7 62-3 Mtn CAB (\u226432\u00b0)","shortLabel":"HIGH-SEAM / FLANK BLOCK (\u226432\u00b0)","groupLabel":"High-Seam Mountain Flank Blocking Group","systems":"ZTQ-15 (\u226432\u00b0) \u00b7 CSK-181 \u00b7 HJ-12 \u00b7 CH-901"},"STRIKING":{"spaceId":"DEPTH_DEFENSE","spaceOrder":4,"spaceTitle":"Depth Defense Zone","label":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-4 CATK","shortLabel":"DEPTH DEFENSE & AFT-10 NLOS","groupLabel":"Depth NLOS Defilade & Counterattack Group","systems":"AFT-10 10km Fiber-Optic NLOS \u00b7 ZTZ-99A Shock CATK"},"FIRES_SUPPORT":{"spaceId":"REAR_DEFENSE","spaceOrder":5,"spaceTitle":"Rear Defense Zone","label":"REAR DEFENSE \u00b7 Dispersed PCL-181/PHL-16 (55s) & ICP","shortLabel":"REAR DEFENSE & DISPERSED FIRES","groupLabel":"Firepower Strike, Air Defense & ICP C2 Group","systems":"3-Plt PCL-181 (40km) \u00b7 PHL-16 (70km) \u00b7 HQ-16FE/17A \u00b7 ICP"},"SHIELDING":{"spaceId":"FRONTAL_BLOCKING","spaceOrder":2,"spaceTitle":"Frontal Blocking Zone","label":"FRONTAL BLOCKING & BAIT \u00b7 62nd Recon & CH-901","shortLabel":"FRONTAL BLOCKING","groupLabel":"Frontal Blocking & Canalizing Group","systems":"CSK-181 \u00b7 ZBL-08 Delay \u00b7 CH-901 Swarms"},"CAR_STRIKE":{"spaceId":"DEPTH_DEFENSE","spaceOrder":4,"spaceTitle":"Depth Defense Zone","label":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-4 CATK","shortLabel":"DEPTH DEFENSE & AFT-10 NLOS","groupLabel":"Depth Counterattack & NLOS Kill-Sack Group","systems":"ZTZ-99A Shock CATK \u00b7 AFT-10 10km NLOS"},"FIXING_SBF":{"spaceId":"FIX_BREACH_GRP","spaceOrder":2,"spaceTitle":"Fixing & Breaching Group","label":"FIX & BREACH GRP \u00b7 GSL-130 (28m) & ZTQ-15 SBF","shortLabel":"FIX & BREACH GRP","groupLabel":"Fixing, 5km SBF & 120m Line-Charge Breach Group","systems":"GSL-130 (28m) \u00b7 ZTZ-99A/ZTQ-15 SBF"},"MAIN_ASSAULT":{"spaceId":"MAIN_ATTACK_GRP","spaceOrder":3,"spaceTitle":"Main Attack Group","label":"MAIN ATTACK GRP \u00b7 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)","shortLabel":"MAIN ATTACK GRP","groupLabel":"4:1 Armored Shock Rupture Group","systems":"ZTZ-99A (JD-3) \u00b7 ZBD-04A (\u226428\u00b0)"},"FOLLOW_SUPPORT":{"spaceId":"FRONTIER_HIGH_SEAM","spaceOrder":3,"spaceTitle":"High-Seam & Follow Group","label":"HIGH-SEAM / FLANK GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","shortLabel":"HIGH-SEAM / FLANK (\u226432\u00b0)","groupLabel":"18\u00b0\u201332\u00b0 Shoulder & Follow-and-Support Group","systems":"ZTQ-15 (\u226432\u00b0) \u00b7 CSK-181 \u00b7 CH-901"},"EXPLOIT_FORCE":{"spaceId":"ICP_RESERVE_GRP","spaceOrder":5,"spaceTitle":"C2, Reserve & Exploitation Group","label":"ICP & SHOCK EXPLOIT \u00b7 62-4 Assault CAB (+16m)","shortLabel":"ICP & 62-4 EXPLOIT","groupLabel":"ICP Synchronization & 2nd-Echelon Shock Reserve","systems":"62-4 ZTZ-99A \u00b7 PHL-16 70km \u00b7 ICP C2"},"FEINT_FIX":{"spaceId":"ISR_INEW_GRP","spaceOrder":1,"spaceTitle":"Deep ISR, INEW & Feint Group","label":"ISR/INEW & FEINT GRP \u00b7 CSZ-181 & 62-1 Fixing","shortLabel":"ISR/INEW & FEINT","groupLabel":"H-60 System Paralysis & Corridor Feint Group","systems":"CSZ-181 (18km) \u00b7 ASN-301 \u00b7 ZBL-08"},"SEAM_INFIL":{"spaceId":"FRONTIER_HIGH_SEAM","spaceOrder":2,"spaceTitle":"High-Seam Infiltration Group","label":"HIGH-SEAM INFIL GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","shortLabel":"HIGH-SEAM INFIL (\u226432\u00b0)","groupLabel":"18\u00b0\u201332\u00b0 Multi-Seam Mountain Infiltration Group","systems":"ZTQ-15 (\u226432\u00b0) \u00b7 CSK-181 \u00b7 HJ-12 \u00b7 CH-901"},"BYPASS_FORCE":{"spaceId":"MAIN_ATTACK_GRP","spaceOrder":3,"spaceTitle":"Multi-Axis Bypass Group","label":"MULTI-AXIS BYPASS GRP \u00b7 62-1 / 62-2 & CH-901","shortLabel":"MULTI-AXIS BYPASS","groupLabel":"High-Tempo Flank Bypass & Loitering Strike Group","systems":"ZBL-08 / ZBD-04A \u00b7 CH-901 \u00b7 HQ-17A"},"byEnvelopeId":{"ENV_DISRUPT":"FRONTAL BLOCKING \u00b7 62nd Recon & CH-901","ENV_MAIN_212":"FRONTIER DEFENSE \u00b7 Frontier Def Grp & GBL-130","ENV_FLANK_213":"HIGH-SEAM / FLANK BLOCK \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_CAR":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-4 CATK","ENV_FIRES":"REAR DEFENSE \u00b7 Dispersed PCL-181/PHL-16 (55s) & ICP","ENV_SHIELD":"FRONTAL BLOCKING & BAIT \u00b7 62nd Recon & CH-901","ENV_STRIKE":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-2 Kill-Sack","ENV_FIX_BREACH":"FIX & BREACH GRP \u00b7 GSL-130 (28m) & ZTQ-15 SBF","ENV_ASSAULT_212":"MAIN ATTACK GRP \u00b7 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)","ENV_FS_213":"HIGH-SEAM / FLANK GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_EXPLOIT_214":"ICP & SHOCK EXPLOIT \u00b7 62-4 Assault CAB (+16m)","ENV_FEINT_211":"ISR/INEW & FEINT GRP \u00b7 CSZ-181 & 62-1 Fixing","ENV_SEAM_212":"HIGH-SEAM INFIL GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_BYPASS_213":"MULTI-AXIS BYPASS GRP \u00b7 62-1 / 62-2 & CH-901"},"byPostureAndId":{"AREA_DEFENSE":{"ENV_DISRUPT":"FRONTAL BLOCKING \u00b7 62nd Recon & CH-901","ENV_MAIN_212":"FRONTIER DEFENSE \u00b7 Frontier Def Grp & GBL-130","ENV_FLANK_213":"HIGH-SEAM / FLANK BLOCK \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_CAR":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-4 CATK","ENV_FIRES":"REAR DEFENSE \u00b7 Dispersed PCL-181/PHL-16 (55s) & ICP"},"MOBILE_DEFENSE":{"ENV_SHIELD":"FRONTAL BLOCKING & BAIT \u00b7 62nd Recon & CH-901","ENV_STRIKE":"FRONTIER / DEPTH KILL-SACK \u00b7 AFT-10 10km NLOS & 62-2","ENV_CAR":"DEPTH DEFENSE \u00b7 AFT-10 10km NLOS & 62-4 CATK","ENV_FIRES":"REAR DEFENSE \u00b7 Dispersed PCL-181/PHL-16 (55s) & ICP"},"OFFENSE_INTEGRATED":{"ENV_FIX_BREACH":"FIX & BREACH GRP \u00b7 GSL-130 (28m) & ZTQ-15 SBF","ENV_ASSAULT_212":"MAIN ATTACK GRP \u00b7 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)","ENV_FS_213":"HIGH-SEAM / FLANK GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_EXPLOIT_214":"ICP & SHOCK EXPLOIT \u00b7 62-4 Assault CAB (+16m)","ENV_FIRES":"FIREPOWER & AD GRP \u00b7 Dispersed PCL-181/PHL-16 (55s)"},"OFFENSE_DISPERSED":{"ENV_FEINT_211":"ISR/INEW & FEINT GRP \u00b7 CSZ-181 & 62-1 Fixing","ENV_SEAM_212":"HIGH-SEAM INFIL GRP \u00b7 62-3 Mtn CAB (\u226432\u00b0)","ENV_BYPASS_213":"MULTI-AXIS BYPASS GRP \u00b7 62-1 / 62-2 & CH-901","ENV_EXPLOIT_214":"ICP & DEPTH EXPLOIT \u00b7 62-4 Assault CAB (+18m)","ENV_FIRES":"DISPERSED FIREPOWER GRP \u00b7 3-Plt PCL-181/PHL-16 (55s)"}}}}};
 
   const OLVANA_TEXT_ALIAS_RULES = [
-    [/SA-22\s+Pantsir(?:-S1)?\s*\/\s*SA-15(?:\s+Tor)?/gi, "HQ-17A / PGZ-09"],
+    [/\bTC\s+7-100\.2\b/gi, "ATP 7-100.3"],
+    [/\bDisruption[- ]Zone\b/gi, "Frontal Blocking Zone"],
+    [/\bMain\s+Battle[- ]Zone\b/gi, "Frontier / Depth Defense Zone"],
+    [/\bBattle[- ]Zone\b/gi, "Frontier / Depth Defense Zone"],
+    [/\bSupport[- ]Zone\b/gi, "Rear Defense & Firepower Strike Zone"],
+    [/\b(?:Three|3)[- ]Zone\b/gi, "Five-Space Multi-Zone"],
+    [/<90s\s+scoot|\b90s\s+(?:4-bay\s+)?scoot\b/gi, "<55s scoot"],
+    [/SA-22\s+Pantsir(?:-S1)?\s*\/\s*SA-15(?:\s+Tor(?:-M2)?)?/gi, "HQ-17A / PGZ-09"],
     [/SA-22\s+Pantsir(?:-S1)?/gi, "HQ-17A"],
-    [/Pantsir(?:-S1)?/gi, "HQ-17A"],
-    [/SA-15\s*\/\s*SA-17/gi, "HQ-17A / HQ-16"],
-    [/SA-15\s*\/\s*22/gi, "HQ-17A / PGZ-09"],
-    [/SA-15(?:\s+Tor(?:-M2)?)?/gi, "HQ-17A"],
-    [/SA-17(?:\s+Buk(?:-M2)?)?/gi, "HQ-16FE"],
-    [/SA-22/gi, "HQ-17A"],
-    [/2S6M1?\s+Tunguska(?:-M)?|2S6M/gi, "PGZ-09 35mm SPAAG"],
-    [/ZSU-23-4(?:M4)?(?:\s+Shilka)?/gi, "PGZ-09 35mm SPAAG"],
-    [/SA-18(?:\s+Igla)?|SA-24(?:\s+Verba)?|Verba\s+MANPADS/gi, "FN-6 MANPADS"],
-    [/9S18M1|9S80(?:\s+Dog\s+Ear)?/gi, "HQ-17A / HQ-16 Acquisition Radar"],
+    [/\bPantsir(?:-S1)?\b/gi, "HQ-17A"],
+    [/SA-17\s*\/\s*(?:SA-)?22/gi, "HQ-16FE / HQ-17A"],
+    [/SA-15\s*\/\s*(?:SA-)?17/gi, "HQ-17A / HQ-16FE"],
+    [/SA-15\s*\/\s*(?:SA-)?22/gi, "HQ-17A / PGZ-09"],
+    [/SA-19\s*\/\s*(?:SA-)?18/gi, "PGZ-09 / FN-6"],
+    [/SA-15(?:\s+Tor(?:-M2)?)?|\bTor-M2?\b|\bTor\s+AD\b|\bTor\/Tunguska\b/gi, "HQ-17A"],
+    [/SA-17(?:\s+Buk(?:-M2)?)?|\bBuk(?:-M2)?\b/gi, "HQ-16FE"],
+    [/SA-22\b/gi, "HQ-17A"],
+    [/2S6M1?\s+Tunguska(?:-M1?)?|\b2S6M?\b|SA-19(?:\s+Tunguska(?:-M1?)?)?|\bTunguska(?:-M1?)?\b/gi, "PGZ-09"],
+    [/ZSU-23-4(?:M4)?(?:\s+Shilka)?|\bZSU-23\b|\bShilka\b/gi, "PGZ-09 35mm SPAAG"],
+    [/(?:9K333\s+)?Verba\s*\/\s*SA-18(?:\s+MANPADS)?/gi, "FN-6 MANPADS"],
+    [/SA-18(?:\s+Igla(?:-S)?)?|SA-24(?:\s+Verba)?|\b(?:9K333\s+)?Verba(?:\s+MANPADS)?\b|\bIgla(?:-S)?(?:\s+MANPADS)?\b/gi, "FN-6"],
+    [/9S18M1(?:\s+Kupol)?|\bSnow\s+Drift(?:\s+TAR)?\b|\bKupol(?:\s+radar)?\b/gi, "HQ-16 Acq Radar"],
+    [/9S80(?:\s+Dog\s+Ear)?|\bDog\s+Ear(?:\s+AD)?(?:\s+C2)?\b|\bDog\s+Ear\b/gi, "OPAA AD C2"],
     [/2S19M1\s+Msta-S\s*\(152mm\s+SP\)/gi, "PCL-181 / PLZ-05 (155mm SP)"],
-    [/2S19(?:M1)?\s*\/\s*BM-21(?:\s+Grad)?/gi, "PCL-181 / PHL-11"],
-    [/2S19M1|2S19s?/gi, "PCL-181 / PLZ-05"],
-    [/2A65(?:\s+Msta-B)?/gi, "PCL-181 155mm"],
-    [/2B11(?:\s+120mm)?|2S12\s+Sani|2B16\s+Nona-K/gi, "PLL-05 120mm"],
-    [/152mm/gi, "155mm"],
+    [/2S19(?:M1|M2)?\s+Msta-S/gi, "PCL-181 / PLZ-05"],
+    [/2S19(?:M1|M2)?\s*\/\s*BM-21(?:\s+Grad)?/gi, "PCL-181 / PHL-11"],
+    [/2S19(?:M1|M2|s)?\b|\bMsta-S\b|\b2S3M?\b/gi, "PCL-181 / PLZ-05"],
+    [/2A65(?:\s+Msta-B)?(?:\s+Towed)?(?:\s+152mm)?|\bMsta-B\b|\bD-30\b/gi, "PCL-181 155mm"],
+    [/2B11(?:\s+120mm)?|2S12(?:\s+Sani)?(?:\s+120mm)?|2B16(?:\s+Nona-K)?|\b2S9\s+Nona\b/gi, "PLL-05 120mm"],
+    [/\b152\s*mm\b/gi, "155mm"],
+    [/\bKrasnopol\b/gi, "GP155 Laser"],
     [/BM-21\s+Grad\s*\/\s*9A52(?:-4)?\s+Tornado-S/gi, "PHL-11 / PHL-16"],
-    [/BM-21(?:\s+Grad)?/gi, "PHL-11 / PHL-16"],
-    [/9A52(?:-4)?(?:\s+Tornado-S)?/gi, "PHL-16"],
+    [/BM-21(?:\s+Grad)?|\bTornado-G\b/gi, "PHL-11 / PHL-16"],
+    [/9A52(?:-4)?(?:\s+Tornado-S)?|\bTornado-S\b/gi, "PHL-16"],
     [/9A51(?:\s+Prima)?/gi, "PHL-11 / PHL-16"],
-    [/\bGrad\b/g, "PHL-11"],
-    [/9M133\s+AT-14\s+Kornet|AT-14\s+Kornet/gi, "AFT-10 / HJ-12"],
-    [/AT-14s?/gi, "AFT-10 / HJ-12"],
-    [/\bKornets?\b/gi, "AFT-10 / HJ-12"],
+    [/\bPrima-1(?:\s+Radar)?\b/gi, "BL-904 / Met Radar"],
+    [/\bGrad\b/gi, "PHL-11"],
+    [/1L219M?\s+Zoopark-1M?|\bZoopark(?:-1M?)?(?:\s+CBR)?\b/gi, "BL-904 CBR"],
+    [/\bSNAR-10M1?\b/gi, "BL-904 / JY-27A"],
+    [/9P163(?:-M)?\s*(?:9M133\s+|AT-14\s+)?(?:Kornet|AFT-10)?/gi, "AFT-10"],
+    [/9M133\s+AT-14\s+Kornet|AT-14\s+Kornet(?:-EM?)?|AT-14\s+Spriggan/gi, "AFT-10 / HJ-12"],
+    [/\bAT-14[A-Z0-9-]*s?\b/gi, "AFT-10 / HJ-12"],
+    [/\bKornets?(?:-EM?)?\b/gi, "HJ-12"],
+    [/\b(?:9M113M?\s+)?Konkurs(?:-M)?\b|\bAT-5B?\b|\b9K115\s+Metis\b|\bBastion\s+ATGMs?\b/gi, "HJ-12"],
+    [/30mm\s+2A72|30mm\s+2A42|\b2A72\b|\b2A42\b/gi, "30mm ZPT-99"],
+    [/\b2A70\b/gi, "100mm ZPL-04"],
+    [/\b14\.5mm\s+KPVT\b|\bKPVT\b/gi, "12.7mm QJC-88"],
     [/BRM-3K(?:\s+Rys)?\s*\/\s*PRP-4M/gi, "CSK-181 Recon / JRVG-1"],
-    [/BRM-3K(?:\s+Rys)?|PRP-4M/gi, "CSK-181 Recon / JRVG-1"],
-    [/1RL133(?:-1)?\s+(?:Credo|Kredo)(?:-1E|-M1)?|PSNR-8/gi, "OPAA GSR"],
-    [/\bCredo(?:-1E|-M1)?\b/gi, "OPAA GSR"],
-    [/BRDM-2|Tigr-M/gi, "CSK-181"],
-    [/Orlan-10\s*\/\s*Leer-3/gi, "ASN-209 / OPAA INEW"],
-    [/Orlan-10|Forpost(?:-R)?/gi, "ASN-209 / CH-901"],
-    [/ZALA\s+T-16|Lancet/gi, "CH-901"],
-    [/R-330Zh\s+Zhitel|RB-341V\s+Leer-3|Borisoglebsk-2|RP-377L\s+Lorandit/gi, "OPAA C4ISR/EW Jammer"],
-    [/R-330Zh|Leer-3|Zhitel/gi, "OPAA C4ISR/EW Jammer"],
-    [/1L219M?\s+Zoopark-1M?|Zoopark(?:-1M?)?/gi, "BL-904 Counter-Battery Radar"],
+    [/BRM-3K(?:\s+Rys)?|PRP-4M(?:\s+Argus)?/gi, "CSK-181 Recon"],
+    [/1RL133(?:-1)?\s+(?:Credo|Kredo|Tall\s+Mike)(?:-1E|-M1)?|\bPSNR-8\b|\bTall\s+Mike\b/gi, "OPAA GSR"],
+    [/\b(?:Credo|Kredo)(?:-1E|-M1)?\b/gi, "OPAA GSR"],
+    [/\b(?:BRDM-2|Tigr-M)\b/gi, "CSK-181"],
+    [/Orlan-10\s*\/\s*Leer-3/gi, "ASN-209 / CSZ-181 INEW"],
+    [/Orlan-(?:10|30)|Forpost(?:-R)?/gi, "ASN-209"],
+    [/\bOrlan\b/gi, "ASN-209"],
+    [/ZALA\s*\/\s*LANCET(?:-3)?|\bZALA\s+T-16\b|\bLancet(?:-3)?\b/gi, "CH-901"],
+    [/\bCH-901\s*\/\s*ZALA\b|\bZALA\s*\/\s*CH-901\b/gi, "CH-901"],
+    [/\bZALA\b/gi, "CH-901"],
+    [/R-330Zh\s+Zhitel|RB-341V\s+Leer-3|Borisoglebsk-2|RP-377L\s+Lorandit/gi, "CSZ-181 INEW"],
+    [/\b(?:R-330[A-Za-z0-9-]*|RB-341V|Leer-3|Zhitel|Borisoglebsk|Lorandit)\b/gi, "CSZ-181 INEW"],
+    [/\bR-149(?:BMR|MA1|[A-Za-z0-9-]*)?\b/gi, "CSK-181 C2"],
+    [/1V13\s*\/\s*1V14|\b1V1[234]M?\b/gi, "OPAA Digital FDC"],
     [/BAT-2\s*\/\s*(?:GMZ-3|MDK-3)|GMZ-3\s*\/\s*(?:UMZ|TM-62M)/gi, "GSL-130 Breacher / GBL-130 Minelayer"],
-    [/BAT-2|IMR-3M|MDK-3|BTM-4M/gi, "GSL-130 Breacher"],
-    [/GMZ-3|UMZ|TM-62M|PTM-3/gi, "GBL-130 Minelayer"],
+    [/UR-77(?:\s+Meteorit)?|\b(?:BAT-2|IMR-3M?|MDK-3|BTM-3|BTM-4M|BMR-3M)\b/gi, "GSL-130 Breacher"],
+    [/\b(?:GMZ-3|UMZ|TM-62M?|PTM-3)\b/gi, "GBL-130 Minelayer"],
     [/Mi-8(?:AMTSh)?\s*\/\s*Ka-52/gi, "Z-20 / Z-10"],
     [/\bMi-8(?:AMTSh)?\b/gi, "Z-20"],
-    [/\b(?:Ka-52|Mi-24P?|Mi-35M)\b/gi, "Z-10"],
-    [/KamAZ(?:-5350)?/gi, "SX2190"],
-    [/1V13\s*\/\s*1V14|1V14|1V12M/gi, "OPAA Digital FDC"],
-    [/BTR-80As?|BTR-82As?|BTR-90/gi, "ZBL-08"],
-    [/BMP-3M|BMP-3|BMP-2/gi, "ZBD-04A"],
-    [/T-90M|T-90A|T-72B3|T-80B/gi, "ZTZ-99A / ZTQ-15"],
-    [/SHTORA_IR_AEROSOL|Shtora/gi, "JD-3_LASER_IR_AEROSOL"],
+    [/\b(?:Ka-52|Mi-24P?|Mi-28N?|Mi-35M?)\b/gi, "Z-10"],
+    [/\bKamAZ(?:-5350)?\b|\bUral-4320\b/gi, "SX2190"],
+    [/BTR-82A\s*\/\s*BTR-80A|BTR-80A\s*\/\s*BTR-82A/gi, "ZBL-08"],
+    [/\bBTR-(?:80|82|90|60|70)[A-Z0-9-]*s?\b/gi, "ZBL-08"],
+    [/\bBTRs?\b/gi, "ZBL-08"],
+    [/BMP-3M\s*\/\s*BMP-2M?/gi, "ZBD-04A"],
+    [/\bBMP-[123][A-Z0-9-]*s?\b|\bBMPs?\b|\bBMD-[1234]M?s?\b|\bMT-LBs?\b/gi, "ZBD-04A"],
+    [/T-90[AM]?\s*\/\s*T-72B3M?/gi, "ZTZ-99A / ZTQ-15"],
+    [/\bT-(?:90|80|72|64)[A-Z0-9-]*s?\b/gi, "ZTZ-99A / ZTQ-15"],
+    [/SHTORA_IR_AEROSOL|\bShtora(?:-1)?\b|\bArena(?:-M)?\b/gi, "JD-3 Laser/APS"],
     [/11th\s+ACR(?!\s*\(OPAA\s+Role\))/gi, "11th ACR (OPAA Role)"],
+    [/\bDonovian\s+Ground\s+Forces\b/gi, "Olvana People's Army (OPAA)"],
+    [/\bDonovian\b/gi, "Olvanan"],
+    [/\bDonovia\b/gi, "Olvana"],
+    [/\bDGF\b/g, "OPAA"],
+    [/\b2E\s+24TH\s+TK\b/gi, "2E 63RD CAB"],
+    [/\b2nd\s+(?:Div\s+)?(?:Recon|REC)(?:\s+BN)?\b|\b2\s+REC\b/gi, "62nd Recon"],
+    [/\b211th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-1st Med CAB"],
+    [/\b212th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-2nd Hvy CAB"],
+    [/\b213th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-3rd Mtn CAB"],
+    [/\b214th(?:\s+Tank(?:\s+BN)?)?\b/gi, "62-4th Assault CAB"],
+    [/\b241st(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-1st Assault CAB"],
+    [/\b242nd(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-2nd Assault CAB"],
+    [/\b243rd(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-3rd Hvy CAB"],
+    [/\b251st(?:\s+SP)?(?:\s+FA)?(?:\s+BN)?\b|\b251\s+FA\b|\b2511(?:\s+MRL)?(?:\s+Bty)?\b/gi, "62nd PCL/PHL Arty"],
+    [/\b1-2\/21(?:\s+FA)?\b/gi, "1-2/62 PCL"],
+    [/\b([1-3])\/211\b/gi, "$1/62-1"],
+    [/\b([1-3])\/212\b/gi, "$1/62-2"],
+    [/\b([1-3])\/213\b/gi, "$1/62-3"],
+    [/\b([1-3])\/214(?:\s+TK)?\b/gi, "$1/62-4"],
+    [/\b([1-3])\/241(?:\s+TK)?\b/gi, "$1/63-1"],
+    [/\b([1-3])\/242(?:\s+TK)?\b/gi, "$1/63-2"],
+    [/\b([1-3])\/243(?:\s+TK)?\b/gi, "$1/63-3"],
+    [/\b([1-3])\/21(?:\s+FA)?\b/gi, "$1/62 PCL"],
+    [/\b21\s+(?=REC|Recon|FA|CSOP|AD|EN|Engr|EW|AT\b|MECH)/gi, "62 "],
+    [/\b24\s+(?=REC|Recon|FA|Mech|TK|Tank|AD|SPT)/gi, "63 "],
+    [/\b211(?=\s+(?:APC|FSE|Mortar|Mtr|Breach|Main|Feint|Fix|Screen)\b)/gi, "62-1"],
+    [/\b212(?=\s+(?:APC|Main|Mortar|Mtr|Breach|Assault|Seam|CATK)\b)/gi, "62-2"],
+    [/\b213(?=\s+(?:APC|Depth|Trail|Mortar|Mtr|Flank|Bypass|CATK)\b)/gi, "62-3"],
+    [/\b214(?=\s+(?:TK|Tank|CAR|Spearhead|CATK)\b)/gi, "62-4"],
+    [/\b241(?=\s+(?:TK|Tank|2E)\b)/gi, "63-1"],
+    [/\b242(?=\s+(?:TK|Tank|2E)\b)/gi, "63-2"],
+    [/\b243(?=\s+(?:TK|Tank|2E)\b)/gi, "63-3"],
+    [/^211$/g, "62-1"],
+    [/^212$/g, "62-2"],
+    [/^213$/g, "62-3"],
+    [/^214$/g, "62-4"],
+    [/^241$/g, "63-1"],
+    [/^242$/g, "63-2"],
+    [/^243$/g, "63-3"],
+    [/^24$/g, "63rd"],
+    [/\b111th(?:\s+IFV)?\b/gi, "62-2 Heavy CAB"],
+    [/\b12th\s+Mtzd\b/gi, "62-3 Light/Mtn CAB"],
     [/\bBTGs\b/g, "CABs"],
     [/\bBTG\b/g, "CAB"],
     [/\bDTG\b/g, "CA-BDE"],
-    [/\b(?:21st|24th|111th|12th)\s+(?:MECH\s+APC\s+|MECH\s+IFV\s+|MTZD\s+|Tank\s+|TANK\s+)?CAB/gi, "62nd CA-BDE CAB"],
-    [/\b(?:21st|24th)\b/g, "62nd CA-BDE"],
+    [/\b(?:21st|24th|111th|12th)\s+(?:MECH\s+APC\s+|MECH\s+IFV\s+|MTZD\s+|Tank\s+|TANK\s+)?CAB\b/gi, "62nd CA-BDE CAB"],
+    [/\b21st\b/gi, "62nd"],
+    [/\b24th\b/gi, "63rd"],
+    [/\b(155mm|120mm|30mm|MANPADS|EW|CBR)\s+\1\b/gi, "$1"],
+    [/\b120mm\s+(PLL-05\s+120mm)\b/gi, "$1"],
+    [/\b155mm\s+(PCL-181\s+155mm)\b/gi, "$1"],
+    [/\b(CAB)\s+\1\b/gi, "$1"],
+    [/\b(AFT-10|CH-901|FN-6)\s*\/\s*\1\b/gi, "$1"],
   ];
 
   function aliasThreatTextForActor(text, actor) {
@@ -48021,15 +48191,377 @@ window.__createStep3IsvS2Edge = function(ctx) {
     }
     return out;
   }
+  window.__aliasThreatText = aliasThreatTextForActor;
+
+  function deepCloneJson(val) {
+    return val === undefined ? undefined : JSON.parse(JSON.stringify(val));
+  }
+
+  function replaceObjectInPlace(target, src) {
+    if (!target || typeof target !== "object" || !src || typeof src !== "object") return;
+    const cloned = deepCloneJson(src);
+    Object.keys(target).forEach((k) => {
+      if (!Object.prototype.hasOwnProperty.call(cloned, k)) {
+        delete target[k];
+      }
+    });
+    Object.assign(target, cloned);
+  }
+
+  function syncArrayInPlace(targetArr, items) {
+    if (!Array.isArray(targetArr) || !Array.isArray(items)) return;
+    const cloned = deepCloneJson(items);
+    if (targetArr.length === cloned.length) {
+      for (let i = 0; i < cloned.length; i++) {
+        if (targetArr[i] && typeof targetArr[i] === "object" && cloned[i] && typeof cloned[i] === "object") {
+          replaceObjectInPlace(targetArr[i], cloned[i]);
+        } else {
+          targetArr[i] = cloned[i];
+        }
+      }
+    } else {
+      targetArr.splice(0, targetArr.length, ...cloned);
+    }
+  }
+
+  function ensureDonoviaBaselineSnapshot() {
+    if (window.__DONOVIA_ORIG_SNAPSHOT__) return window.__DONOVIA_ORIG_SNAPSHOT__;
+    const dataObj = window.__NORTH_MARCH_DATA__ || {};
+    const intelObj = window.__NORTH_MARCH_INTEL__ || {};
+    const scenEnvelopes = {};
+    const scenCatkAxes = {};
+    const scenFireBoxes = {};
+    if (dataObj.scenarios && typeof dataObj.scenarios === "object") {
+      Object.keys(dataObj.scenarios).forEach((sk) => {
+        const dg = dataObj.scenarios[sk] && dataObj.scenarios[sk].defense_graphics;
+        if (dg && typeof dg === "object") {
+          if (Array.isArray(dg.functional_envelopes)) {
+            scenEnvelopes[sk] = deepCloneJson(dg.functional_envelopes);
+          }
+          if (Array.isArray(dg.catk_axes)) {
+            scenCatkAxes[sk] = deepCloneJson(dg.catk_axes);
+          }
+          if (Array.isArray(dg.fire_boxes)) {
+            scenFireBoxes[sk] = deepCloneJson(dg.fire_boxes);
+          }
+        }
+      });
+    }
+    window.__DONOVIA_ORIG_SNAPSHOT__ = {
+      __orig_btg_variants: deepCloneJson(intelObj.btg_variants || {}),
+      __orig_variant_terrain_profiles: deepCloneJson(window.__VARIANT_TERRAIN_PROFILES__ || null),
+      __orig_sandbox_physics: deepCloneJson(intelObj.sandbox_physics || {}),
+      __orig_window_sandbox_phys: deepCloneJson(window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics || {}),
+      __orig_ew_ada_bubbles: deepCloneJson(intelObj.ew_ada_bubbles || []),
+      __orig_fires_specs: deepCloneJson(intelObj.fires_specs || []),
+      __orig_decision_points: deepCloneJson(intelObj.decision_points || []),
+      __orig_uas_orbits: deepCloneJson(intelObj.uas_orbits || []),
+      __orig_red_paas: deepCloneJson(dataObj.red_paas || []),
+      __orig_intel_red_paas: Array.isArray(intelObj.red_paas) ? deepCloneJson(intelObj.red_paas) : null,
+      __orig_scenario_envelopes: scenEnvelopes,
+      __orig_scenario_catk_axes: scenCatkAxes,
+      __orig_scenario_fire_boxes: scenFireBoxes,
+    };
+    return window.__DONOVIA_ORIG_SNAPSHOT__;
+  }
+
+  function resolveOpaaEnvelopeEntry(scKey, origEnv, envRoleMap) {
+    if (!envRoleMap || !origEnv) return null;
+    const sk = String(scKey || "").toUpperCase();
+    const postureKey = sk.endsWith("_MOB")
+      ? "MOBILE_DEFENSE"
+      : sk.endsWith("_INT")
+        ? "OFFENSE_INTEGRATED"
+        : sk.endsWith("_DISP")
+          ? "OFFENSE_DISPERSED"
+          : "AREA_DEFENSE";
+    const byPosture = envRoleMap.byPostureAndId && envRoleMap.byPostureAndId[postureKey];
+    const roleKey = (origEnv.role === "MAIN_DEFENSE" && /FLANK|SE2|213/i.test(String(origEnv.id || "") + " " + String(origEnv.label || "")))
+      ? "MAIN_DEFENSE_SE"
+      : String(origEnv.role || "").toUpperCase();
+    const roleDesc = envRoleMap[roleKey] || null;
+    const lbl = (byPosture && origEnv.id && byPosture[origEnv.id])
+      || (envRoleMap.byEnvelopeId && origEnv.id && envRoleMap.byEnvelopeId[origEnv.id])
+      || (roleDesc && roleDesc.label)
+      || aliasThreatTextForActor(origEnv.label, "OLVANA");
+    return {
+      label: lbl,
+      spaceId: (roleDesc && roleDesc.spaceId) || null,
+      spaceTitle: (roleDesc && roleDesc.spaceTitle) || null,
+      systems: (roleDesc && roleDesc.systems) || null,
+    };
+  }
+
+  function buildOpaaFiresSpec(origFs, firesProfile) {
+    const next = deepCloneJson(origFs);
+    const fp = firesProfile || {};
+    const dwell = Number(fp.scootDwellSec || 55);
+    const scootMin = Number(fp.scootIntervalMin || 4);
+    const isMrlPrimary = /BM-21|Grad|Prima|MRL/i.test(String(origFs.primary_system || ""));
+    const hasMrlSecondary = /BM-21|Grad|Prima|MRL/i.test(String(origFs.secondary_system || ""));
+    const is2ndEch = (Array.isArray(origFs.serial_ids) && origFs.serial_ids.indexOf("S42") >= 0)
+      || /24FA|24th/i.test(String(origFs.id || "") + " " + String(origFs.unit_label || ""));
+    if (isMrlPrimary) {
+      next.primary_system = "PHL-11 122mm / PHL-16 370mm MRL";
+      next.secondary_system = fp.cbRadarSystem || "BL-904 Phased-Array CBR";
+      next.max_range_m = Number(fp.mrlDeepRangeM || 70000.0);
+      next.mrl_range_m = Number(fp.mrlDeepRangeM || 70000.0);
+    } else if (is2ndEch) {
+      next.primary_system = "PLZ-05 / PCL-181 155mm SP";
+      next.secondary_system = hasMrlSecondary ? "PHL-16 370mm MRL (70 km)" : "BL-904 Phased-Array CBR";
+      next.max_range_m = Number(fp.spHowitzerRangeM || 40000.0);
+      next.mrl_range_m = hasMrlSecondary ? Number(fp.mrlDeepRangeM || 70000.0) : 0.0;
+    } else {
+      next.primary_system = fp.spHowitzerSystem || "PCL-181 / PLZ-05 155mm SP";
+      if (hasMrlSecondary) {
+        next.secondary_system = fp.mrlStandardSystem || "PHL-11 122mm Modular MRL";
+        next.mrl_range_m = Number(fp.mrlStandardRangeM || 40000.0);
+      } else if (/Zoopark/i.test(String(origFs.secondary_system || ""))) {
+        next.secondary_system = fp.cbRadarSystem || "BL-904 Phased-Array CBR";
+      }
+      next.max_range_m = Number(fp.spHowitzerRangeM || 40000.0);
+    }
+    next.scoot_dwell_sec = dwell;
+    next.dwell_sec = dwell;
+    next.towed_dwell_sec = dwell;
+    next.scoot_interval_min = scootMin;
+    if (next.label) next.label = aliasThreatTextForActor(origFs.label, "OLVANA");
+    if (next.unit_label) next.unit_label = aliasThreatTextForActor(origFs.unit_label, "OLVANA");
+    if (next.note) next.note = aliasThreatTextForActor(origFs.note, "OLVANA");
+    return next;
+  }
+
+  window.__drawOpaaWargameOverlays = function (c, sPx, worldToScreen, cam, viewW, viewH, deferredPills, redPaas) {
+    if (!c || window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") return;
+    const we = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.wargameEngine) || null;
+    if (!we) return;
+    const zoom = Number((cam && cam.zoom) || 1.0);
+    const playbooks = we.dispersedPaaPlaybooks || {};
+    const paas = Array.isArray(redPaas) ? redPaas : [];
+
+    // 1. Dispersed 3-platoon wadi sub-hide rings (800-1,500 m) inside PAA-1..6
+    paas.forEach((paa) => {
+      if (!paa || !Array.isArray(paa.xy)) return;
+      const pb = playbooks[paa.id];
+      if (!pb || !Array.isArray(pb.subHides) || !pb.subHides.length) return;
+      const cx = Number(paa.xy[0]);
+      const cy = Number(paa.xy[1]);
+      const centerSp = worldToScreen(cx, cy);
+      if (centerSp[0] < -140 || centerSp[0] > viewW + 140 || centerSp[1] < -140 || centerSp[1] > viewH + 140) return;
+
+      const subPts = pb.subHides.map((sh) => {
+        const wx = cx + Number(sh[0] || 0);
+        const wy = cy + Number(sh[1] || 0);
+        const sp = worldToScreen(wx, wy);
+        return { sp, label: String(sh[2] || "") };
+      });
+
+      const dispSpanM = Array.isArray(pb.dispersionSpacingM) && pb.dispersionSpacingM.length >= 2
+        ? (Number(pb.dispersionSpacingM[0]) + Number(pb.dispersionSpacingM[1])) * 0.5
+        : 1050;
+      const outerR = Math.max(12, dispSpanM * 0.72 * sPx);
+
+      c.save();
+      // Subtle 800-1,500m dispersed PAA perimeter ring
+      c.beginPath();
+      c.arc(centerSp[0], centerSp[1], outerR, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(251, 146, 60, 0.34)";
+      c.lineWidth = 1.15;
+      c.setLineDash([5, 4]);
+      c.stroke();
+
+      // Inter-platoon digital scoot triangle connecting the 3 wadi hides
+      if (subPts.length >= 2) {
+        c.beginPath();
+        subPts.forEach((pt, idx) => {
+          if (idx === 0) c.moveTo(pt.sp[0], pt.sp[1]);
+          else c.lineTo(pt.sp[0], pt.sp[1]);
+        });
+        c.closePath();
+        c.strokeStyle = "rgba(45, 212, 191, 0.45)";
+        c.lineWidth = 1.1;
+        c.setLineDash([3, 3]);
+        c.stroke();
+      }
+      c.setLineDash([]);
+
+      // 3 crisp platoon wadi sub-hide rings
+      const subRadPx = Math.max(4.5, Math.min(18, 175 * sPx));
+      subPts.forEach((pt) => {
+        c.beginPath();
+        c.arc(pt.sp[0], pt.sp[1], subRadPx, 0, Math.PI * 2);
+        c.fillStyle = "rgba(20, 184, 166, 0.16)";
+        c.fill();
+        c.strokeStyle = "rgba(6, 11, 20, 0.75)";
+        c.lineWidth = 2.2;
+        c.stroke();
+        c.strokeStyle = "#5eead4";
+        c.lineWidth = 1.25;
+        c.stroke();
+
+        c.beginPath();
+        c.arc(pt.sp[0], pt.sp[1], 2.1, 0, Math.PI * 2);
+        c.fillStyle = "#ccfbf1";
+        c.fill();
+
+        if (zoom >= 2.35 && pt.label && deferredPills && Array.isArray(deferredPills.overlays)) {
+          const shortPlt = pt.label.split("(")[0].trim();
+          deferredPills.overlays.push({
+            ax: pt.sp[0],
+            ay: pt.sp[1] - subRadPx - 7,
+            txt: `${shortPlt} · 55s`,
+            bg: "rgba(19, 78, 74, 0.90)",
+            stroke: "#2dd4bf",
+            fg: "#ccfbf1",
+          });
+        }
+      });
+      c.restore();
+
+      if (zoom >= 1.35 && zoom < 2.35 && deferredPills && Array.isArray(deferredPills.overlays)) {
+        const rngKm = Math.round(Number(pb.maxRangeM || 40000) / 1000);
+        deferredPills.overlays.push({
+          ax: centerSp[0],
+          ay: centerSp[1] - outerR - 6,
+          txt: `${pb.code || paa.code} · 3-PLT WADI (${rngKm}km · 55s)`,
+          bg: "rgba(19, 78, 74, 0.90)",
+          stroke: "#2dd4bf",
+          fg: "#ccfbf1",
+        });
+      }
+    });
+
+    // 2. AFT-10 (10 km NLOS) reverse-slope defilade pockets & badges
+    const pockets = Array.isArray(we.aft10DefiladePockets) ? we.aft10DefiladePockets : [];
+    pockets.forEach((pkt) => {
+      if (!pkt) return;
+      const wx = Number(pkt.x ?? (Array.isArray(pkt.xy) ? pkt.xy[0] : NaN));
+      const wy = Number(pkt.y ?? (Array.isArray(pkt.xy) ? pkt.xy[1] : NaN));
+      if (!Number.isFinite(wx) || !Number.isFinite(wy)) return;
+      const sp = worldToScreen(wx, wy);
+      if (sp[0] < -90 || sp[0] > viewW + 90 || sp[1] < -90 || sp[1] > viewH + 90) return;
+
+      const pocketRadPx = Math.max(7.0, Math.min(24.0, 290 * sPx));
+      c.save();
+      if (zoom >= 1.55) {
+        const nlosR = Number(pkt.range_m || 10000) * sPx;
+        c.beginPath();
+        c.arc(sp[0], sp[1], nlosR, Math.PI * 0.68, Math.PI * 1.32);
+        c.strokeStyle = "rgba(251, 113, 133, 0.26)";
+        c.lineWidth = 1.15;
+        c.setLineDash([6, 5]);
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      // Reverse-slope defilade pocket ring
+      c.beginPath();
+      c.arc(sp[0], sp[1], pocketRadPx, 0, Math.PI * 2);
+      c.fillStyle = "rgba(244, 63, 94, 0.16)";
+      c.fill();
+      c.strokeStyle = "rgba(6, 11, 20, 0.78)";
+      c.lineWidth = 2.4;
+      c.setLineDash([4, 3]);
+      c.stroke();
+      c.strokeStyle = "#fb7185";
+      c.lineWidth = 1.35;
+      c.stroke();
+      c.setLineDash([]);
+
+      // Crisp diamond NLOS ATGM glyph
+      c.translate(sp[0], sp[1]);
+      c.rotate(Math.PI / 4);
+      c.fillStyle = "#e11d48";
+      c.strokeStyle = "#ffe4e6";
+      c.lineWidth = 1.2;
+      c.fillRect(-4.2, -4.2, 8.4, 8.4);
+      c.strokeRect(-4.2, -4.2, 8.4, 8.4);
+      c.restore();
+
+      if (zoom >= 1.18 && deferredPills && Array.isArray(deferredPills.overlays)) {
+        const cleanTail = String(pkt.label || "").replace(/^AFT-10\s+Pocket\s+\d+\s*·\s*/i, "").trim();
+        const badgeTxt = zoom >= 2.05 && cleanTail
+          ? `AFT-10 10km NLOS · ${cleanTail}`
+          : "AFT-10 · 10km NLOS Defilade";
+        deferredPills.overlays.push({
+          ax: sp[0],
+          ay: sp[1] - pocketRadPx - 8,
+          txt: badgeTxt,
+          bg: "rgba(136, 19, 55, 0.92)",
+          stroke: "#fb7185",
+          fg: "#ffe4e6",
+        });
+      }
+    });
+  };
+
+  function buildActivePhysicsSummary() {
+    const actor = window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA";
+    const intelObj = window.__NORTH_MARCH_INTEL__ || {};
+    const st = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+      ? window.__mapEngineCtx.getState()
+      : null;
+    const variant = String((st && st.btgVariant) || "MECH_APC_21");
+    const variantsMap = (window.__BTG_VARIANTS__ || intelObj.btg_variants || {});
+    const vObj = variantsMap[variant] || variantsMap.MECH_APC_21 || {};
+    const sbPhys = window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics || {};
+    const bubbles = Array.isArray(intelObj.ew_ada_bubbles) ? intelObj.ew_ada_bubbles : [];
+    const ewBub = bubbles.find((b) => b && (b.id === "EW_21_LEER3" || String(b.kind || "").toUpperCase() === "EW")) || null;
+    const shutoffVars = (ewBub && Array.isArray(ewBub.shutoff_variants)) ? ewBub.shutoff_variants : [];
+    const ewBubbleShutoff = shutoffVars.indexOf(variant) >= 0;
+    const ewActive = Boolean(
+      vObj.ew_active !== false &&
+      Number(vObj.ew_tier ?? 2) > 0 &&
+      !ewBubbleShutoff &&
+      !(st && st.killEw21)
+    );
+    return {
+      actor,
+      variant,
+      slopeCapDeg: Number(vObj.slope_cap_deg ?? 18),
+      faRangeKm: Number(((Number(vObj.db_if_range_m || 24700)) / 1000).toFixed(1)),
+      faDwellSec: Number(vObj.fa_dwell_sec ?? vObj.fa_dwell_s ?? 90),
+      breachDelayMin: Number(sbPhys.breach_delay_min ?? 40),
+      ewRadiusKm: Number(((Number((ewBub && ewBub.radius_m) || 14000)) / 1000).toFixed(1)),
+      ewActive,
+      ewKillDrag: Number(sbPhys.ew_kill_c2_drag_factor ?? 0.86),
+    };
+  }
 
   function applyThreatActorToMapEngine(rawActor) {
     const actor = String(rawActor || "DONOVIA").toUpperCase() === "OLVANA" ? "OLVANA" : "DONOVIA";
+    const snap = ensureDonoviaBaselineSnapshot();
     window.__ACTIVE_THREAT_ACTOR__ = actor;
     const dataObj = window.__NORTH_MARCH_DATA__;
     const intelObj = window.__NORTH_MARCH_INTEL__;
     const studyObj = window.__NORTH_MARCH_STUDY__;
     const aliasMap = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.serialAliases) || {};
     const varMap = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.variantLabels) || {};
+    const we = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.wargameEngine) || {};
+
+    function aliasObjectStringFields(obj, fields) {
+      if (!obj || typeof obj !== "object") return;
+      if (!obj.__orig_fields) {
+        obj.__orig_fields = {};
+        for (let i = 0; i < fields.length; i++) {
+          const fk = fields[i];
+          if (typeof obj[fk] === "string") obj.__orig_fields[fk] = obj[fk];
+        }
+      }
+      const orig = obj.__orig_fields;
+      const keys = Object.keys(orig);
+      for (let i = 0; i < keys.length; i++) {
+        const fk = keys[i];
+        obj[fk] = actor === "OLVANA" ? aliasThreatTextForActor(orig[fk], "OLVANA") : orig[fk];
+      }
+    }
+
+    function aliasObjectArrayFields(arr, fields) {
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) {
+        aliasObjectStringFields(arr[i], fields);
+      }
+    }
 
     function aliasUnitArray(units) {
       if (!Array.isArray(units)) return;
@@ -48084,22 +48616,43 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
     }
 
+    // 1. Units, Red PAAs, Enemy NAIs, and Scenario 5-Space Functional Envelopes
     if (dataObj) {
       aliasUnitArray(dataObj.units);
-      if (Array.isArray(dataObj.red_paas)) {
-        dataObj.red_paas.forEach((p) => {
-          if (!p || typeof p !== "object") return;
-          if (!p.__orig_cached) {
-            p.__orig_name = p.name;
-            p.__orig_unit = p.unit;
-            p.__orig_systems = p.systems;
-            p.__orig_cached = true;
+      if (Array.isArray(dataObj.red_paas) && Array.isArray(snap.__orig_red_paas)) {
+        if (actor === "OLVANA") {
+          const playbooks = we.dispersedPaaPlaybooks || {};
+          const nextPaas = snap.__orig_red_paas.map((origPaa) => {
+            const nextP = deepCloneJson(origPaa);
+            const pb = origPaa && origPaa.id ? playbooks[origPaa.id] : null;
+            if (pb) {
+              nextP.name = pb.name || aliasThreatTextForActor(origPaa.name, "OLVANA");
+              nextP.unit = pb.unit || aliasThreatTextForActor(origPaa.unit, "OLVANA");
+              nextP.systems = pb.systemMix || aliasThreatTextForActor(origPaa.systems, "OLVANA");
+              nextP.range_km = Number(((Number(pb.maxRangeM || 40000)) / 1000).toFixed(1));
+              nextP.scoot_sec = Number(pb.scootDwellSec || 55);
+              nextP.sub_hides = deepCloneJson(pb.subHides || []);
+            } else {
+              nextP.name = aliasThreatTextForActor(origPaa.name, "OLVANA");
+              nextP.unit = aliasThreatTextForActor(origPaa.unit, "OLVANA");
+              nextP.systems = aliasThreatTextForActor(origPaa.systems, "OLVANA");
+              nextP.range_km = 40.0;
+              nextP.scoot_sec = 55;
+            }
+            return nextP;
+          });
+          syncArrayInPlace(dataObj.red_paas, nextPaas);
+          if (intelObj && Array.isArray(intelObj.red_paas)) {
+            syncArrayInPlace(intelObj.red_paas, nextPaas);
           }
-          p.name = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_name, "OLVANA") : p.__orig_name;
-          p.unit = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_unit, "OLVANA") : p.__orig_unit;
-          p.systems = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_systems, "OLVANA") : p.__orig_systems;
-        });
+        } else {
+          syncArrayInPlace(dataObj.red_paas, snap.__orig_red_paas);
+          if (intelObj && Array.isArray(intelObj.red_paas) && Array.isArray(snap.__orig_intel_red_paas)) {
+            syncArrayInPlace(intelObj.red_paas, snap.__orig_intel_red_paas);
+          }
+        }
       }
+
       if (Array.isArray(dataObj.red_enemy_nais)) {
         dataObj.red_enemy_nais.forEach((e) => {
           if (!e || typeof e !== "object") return;
@@ -48114,29 +48667,266 @@ window.__createStep3IsvS2Edge = function(ctx) {
           e.trigger = actor === "OLVANA" ? aliasThreatTextForActor(e.__orig_trigger, "OLVANA") : e.__orig_trigger;
         });
       }
+
+      if (dataObj.scenarios && typeof dataObj.scenarios === "object") {
+        Object.keys(dataObj.scenarios).forEach((sk) => {
+          const scObj = dataObj.scenarios[sk];
+          if (!scObj || typeof scObj !== "object") return;
+          aliasObjectStringFields(scObj, ["label", "origin_summary"]);
+          aliasObjectArrayFields(scObj.enabler_paas, ["name", "label", "unit", "systems", "note"]);
+          aliasObjectArrayFields(scObj.recon_ops, ["label", "serial_short", "note"]);
+
+          const c2Net = scObj.c2_sensor_network;
+          if (c2Net && typeof c2Net === "object") {
+            aliasObjectStringFields(c2Net, ["summary"]);
+            if (c2Net.summary && typeof c2Net.summary === "object") {
+              aliasObjectStringFields(c2Net.summary, Object.keys(c2Net.summary));
+            }
+            aliasObjectArrayFields(c2Net.nodes, ["code", "label", "short", "platform", "why_here", "s2_cue"]);
+            aliasObjectArrayFields(c2Net.brm3k_gsr_fans, ["label", "system", "note"]);
+            aliasObjectArrayFields(c2Net.tethers, ["label", "note"]);
+          }
+
+          const accSnap = scObj.accordion_snapshots;
+          if (accSnap && typeof accSnap === "object") {
+            aliasObjectStringFields(accSnap, ["corridor_label"]);
+            aliasObjectArrayFields(accSnap.blocks_meta, ["label", "short"]);
+          }
+
+          if (scObj.spacing && typeof scObj.spacing === "object") {
+            Object.keys(scObj.spacing).forEach((spMode) => {
+              const spEntry = scObj.spacing[spMode];
+              if (!spEntry || typeof spEntry !== "object") return;
+              aliasObjectArrayFields(spEntry.marey_ribbons, ["bn_name", "role"]);
+              const tracks = spEntry.serial_tracks;
+              if (tracks && typeof tracks === "object") {
+                const trList = Array.isArray(tracks) ? tracks : Object.values(tracks);
+                for (let ti = 0; ti < trList.length; ti++) {
+                  const tr = trList[ti];
+                  if (tr && Array.isArray(tr.bp_platoons)) {
+                    aliasObjectArrayFields(tr.bp_platoons, [
+                      "label",
+                      "voa_element",
+                      "voa_task",
+                      "voa_purpose",
+                      "voa_transition",
+                      "task_tag",
+                    ]);
+                  }
+                }
+              }
+            });
+          }
+
+          const dg = scObj.defense_graphics;
+          if (!dg || typeof dg !== "object") return;
+          if (dg.ea && typeof dg.ea === "object") {
+            aliasObjectStringFields(dg.ea, ["label", "note"]);
+          }
+          aliasObjectArrayFields(dg.fallback_bps, ["label", "note"]);
+          aliasObjectArrayFields(dg.obstacles, ["label", "note", "system"]);
+          if (dg.voa_drills && typeof dg.voa_drills === "object") {
+            Object.keys(dg.voa_drills).forEach((vk) => {
+              aliasObjectArrayFields(dg.voa_drills[vk], ["label", "note"]);
+            });
+          }
+          const origEnvs = snap.__orig_scenario_envelopes[sk];
+          if (Array.isArray(dg.functional_envelopes) && Array.isArray(origEnvs)) {
+            if (actor === "OLVANA") {
+              const mappedEnvs = origEnvs.map((oe) => {
+                const ne = deepCloneJson(oe);
+                const resolved = resolveOpaaEnvelopeEntry(sk, oe, we.envelopeRoleMap);
+                if (resolved) {
+                  ne.label = resolved.label;
+                  if (resolved.spaceId) ne.opaa_space_id = resolved.spaceId;
+                  if (resolved.spaceTitle) ne.opaa_space_title = resolved.spaceTitle;
+                  if (resolved.systems) ne.opaa_systems = resolved.systems;
+                }
+                return ne;
+              });
+              syncArrayInPlace(dg.functional_envelopes, mappedEnvs);
+            } else {
+              syncArrayInPlace(dg.functional_envelopes, origEnvs);
+            }
+          }
+          const origCatk = snap.__orig_scenario_catk_axes[sk];
+          if (Array.isArray(dg.catk_axes) && Array.isArray(origCatk)) {
+            if (actor === "OLVANA") {
+              syncArrayInPlace(
+                dg.catk_axes,
+                origCatk.map((ax) => Object.assign({}, deepCloneJson(ax), {
+                  label: ax.label ? aliasThreatTextForActor(ax.label, "OLVANA") : ax.label,
+                }))
+              );
+            } else {
+              syncArrayInPlace(dg.catk_axes, origCatk);
+            }
+          }
+          const origFb = snap.__orig_scenario_fire_boxes[sk];
+          if (Array.isArray(dg.fire_boxes) && Array.isArray(origFb)) {
+            if (actor === "OLVANA") {
+              syncArrayInPlace(
+                dg.fire_boxes,
+                origFb.map((fb) => Object.assign({}, deepCloneJson(fb), {
+                  label: fb.label ? aliasThreatTextForActor(fb.label, "OLVANA") : fb.label,
+                }))
+              );
+            } else {
+              syncArrayInPlace(dg.fire_boxes, origFb);
+            }
+          }
+        });
+      }
     }
 
     if (studyObj && Array.isArray(studyObj.units)) {
       aliasUnitArray(studyObj.units);
     }
 
+    // 2. Mutate INTEL.btg_variants & BTG_VARIANTS in-place (plus VARIANT_TERRAIN_PROFILES + cache clear)
     if (intelObj && intelObj.btg_variants && typeof intelObj.btg_variants === "object") {
-      Object.keys(intelObj.btg_variants).forEach((vk) => {
+      const cabVars = we.cabVariants || {};
+      Object.keys(snap.__orig_btg_variants || intelObj.btg_variants).forEach((vk) => {
         const bv = intelObj.btg_variants[vk];
-        if (!bv || typeof bv !== "object") return;
-        if (!bv.__orig_cached) {
-          bv.__orig_name = bv.name;
-          bv.__orig_short = bv.short;
-          bv.__orig_cached = true;
-        }
-        if (actor === "OLVANA" && varMap[vk]) {
-          bv.name = varMap[vk].title;
-          bv.short = varMap[vk].shortPill;
+        const origBv = snap.__orig_btg_variants[vk];
+        if (!bv || !origBv) return;
+        if (actor === "OLVANA" && cabVars[vk]) {
+          const merged = Object.assign({}, deepCloneJson(origBv), deepCloneJson(cabVars[vk]));
+          if (varMap[vk] && varMap[vk].title && !cabVars[vk].name) merged.name = varMap[vk].title;
+          if (varMap[vk] && varMap[vk].shortPill) merged.short = varMap[vk].shortPill;
+          replaceObjectInPlace(bv, merged);
+          if (window.__BTG_VARIANTS__ && window.__BTG_VARIANTS__[vk] && window.__BTG_VARIANTS__[vk] !== bv) {
+            replaceObjectInPlace(window.__BTG_VARIANTS__[vk], merged);
+          }
         } else {
-          bv.name = bv.__orig_name;
-          bv.short = bv.__orig_short;
+          replaceObjectInPlace(bv, origBv);
+          if (window.__BTG_VARIANTS__ && window.__BTG_VARIANTS__[vk] && window.__BTG_VARIANTS__[vk] !== bv) {
+            replaceObjectInPlace(window.__BTG_VARIANTS__[vk], origBv);
+          }
         }
       });
+    }
+
+    if (window.__VARIANT_TERRAIN_PROFILES__ && snap.__orig_variant_terrain_profiles) {
+      const vtp = window.__VARIANT_TERRAIN_PROFILES__;
+      const origVtp = snap.__orig_variant_terrain_profiles;
+      if (actor === "OLVANA") {
+        if (vtp.MTZD_12 && origVtp.MTZD_12) {
+          replaceObjectInPlace(vtp.MTZD_12, Object.assign({}, deepCloneJson(origVtp.MTZD_12), {
+            short: "62-3 Mtn CAB",
+            marchLatMult: 1.36,
+            marchSlopeMax: 32.0,
+            marchAvoidBoulder: false,
+            dismountSqMult: 1.0,
+            dismountClimbCrag: true,
+            combatSpreadScale: 1.22,
+            sibMinSepM: 350,
+            bpClassLabel: "High-Seam Crag Saddle (ZTQ-15 · <=32°)",
+            reconClassLabel: "CSK-181 / CH-901 High-Ridge OP",
+            faClassLabel: "PCL-181 155mm Truck SPH (55s)",
+            terrainDoctrine: "ZTQ-15 mountain light tanks & CSK-181 4x4 infiltrate 18°–32° high rocky shoulders bypassing valley FASCAM with 18 km CSZ-181 INEW & 55s PCL-181 support.",
+            isvCounterCue: "62-3 closes the >18° crag refuge — occupy counter-slope keyhole OPs (>=2.5 km standoff) & strike centralized ICP/INEW C2.",
+          }));
+        }
+        if (vtp.MECH_IFV_111 && origVtp.MECH_IFV_111) {
+          replaceObjectInPlace(vtp.MECH_IFV_111, Object.assign({}, deepCloneJson(origVtp.MECH_IFV_111), {
+            short: "62-2 Hvy CAB",
+            marchSlopeMax: 28.0,
+          }));
+        }
+        if (vtp.TANK_24 && origVtp.TANK_24) {
+          replaceObjectInPlace(vtp.TANK_24, Object.assign({}, deepCloneJson(origVtp.TANK_24), {
+            short: "62-4 Assault CAB",
+            marchSlopeMax: 28.0,
+          }));
+        }
+        if (vtp.MECH_APC_21 && origVtp.MECH_APC_21) {
+          replaceObjectInPlace(vtp.MECH_APC_21, Object.assign({}, deepCloneJson(origVtp.MECH_APC_21), {
+            short: "62-1 Med CAB",
+          }));
+        }
+      } else {
+        Object.keys(origVtp).forEach((vk) => {
+          if (vtp[vk]) replaceObjectInPlace(vtp[vk], origVtp[vk]);
+        });
+      }
+    }
+    if (window.__SCENARIO_VARIANT_CACHE__ && typeof window.__SCENARIO_VARIANT_CACHE__ === "object") {
+      Object.keys(window.__SCENARIO_VARIANT_CACHE__).forEach((k) => {
+        delete window.__SCENARIO_VARIANT_CACHE__[k];
+      });
+    }
+
+    // 3. Mutate INTEL.sandbox_physics & window.__SANDBOX_PHYSICS__ (SANDBOX_PHYS) in-place
+    if (intelObj && intelObj.sandbox_physics && typeof intelObj.sandbox_physics === "object") {
+      if (actor === "OLVANA" && we.sandboxPhysics) {
+        const mergedSb = Object.assign({}, deepCloneJson(snap.__orig_sandbox_physics), deepCloneJson(we.sandboxPhysics));
+        replaceObjectInPlace(intelObj.sandbox_physics, mergedSb);
+        if (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__ !== intelObj.sandbox_physics) {
+          const mergedWinSb = Object.assign({}, deepCloneJson(snap.__orig_window_sandbox_phys), deepCloneJson(we.sandboxPhysics));
+          replaceObjectInPlace(window.__SANDBOX_PHYSICS__, mergedWinSb);
+        }
+      } else {
+        replaceObjectInPlace(intelObj.sandbox_physics, snap.__orig_sandbox_physics);
+        if (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__ !== intelObj.sandbox_physics) {
+          replaceObjectInPlace(window.__SANDBOX_PHYSICS__, snap.__orig_window_sandbox_phys);
+        }
+      }
+      const stNow = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+        ? window.__mapEngineCtx.getState()
+        : null;
+      if (stNow && Array.isArray(stNow.fascamDrops)) {
+        const activeSb = window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics;
+        stNow.fascamDrops.forEach((dr) => {
+          if (!dr || typeof dr !== "object") return;
+          dr.breachDelayMin = Number(activeSb.breach_delay_min || 40);
+          dr.attritionPct = Number(activeSb.dpicm_attrition_pct || 18);
+        });
+      }
+    }
+
+    // 4. Mutate INTEL.ew_ada_bubbles in-place
+    if (intelObj && Array.isArray(intelObj.ew_ada_bubbles) && Array.isArray(snap.__orig_ew_ada_bubbles)) {
+      if (actor === "OLVANA" && we.ewAdaBubbles) {
+        const nextBubbles = snap.__orig_ew_ada_bubbles.map((origBub) => {
+          const ov = origBub && origBub.id ? we.ewAdaBubbles[origBub.id] : null;
+          return ov ? Object.assign({}, deepCloneJson(origBub), deepCloneJson(ov)) : deepCloneJson(origBub);
+        });
+        syncArrayInPlace(intelObj.ew_ada_bubbles, nextBubbles);
+      } else {
+        syncArrayInPlace(intelObj.ew_ada_bubbles, snap.__orig_ew_ada_bubbles);
+      }
+    }
+
+    // 5. Mutate INTEL.fires_specs in-place
+    if (intelObj && Array.isArray(intelObj.fires_specs) && Array.isArray(snap.__orig_fires_specs)) {
+      if (actor === "OLVANA") {
+        const nextFires = snap.__orig_fires_specs.map((origFs) => buildOpaaFiresSpec(origFs, we.firesProfile));
+        syncArrayInPlace(intelObj.fires_specs, nextFires);
+      } else {
+        syncArrayInPlace(intelObj.fires_specs, snap.__orig_fires_specs);
+      }
+    }
+
+    // 6. Mutate INTEL.decision_points & INTEL.uas_orbits in-place
+    if (intelObj && Array.isArray(intelObj.decision_points) && Array.isArray(snap.__orig_decision_points)) {
+      if (actor === "OLVANA" && Array.isArray(we.decisionPoints) && we.decisionPoints.length) {
+        syncArrayInPlace(intelObj.decision_points, we.decisionPoints);
+      } else {
+        syncArrayInPlace(intelObj.decision_points, snap.__orig_decision_points);
+      }
+    }
+
+    if (intelObj && Array.isArray(intelObj.uas_orbits) && Array.isArray(snap.__orig_uas_orbits)) {
+      if (actor === "OLVANA" && we.uasOrbits) {
+        const nextOrbits = snap.__orig_uas_orbits.map((origOrb) => {
+          const ov = origOrb && origOrb.id ? we.uasOrbits[origOrb.id] : null;
+          return ov ? Object.assign({}, deepCloneJson(origOrb), deepCloneJson(ov)) : deepCloneJson(origOrb);
+        });
+        syncArrayInPlace(intelObj.uas_orbits, nextOrbits);
+      } else {
+        syncArrayInPlace(intelObj.uas_orbits, snap.__orig_uas_orbits);
+      }
     }
 
     try {
@@ -48153,17 +48943,56 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
     } catch (_) {}
 
+    if (window.__PILL_TEMPORAL_CACHE__ && typeof window.__PILL_TEMPORAL_CACHE__.clear === "function") {
+      window.__PILL_TEMPORAL_CACHE__.clear();
+    }
+
+    const stFollow = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+      ? window.__mapEngineCtx.getState()
+      : null;
+    if (stFollow && stFollow.followTarget && typeof stFollow.followTarget === "object") {
+      if (stFollow.followTarget.__orig_label === undefined) {
+        stFollow.followTarget.__orig_label = String(stFollow.followTarget.label || "");
+      }
+      const uMatch = (stFollow.followTarget.unitId && dataObj && Array.isArray(dataObj.units))
+        ? dataObj.units.find((u) => u.id === stFollow.followTarget.unitId)
+        : null;
+      if (uMatch && !stFollow.followTarget.pltId) {
+        stFollow.followTarget.label = uMatch.short || uMatch.name || "";
+      } else if (stFollow.followTarget.__orig_label) {
+        stFollow.followTarget.label = actor === "OLVANA"
+          ? aliasThreatTextForActor(stFollow.followTarget.__orig_label, "OLVANA")
+          : stFollow.followTarget.__orig_label;
+      }
+    }
+
     if (typeof window.setMarchMinute === "function") {
       const msNow = typeof window.getMarchState === "function" ? window.getMarchState() : { currentT: 0 };
       window.setMarchMinute(Number(msNow.currentT || 0));
     }
+    if (typeof window.updateFollowChip === "function") window.updateFollowChip();
+    if (typeof window.renderMareyDiagram === "function") window.renderMareyDiagram();
+    if (typeof window.renderReaderBoard === "function") window.renderReaderBoard();
     if (typeof window.render === "function") window.render();
     if (typeof window.draw === "function") window.draw();
     if (window.__mapEngineCtx && typeof window.__mapEngineCtx.requestRender === "function") {
       window.__mapEngineCtx.requestRender();
     }
+    if (_activeKt3dCtrl) {
+      if (typeof _activeKt3dCtrl.refreshActorAliases === "function") _activeKt3dCtrl.refreshActorAliases();
+      if (typeof _activeKt3dCtrl.drawNow === "function") _activeKt3dCtrl.drawNow();
+      if (typeof _activeKt3dCtrl.emitVignetteState === "function") _activeKt3dCtrl.emitVignetteState();
+    }
+    if (_activePass3dCtrl && typeof _activePass3dCtrl.drawNow === "function") _activePass3dCtrl.drawNow();
+    if (_activeNai3dCtrl) {
+      if (typeof _activeNai3dCtrl.drawNow === "function") _activeNai3dCtrl.drawNow();
+      if (typeof _activeNai3dCtrl.emitMetrics === "function") _activeNai3dCtrl.emitMetrics();
+    }
+    if (_activeRoute3dCtrl && typeof _activeRoute3dCtrl.drawNow === "function") _activeRoute3dCtrl.drawNow();
     emitTelemetry(true);
+    return buildActivePhysicsSummary();
   }
+  window.applyThreatActorToMapEngine = applyThreatActorToMapEngine;
 
   function readAuthoritativeLayerState() {
     const st = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
@@ -48257,6 +49086,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         layerState: auth ? auth.layers : null,
         mapStyle: auth ? auth.mapStyle : null,
         naiQuadFilter: auth ? auth.naiQuadFilter : null,
+        activePhysicsSummary: buildActivePhysicsSummary(),
       });
     } catch (_) {}
   }
@@ -48816,6 +49646,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
     if (typeof window.openS2StudyApp === "function") {
       window.openS2StudyApp("map", { skipUrl: true });
     }
+    if (window.__ACTIVE_THREAT_ACTOR__ && window.__ACTIVE_THREAT_ACTOR__ !== "DONOVIA") {
+      applyThreatActorToMapEngine(window.__ACTIVE_THREAT_ACTOR__);
+    }
     if (mode === "pass3d") {
       if (!_activePass3dCtrl) mountStandalonePass3d(initPass);
       postToNative({ type: "PASS3D_READY", passId: initPass });
@@ -48942,9 +49775,6 @@ window.__createStep3IsvS2Edge = function(ctx) {
       return r;
     };
 
-    if (window.__ACTIVE_THREAT_ACTOR__ && window.__ACTIVE_THREAT_ACTOR__ !== "DONOVIA") {
-      applyThreatActorToMapEngine(window.__ACTIVE_THREAT_ACTOR__);
-    }
     postToNative({ type: "ENGINE_READY" });
     emitTelemetry();
     setInterval(emitTelemetry, 220);

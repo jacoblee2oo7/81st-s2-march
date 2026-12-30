@@ -384,6 +384,8 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
   const initRoute = window.__EXPO_INIT_ROUTE || sp.get("route") || "MSR:RTE_EAST_OUTLET_TO_OPFOR_WASH";
   const initActions = Boolean(window.__EXPO_INIT_ACTIONS || sp.get("actions") === "1");
   const initCompact = Boolean(window.__EXPO_INIT_COMPACT || sp.get("compact") === "1");
+  const rawInitActor = String(window.__ACTIVE_THREAT_ACTOR__ || sp.get("actor") || "DONOVIA").toUpperCase();
+  window.__ACTIVE_THREAT_ACTOR__ = rawInitActor === "OLVANA" ? "OLVANA" : "DONOVIA";
 
   if (mode === "pass3d" || mode === "kt3d" || mode === "nai3d" || mode === "route3d") {
     document.documentElement.classList.add("expo-pass3d-only");
@@ -477,66 +479,141 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
   let storyOpen = false;
   let engineSuspended = false;
   let wasPlayingBeforeSuspend = false;
-  window.__ACTIVE_THREAT_ACTOR__ = window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA";
 
   const OLVANA_BRIDGE_CFG = __OLVANA_BRIDGE_PAYLOAD_JSON__;
 
   const OLVANA_TEXT_ALIAS_RULES = [
-    [/SA-22\s+Pantsir(?:-S1)?\s*\/\s*SA-15(?:\s+Tor)?/gi, "HQ-17A / PGZ-09"],
+    [/\bTC\s+7-100\.2\b/gi, "ATP 7-100.3"],
+    [/\bDisruption[- ]Zone\b/gi, "Frontal Blocking Zone"],
+    [/\bMain\s+Battle[- ]Zone\b/gi, "Frontier / Depth Defense Zone"],
+    [/\bBattle[- ]Zone\b/gi, "Frontier / Depth Defense Zone"],
+    [/\bSupport[- ]Zone\b/gi, "Rear Defense & Firepower Strike Zone"],
+    [/\b(?:Three|3)[- ]Zone\b/gi, "Five-Space Multi-Zone"],
+    [/<90s\s+scoot|\b90s\s+(?:4-bay\s+)?scoot\b/gi, "<55s scoot"],
+    [/SA-22\s+Pantsir(?:-S1)?\s*\/\s*SA-15(?:\s+Tor(?:-M2)?)?/gi, "HQ-17A / PGZ-09"],
     [/SA-22\s+Pantsir(?:-S1)?/gi, "HQ-17A"],
-    [/Pantsir(?:-S1)?/gi, "HQ-17A"],
-    [/SA-15\s*\/\s*SA-17/gi, "HQ-17A / HQ-16"],
-    [/SA-15\s*\/\s*22/gi, "HQ-17A / PGZ-09"],
-    [/SA-15(?:\s+Tor(?:-M2)?)?/gi, "HQ-17A"],
-    [/SA-17(?:\s+Buk(?:-M2)?)?/gi, "HQ-16FE"],
-    [/SA-22/gi, "HQ-17A"],
-    [/2S6M1?\s+Tunguska(?:-M)?|2S6M/gi, "PGZ-09 35mm SPAAG"],
-    [/ZSU-23-4(?:M4)?(?:\s+Shilka)?/gi, "PGZ-09 35mm SPAAG"],
-    [/SA-18(?:\s+Igla)?|SA-24(?:\s+Verba)?|Verba\s+MANPADS/gi, "FN-6 MANPADS"],
-    [/9S18M1|9S80(?:\s+Dog\s+Ear)?/gi, "HQ-17A / HQ-16 Acquisition Radar"],
+    [/\bPantsir(?:-S1)?\b/gi, "HQ-17A"],
+    [/SA-17\s*\/\s*(?:SA-)?22/gi, "HQ-16FE / HQ-17A"],
+    [/SA-15\s*\/\s*(?:SA-)?17/gi, "HQ-17A / HQ-16FE"],
+    [/SA-15\s*\/\s*(?:SA-)?22/gi, "HQ-17A / PGZ-09"],
+    [/SA-19\s*\/\s*(?:SA-)?18/gi, "PGZ-09 / FN-6"],
+    [/SA-15(?:\s+Tor(?:-M2)?)?|\bTor-M2?\b|\bTor\s+AD\b|\bTor\/Tunguska\b/gi, "HQ-17A"],
+    [/SA-17(?:\s+Buk(?:-M2)?)?|\bBuk(?:-M2)?\b/gi, "HQ-16FE"],
+    [/SA-22\b/gi, "HQ-17A"],
+    [/2S6M1?\s+Tunguska(?:-M1?)?|\b2S6M?\b|SA-19(?:\s+Tunguska(?:-M1?)?)?|\bTunguska(?:-M1?)?\b/gi, "PGZ-09"],
+    [/ZSU-23-4(?:M4)?(?:\s+Shilka)?|\bZSU-23\b|\bShilka\b/gi, "PGZ-09 35mm SPAAG"],
+    [/(?:9K333\s+)?Verba\s*\/\s*SA-18(?:\s+MANPADS)?/gi, "FN-6 MANPADS"],
+    [/SA-18(?:\s+Igla(?:-S)?)?|SA-24(?:\s+Verba)?|\b(?:9K333\s+)?Verba(?:\s+MANPADS)?\b|\bIgla(?:-S)?(?:\s+MANPADS)?\b/gi, "FN-6"],
+    [/9S18M1(?:\s+Kupol)?|\bSnow\s+Drift(?:\s+TAR)?\b|\bKupol(?:\s+radar)?\b/gi, "HQ-16 Acq Radar"],
+    [/9S80(?:\s+Dog\s+Ear)?|\bDog\s+Ear(?:\s+AD)?(?:\s+C2)?\b|\bDog\s+Ear\b/gi, "OPAA AD C2"],
     [/2S19M1\s+Msta-S\s*\(152mm\s+SP\)/gi, "PCL-181 / PLZ-05 (155mm SP)"],
-    [/2S19(?:M1)?\s*\/\s*BM-21(?:\s+Grad)?/gi, "PCL-181 / PHL-11"],
-    [/2S19M1|2S19s?/gi, "PCL-181 / PLZ-05"],
-    [/2A65(?:\s+Msta-B)?/gi, "PCL-181 155mm"],
-    [/2B11(?:\s+120mm)?|2S12\s+Sani|2B16\s+Nona-K/gi, "PLL-05 120mm"],
-    [/152mm/gi, "155mm"],
+    [/2S19(?:M1|M2)?\s+Msta-S/gi, "PCL-181 / PLZ-05"],
+    [/2S19(?:M1|M2)?\s*\/\s*BM-21(?:\s+Grad)?/gi, "PCL-181 / PHL-11"],
+    [/2S19(?:M1|M2|s)?\b|\bMsta-S\b|\b2S3M?\b/gi, "PCL-181 / PLZ-05"],
+    [/2A65(?:\s+Msta-B)?(?:\s+Towed)?(?:\s+152mm)?|\bMsta-B\b|\bD-30\b/gi, "PCL-181 155mm"],
+    [/2B11(?:\s+120mm)?|2S12(?:\s+Sani)?(?:\s+120mm)?|2B16(?:\s+Nona-K)?|\b2S9\s+Nona\b/gi, "PLL-05 120mm"],
+    [/\b152\s*mm\b/gi, "155mm"],
+    [/\bKrasnopol\b/gi, "GP155 Laser"],
     [/BM-21\s+Grad\s*\/\s*9A52(?:-4)?\s+Tornado-S/gi, "PHL-11 / PHL-16"],
-    [/BM-21(?:\s+Grad)?/gi, "PHL-11 / PHL-16"],
-    [/9A52(?:-4)?(?:\s+Tornado-S)?/gi, "PHL-16"],
+    [/BM-21(?:\s+Grad)?|\bTornado-G\b/gi, "PHL-11 / PHL-16"],
+    [/9A52(?:-4)?(?:\s+Tornado-S)?|\bTornado-S\b/gi, "PHL-16"],
     [/9A51(?:\s+Prima)?/gi, "PHL-11 / PHL-16"],
-    [/\bGrad\b/g, "PHL-11"],
-    [/9M133\s+AT-14\s+Kornet|AT-14\s+Kornet/gi, "AFT-10 / HJ-12"],
-    [/AT-14s?/gi, "AFT-10 / HJ-12"],
-    [/\bKornets?\b/gi, "AFT-10 / HJ-12"],
+    [/\bPrima-1(?:\s+Radar)?\b/gi, "BL-904 / Met Radar"],
+    [/\bGrad\b/gi, "PHL-11"],
+    [/1L219M?\s+Zoopark-1M?|\bZoopark(?:-1M?)?(?:\s+CBR)?\b/gi, "BL-904 CBR"],
+    [/\bSNAR-10M1?\b/gi, "BL-904 / JY-27A"],
+    [/9P163(?:-M)?\s*(?:9M133\s+|AT-14\s+)?(?:Kornet|AFT-10)?/gi, "AFT-10"],
+    [/9M133\s+AT-14\s+Kornet|AT-14\s+Kornet(?:-EM?)?|AT-14\s+Spriggan/gi, "AFT-10 / HJ-12"],
+    [/\bAT-14[A-Z0-9-]*s?\b/gi, "AFT-10 / HJ-12"],
+    [/\bKornets?(?:-EM?)?\b/gi, "HJ-12"],
+    [/\b(?:9M113M?\s+)?Konkurs(?:-M)?\b|\bAT-5B?\b|\b9K115\s+Metis\b|\bBastion\s+ATGMs?\b/gi, "HJ-12"],
+    [/30mm\s+2A72|30mm\s+2A42|\b2A72\b|\b2A42\b/gi, "30mm ZPT-99"],
+    [/\b2A70\b/gi, "100mm ZPL-04"],
+    [/\b14\.5mm\s+KPVT\b|\bKPVT\b/gi, "12.7mm QJC-88"],
     [/BRM-3K(?:\s+Rys)?\s*\/\s*PRP-4M/gi, "CSK-181 Recon / JRVG-1"],
-    [/BRM-3K(?:\s+Rys)?|PRP-4M/gi, "CSK-181 Recon / JRVG-1"],
-    [/1RL133(?:-1)?\s+(?:Credo|Kredo)(?:-1E|-M1)?|PSNR-8/gi, "OPAA GSR"],
-    [/\bCredo(?:-1E|-M1)?\b/gi, "OPAA GSR"],
-    [/BRDM-2|Tigr-M/gi, "CSK-181"],
-    [/Orlan-10\s*\/\s*Leer-3/gi, "ASN-209 / OPAA INEW"],
-    [/Orlan-10|Forpost(?:-R)?/gi, "ASN-209 / CH-901"],
-    [/ZALA\s+T-16|Lancet/gi, "CH-901"],
-    [/R-330Zh\s+Zhitel|RB-341V\s+Leer-3|Borisoglebsk-2|RP-377L\s+Lorandit/gi, "OPAA C4ISR/EW Jammer"],
-    [/R-330Zh|Leer-3|Zhitel/gi, "OPAA C4ISR/EW Jammer"],
-    [/1L219M?\s+Zoopark-1M?|Zoopark(?:-1M?)?/gi, "BL-904 Counter-Battery Radar"],
+    [/BRM-3K(?:\s+Rys)?|PRP-4M(?:\s+Argus)?/gi, "CSK-181 Recon"],
+    [/1RL133(?:-1)?\s+(?:Credo|Kredo|Tall\s+Mike)(?:-1E|-M1)?|\bPSNR-8\b|\bTall\s+Mike\b/gi, "OPAA GSR"],
+    [/\b(?:Credo|Kredo)(?:-1E|-M1)?\b/gi, "OPAA GSR"],
+    [/\b(?:BRDM-2|Tigr-M)\b/gi, "CSK-181"],
+    [/Orlan-10\s*\/\s*Leer-3/gi, "ASN-209 / CSZ-181 INEW"],
+    [/Orlan-(?:10|30)|Forpost(?:-R)?/gi, "ASN-209"],
+    [/\bOrlan\b/gi, "ASN-209"],
+    [/ZALA\s*\/\s*LANCET(?:-3)?|\bZALA\s+T-16\b|\bLancet(?:-3)?\b/gi, "CH-901"],
+    [/\bCH-901\s*\/\s*ZALA\b|\bZALA\s*\/\s*CH-901\b/gi, "CH-901"],
+    [/\bZALA\b/gi, "CH-901"],
+    [/R-330Zh\s+Zhitel|RB-341V\s+Leer-3|Borisoglebsk-2|RP-377L\s+Lorandit/gi, "CSZ-181 INEW"],
+    [/\b(?:R-330[A-Za-z0-9-]*|RB-341V|Leer-3|Zhitel|Borisoglebsk|Lorandit)\b/gi, "CSZ-181 INEW"],
+    [/\bR-149(?:BMR|MA1|[A-Za-z0-9-]*)?\b/gi, "CSK-181 C2"],
+    [/1V13\s*\/\s*1V14|\b1V1[234]M?\b/gi, "OPAA Digital FDC"],
     [/BAT-2\s*\/\s*(?:GMZ-3|MDK-3)|GMZ-3\s*\/\s*(?:UMZ|TM-62M)/gi, "GSL-130 Breacher / GBL-130 Minelayer"],
-    [/BAT-2|IMR-3M|MDK-3|BTM-4M/gi, "GSL-130 Breacher"],
-    [/GMZ-3|UMZ|TM-62M|PTM-3/gi, "GBL-130 Minelayer"],
+    [/UR-77(?:\s+Meteorit)?|\b(?:BAT-2|IMR-3M?|MDK-3|BTM-3|BTM-4M|BMR-3M)\b/gi, "GSL-130 Breacher"],
+    [/\b(?:GMZ-3|UMZ|TM-62M?|PTM-3)\b/gi, "GBL-130 Minelayer"],
     [/Mi-8(?:AMTSh)?\s*\/\s*Ka-52/gi, "Z-20 / Z-10"],
     [/\bMi-8(?:AMTSh)?\b/gi, "Z-20"],
-    [/\b(?:Ka-52|Mi-24P?|Mi-35M)\b/gi, "Z-10"],
-    [/KamAZ(?:-5350)?/gi, "SX2190"],
-    [/1V13\s*\/\s*1V14|1V14|1V12M/gi, "OPAA Digital FDC"],
-    [/BTR-80As?|BTR-82As?|BTR-90/gi, "ZBL-08"],
-    [/BMP-3M|BMP-3|BMP-2/gi, "ZBD-04A"],
-    [/T-90M|T-90A|T-72B3|T-80B/gi, "ZTZ-99A / ZTQ-15"],
-    [/SHTORA_IR_AEROSOL|Shtora/gi, "JD-3_LASER_IR_AEROSOL"],
+    [/\b(?:Ka-52|Mi-24P?|Mi-28N?|Mi-35M?)\b/gi, "Z-10"],
+    [/\bKamAZ(?:-5350)?\b|\bUral-4320\b/gi, "SX2190"],
+    [/BTR-82A\s*\/\s*BTR-80A|BTR-80A\s*\/\s*BTR-82A/gi, "ZBL-08"],
+    [/\bBTR-(?:80|82|90|60|70)[A-Z0-9-]*s?\b/gi, "ZBL-08"],
+    [/\bBTRs?\b/gi, "ZBL-08"],
+    [/BMP-3M\s*\/\s*BMP-2M?/gi, "ZBD-04A"],
+    [/\bBMP-[123][A-Z0-9-]*s?\b|\bBMPs?\b|\bBMD-[1234]M?s?\b|\bMT-LBs?\b/gi, "ZBD-04A"],
+    [/T-90[AM]?\s*\/\s*T-72B3M?/gi, "ZTZ-99A / ZTQ-15"],
+    [/\bT-(?:90|80|72|64)[A-Z0-9-]*s?\b/gi, "ZTZ-99A / ZTQ-15"],
+    [/SHTORA_IR_AEROSOL|\bShtora(?:-1)?\b|\bArena(?:-M)?\b/gi, "JD-3 Laser/APS"],
     [/11th\s+ACR(?!\s*\(OPAA\s+Role\))/gi, "11th ACR (OPAA Role)"],
+    [/\bDonovian\s+Ground\s+Forces\b/gi, "Olvana People's Army (OPAA)"],
+    [/\bDonovian\b/gi, "Olvanan"],
+    [/\bDonovia\b/gi, "Olvana"],
+    [/\bDGF\b/g, "OPAA"],
+    [/\b2E\s+24TH\s+TK\b/gi, "2E 63RD CAB"],
+    [/\b2nd\s+(?:Div\s+)?(?:Recon|REC)(?:\s+BN)?\b|\b2\s+REC\b/gi, "62nd Recon"],
+    [/\b211th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-1st Med CAB"],
+    [/\b212th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-2nd Hvy CAB"],
+    [/\b213th(?:\s+APC(?:\s+BN)?)?\b/gi, "62-3rd Mtn CAB"],
+    [/\b214th(?:\s+Tank(?:\s+BN)?)?\b/gi, "62-4th Assault CAB"],
+    [/\b241st(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-1st Assault CAB"],
+    [/\b242nd(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-2nd Assault CAB"],
+    [/\b243rd(?:\s+Tank(?:\s+BN)?)?\b/gi, "63-3rd Hvy CAB"],
+    [/\b251st(?:\s+SP)?(?:\s+FA)?(?:\s+BN)?\b|\b251\s+FA\b|\b2511(?:\s+MRL)?(?:\s+Bty)?\b/gi, "62nd PCL/PHL Arty"],
+    [/\b1-2\/21(?:\s+FA)?\b/gi, "1-2/62 PCL"],
+    [/\b([1-3])\/211\b/gi, "$1/62-1"],
+    [/\b([1-3])\/212\b/gi, "$1/62-2"],
+    [/\b([1-3])\/213\b/gi, "$1/62-3"],
+    [/\b([1-3])\/214(?:\s+TK)?\b/gi, "$1/62-4"],
+    [/\b([1-3])\/241(?:\s+TK)?\b/gi, "$1/63-1"],
+    [/\b([1-3])\/242(?:\s+TK)?\b/gi, "$1/63-2"],
+    [/\b([1-3])\/243(?:\s+TK)?\b/gi, "$1/63-3"],
+    [/\b([1-3])\/21(?:\s+FA)?\b/gi, "$1/62 PCL"],
+    [/\b21\s+(?=REC|Recon|FA|CSOP|AD|EN|Engr|EW|AT\b|MECH)/gi, "62 "],
+    [/\b24\s+(?=REC|Recon|FA|Mech|TK|Tank|AD|SPT)/gi, "63 "],
+    [/\b211(?=\s+(?:APC|FSE|Mortar|Mtr|Breach|Main|Feint|Fix|Screen)\b)/gi, "62-1"],
+    [/\b212(?=\s+(?:APC|Main|Mortar|Mtr|Breach|Assault|Seam|CATK)\b)/gi, "62-2"],
+    [/\b213(?=\s+(?:APC|Depth|Trail|Mortar|Mtr|Flank|Bypass|CATK)\b)/gi, "62-3"],
+    [/\b214(?=\s+(?:TK|Tank|CAR|Spearhead|CATK)\b)/gi, "62-4"],
+    [/\b241(?=\s+(?:TK|Tank|2E)\b)/gi, "63-1"],
+    [/\b242(?=\s+(?:TK|Tank|2E)\b)/gi, "63-2"],
+    [/\b243(?=\s+(?:TK|Tank|2E)\b)/gi, "63-3"],
+    [/^211$/g, "62-1"],
+    [/^212$/g, "62-2"],
+    [/^213$/g, "62-3"],
+    [/^214$/g, "62-4"],
+    [/^241$/g, "63-1"],
+    [/^242$/g, "63-2"],
+    [/^243$/g, "63-3"],
+    [/^24$/g, "63rd"],
+    [/\b111th(?:\s+IFV)?\b/gi, "62-2 Heavy CAB"],
+    [/\b12th\s+Mtzd\b/gi, "62-3 Light/Mtn CAB"],
     [/\bBTGs\b/g, "CABs"],
     [/\bBTG\b/g, "CAB"],
     [/\bDTG\b/g, "CA-BDE"],
-    [/\b(?:21st|24th|111th|12th)\s+(?:MECH\s+APC\s+|MECH\s+IFV\s+|MTZD\s+|Tank\s+|TANK\s+)?CAB/gi, "62nd CA-BDE CAB"],
-    [/\b(?:21st|24th)\b/g, "62nd CA-BDE"],
+    [/\b(?:21st|24th|111th|12th)\s+(?:MECH\s+APC\s+|MECH\s+IFV\s+|MTZD\s+|Tank\s+|TANK\s+)?CAB\b/gi, "62nd CA-BDE CAB"],
+    [/\b21st\b/gi, "62nd"],
+    [/\b24th\b/gi, "63rd"],
+    [/\b(155mm|120mm|30mm|MANPADS|EW|CBR)\s+\1\b/gi, "$1"],
+    [/\b120mm\s+(PLL-05\s+120mm)\b/gi, "$1"],
+    [/\b155mm\s+(PCL-181\s+155mm)\b/gi, "$1"],
+    [/\b(CAB)\s+\1\b/gi, "$1"],
+    [/\b(AFT-10|CH-901|FN-6)\s*\/\s*\1\b/gi, "$1"],
   ];
 
   function aliasThreatTextForActor(text, actor) {
@@ -548,15 +625,377 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     }
     return out;
   }
+  window.__aliasThreatText = aliasThreatTextForActor;
+
+  function deepCloneJson(val) {
+    return val === undefined ? undefined : JSON.parse(JSON.stringify(val));
+  }
+
+  function replaceObjectInPlace(target, src) {
+    if (!target || typeof target !== "object" || !src || typeof src !== "object") return;
+    const cloned = deepCloneJson(src);
+    Object.keys(target).forEach((k) => {
+      if (!Object.prototype.hasOwnProperty.call(cloned, k)) {
+        delete target[k];
+      }
+    });
+    Object.assign(target, cloned);
+  }
+
+  function syncArrayInPlace(targetArr, items) {
+    if (!Array.isArray(targetArr) || !Array.isArray(items)) return;
+    const cloned = deepCloneJson(items);
+    if (targetArr.length === cloned.length) {
+      for (let i = 0; i < cloned.length; i++) {
+        if (targetArr[i] && typeof targetArr[i] === "object" && cloned[i] && typeof cloned[i] === "object") {
+          replaceObjectInPlace(targetArr[i], cloned[i]);
+        } else {
+          targetArr[i] = cloned[i];
+        }
+      }
+    } else {
+      targetArr.splice(0, targetArr.length, ...cloned);
+    }
+  }
+
+  function ensureDonoviaBaselineSnapshot() {
+    if (window.__DONOVIA_ORIG_SNAPSHOT__) return window.__DONOVIA_ORIG_SNAPSHOT__;
+    const dataObj = window.__NORTH_MARCH_DATA__ || {};
+    const intelObj = window.__NORTH_MARCH_INTEL__ || {};
+    const scenEnvelopes = {};
+    const scenCatkAxes = {};
+    const scenFireBoxes = {};
+    if (dataObj.scenarios && typeof dataObj.scenarios === "object") {
+      Object.keys(dataObj.scenarios).forEach((sk) => {
+        const dg = dataObj.scenarios[sk] && dataObj.scenarios[sk].defense_graphics;
+        if (dg && typeof dg === "object") {
+          if (Array.isArray(dg.functional_envelopes)) {
+            scenEnvelopes[sk] = deepCloneJson(dg.functional_envelopes);
+          }
+          if (Array.isArray(dg.catk_axes)) {
+            scenCatkAxes[sk] = deepCloneJson(dg.catk_axes);
+          }
+          if (Array.isArray(dg.fire_boxes)) {
+            scenFireBoxes[sk] = deepCloneJson(dg.fire_boxes);
+          }
+        }
+      });
+    }
+    window.__DONOVIA_ORIG_SNAPSHOT__ = {
+      __orig_btg_variants: deepCloneJson(intelObj.btg_variants || {}),
+      __orig_variant_terrain_profiles: deepCloneJson(window.__VARIANT_TERRAIN_PROFILES__ || null),
+      __orig_sandbox_physics: deepCloneJson(intelObj.sandbox_physics || {}),
+      __orig_window_sandbox_phys: deepCloneJson(window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics || {}),
+      __orig_ew_ada_bubbles: deepCloneJson(intelObj.ew_ada_bubbles || []),
+      __orig_fires_specs: deepCloneJson(intelObj.fires_specs || []),
+      __orig_decision_points: deepCloneJson(intelObj.decision_points || []),
+      __orig_uas_orbits: deepCloneJson(intelObj.uas_orbits || []),
+      __orig_red_paas: deepCloneJson(dataObj.red_paas || []),
+      __orig_intel_red_paas: Array.isArray(intelObj.red_paas) ? deepCloneJson(intelObj.red_paas) : null,
+      __orig_scenario_envelopes: scenEnvelopes,
+      __orig_scenario_catk_axes: scenCatkAxes,
+      __orig_scenario_fire_boxes: scenFireBoxes,
+    };
+    return window.__DONOVIA_ORIG_SNAPSHOT__;
+  }
+
+  function resolveOpaaEnvelopeEntry(scKey, origEnv, envRoleMap) {
+    if (!envRoleMap || !origEnv) return null;
+    const sk = String(scKey || "").toUpperCase();
+    const postureKey = sk.endsWith("_MOB")
+      ? "MOBILE_DEFENSE"
+      : sk.endsWith("_INT")
+        ? "OFFENSE_INTEGRATED"
+        : sk.endsWith("_DISP")
+          ? "OFFENSE_DISPERSED"
+          : "AREA_DEFENSE";
+    const byPosture = envRoleMap.byPostureAndId && envRoleMap.byPostureAndId[postureKey];
+    const roleKey = (origEnv.role === "MAIN_DEFENSE" && /FLANK|SE2|213/i.test(String(origEnv.id || "") + " " + String(origEnv.label || "")))
+      ? "MAIN_DEFENSE_SE"
+      : String(origEnv.role || "").toUpperCase();
+    const roleDesc = envRoleMap[roleKey] || null;
+    const lbl = (byPosture && origEnv.id && byPosture[origEnv.id])
+      || (envRoleMap.byEnvelopeId && origEnv.id && envRoleMap.byEnvelopeId[origEnv.id])
+      || (roleDesc && roleDesc.label)
+      || aliasThreatTextForActor(origEnv.label, "OLVANA");
+    return {
+      label: lbl,
+      spaceId: (roleDesc && roleDesc.spaceId) || null,
+      spaceTitle: (roleDesc && roleDesc.spaceTitle) || null,
+      systems: (roleDesc && roleDesc.systems) || null,
+    };
+  }
+
+  function buildOpaaFiresSpec(origFs, firesProfile) {
+    const next = deepCloneJson(origFs);
+    const fp = firesProfile || {};
+    const dwell = Number(fp.scootDwellSec || 55);
+    const scootMin = Number(fp.scootIntervalMin || 4);
+    const isMrlPrimary = /BM-21|Grad|Prima|MRL/i.test(String(origFs.primary_system || ""));
+    const hasMrlSecondary = /BM-21|Grad|Prima|MRL/i.test(String(origFs.secondary_system || ""));
+    const is2ndEch = (Array.isArray(origFs.serial_ids) && origFs.serial_ids.indexOf("S42") >= 0)
+      || /24FA|24th/i.test(String(origFs.id || "") + " " + String(origFs.unit_label || ""));
+    if (isMrlPrimary) {
+      next.primary_system = "PHL-11 122mm / PHL-16 370mm MRL";
+      next.secondary_system = fp.cbRadarSystem || "BL-904 Phased-Array CBR";
+      next.max_range_m = Number(fp.mrlDeepRangeM || 70000.0);
+      next.mrl_range_m = Number(fp.mrlDeepRangeM || 70000.0);
+    } else if (is2ndEch) {
+      next.primary_system = "PLZ-05 / PCL-181 155mm SP";
+      next.secondary_system = hasMrlSecondary ? "PHL-16 370mm MRL (70 km)" : "BL-904 Phased-Array CBR";
+      next.max_range_m = Number(fp.spHowitzerRangeM || 40000.0);
+      next.mrl_range_m = hasMrlSecondary ? Number(fp.mrlDeepRangeM || 70000.0) : 0.0;
+    } else {
+      next.primary_system = fp.spHowitzerSystem || "PCL-181 / PLZ-05 155mm SP";
+      if (hasMrlSecondary) {
+        next.secondary_system = fp.mrlStandardSystem || "PHL-11 122mm Modular MRL";
+        next.mrl_range_m = Number(fp.mrlStandardRangeM || 40000.0);
+      } else if (/Zoopark/i.test(String(origFs.secondary_system || ""))) {
+        next.secondary_system = fp.cbRadarSystem || "BL-904 Phased-Array CBR";
+      }
+      next.max_range_m = Number(fp.spHowitzerRangeM || 40000.0);
+    }
+    next.scoot_dwell_sec = dwell;
+    next.dwell_sec = dwell;
+    next.towed_dwell_sec = dwell;
+    next.scoot_interval_min = scootMin;
+    if (next.label) next.label = aliasThreatTextForActor(origFs.label, "OLVANA");
+    if (next.unit_label) next.unit_label = aliasThreatTextForActor(origFs.unit_label, "OLVANA");
+    if (next.note) next.note = aliasThreatTextForActor(origFs.note, "OLVANA");
+    return next;
+  }
+
+  window.__drawOpaaWargameOverlays = function (c, sPx, worldToScreen, cam, viewW, viewH, deferredPills, redPaas) {
+    if (!c || window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") return;
+    const we = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.wargameEngine) || null;
+    if (!we) return;
+    const zoom = Number((cam && cam.zoom) || 1.0);
+    const playbooks = we.dispersedPaaPlaybooks || {};
+    const paas = Array.isArray(redPaas) ? redPaas : [];
+
+    // 1. Dispersed 3-platoon wadi sub-hide rings (800-1,500 m) inside PAA-1..6
+    paas.forEach((paa) => {
+      if (!paa || !Array.isArray(paa.xy)) return;
+      const pb = playbooks[paa.id];
+      if (!pb || !Array.isArray(pb.subHides) || !pb.subHides.length) return;
+      const cx = Number(paa.xy[0]);
+      const cy = Number(paa.xy[1]);
+      const centerSp = worldToScreen(cx, cy);
+      if (centerSp[0] < -140 || centerSp[0] > viewW + 140 || centerSp[1] < -140 || centerSp[1] > viewH + 140) return;
+
+      const subPts = pb.subHides.map((sh) => {
+        const wx = cx + Number(sh[0] || 0);
+        const wy = cy + Number(sh[1] || 0);
+        const sp = worldToScreen(wx, wy);
+        return { sp, label: String(sh[2] || "") };
+      });
+
+      const dispSpanM = Array.isArray(pb.dispersionSpacingM) && pb.dispersionSpacingM.length >= 2
+        ? (Number(pb.dispersionSpacingM[0]) + Number(pb.dispersionSpacingM[1])) * 0.5
+        : 1050;
+      const outerR = Math.max(12, dispSpanM * 0.72 * sPx);
+
+      c.save();
+      // Subtle 800-1,500m dispersed PAA perimeter ring
+      c.beginPath();
+      c.arc(centerSp[0], centerSp[1], outerR, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(251, 146, 60, 0.34)";
+      c.lineWidth = 1.15;
+      c.setLineDash([5, 4]);
+      c.stroke();
+
+      // Inter-platoon digital scoot triangle connecting the 3 wadi hides
+      if (subPts.length >= 2) {
+        c.beginPath();
+        subPts.forEach((pt, idx) => {
+          if (idx === 0) c.moveTo(pt.sp[0], pt.sp[1]);
+          else c.lineTo(pt.sp[0], pt.sp[1]);
+        });
+        c.closePath();
+        c.strokeStyle = "rgba(45, 212, 191, 0.45)";
+        c.lineWidth = 1.1;
+        c.setLineDash([3, 3]);
+        c.stroke();
+      }
+      c.setLineDash([]);
+
+      // 3 crisp platoon wadi sub-hide rings
+      const subRadPx = Math.max(4.5, Math.min(18, 175 * sPx));
+      subPts.forEach((pt) => {
+        c.beginPath();
+        c.arc(pt.sp[0], pt.sp[1], subRadPx, 0, Math.PI * 2);
+        c.fillStyle = "rgba(20, 184, 166, 0.16)";
+        c.fill();
+        c.strokeStyle = "rgba(6, 11, 20, 0.75)";
+        c.lineWidth = 2.2;
+        c.stroke();
+        c.strokeStyle = "#5eead4";
+        c.lineWidth = 1.25;
+        c.stroke();
+
+        c.beginPath();
+        c.arc(pt.sp[0], pt.sp[1], 2.1, 0, Math.PI * 2);
+        c.fillStyle = "#ccfbf1";
+        c.fill();
+
+        if (zoom >= 2.35 && pt.label && deferredPills && Array.isArray(deferredPills.overlays)) {
+          const shortPlt = pt.label.split("(")[0].trim();
+          deferredPills.overlays.push({
+            ax: pt.sp[0],
+            ay: pt.sp[1] - subRadPx - 7,
+            txt: `${shortPlt} · 55s`,
+            bg: "rgba(19, 78, 74, 0.90)",
+            stroke: "#2dd4bf",
+            fg: "#ccfbf1",
+          });
+        }
+      });
+      c.restore();
+
+      if (zoom >= 1.35 && zoom < 2.35 && deferredPills && Array.isArray(deferredPills.overlays)) {
+        const rngKm = Math.round(Number(pb.maxRangeM || 40000) / 1000);
+        deferredPills.overlays.push({
+          ax: centerSp[0],
+          ay: centerSp[1] - outerR - 6,
+          txt: `${pb.code || paa.code} · 3-PLT WADI (${rngKm}km · 55s)`,
+          bg: "rgba(19, 78, 74, 0.90)",
+          stroke: "#2dd4bf",
+          fg: "#ccfbf1",
+        });
+      }
+    });
+
+    // 2. AFT-10 (10 km NLOS) reverse-slope defilade pockets & badges
+    const pockets = Array.isArray(we.aft10DefiladePockets) ? we.aft10DefiladePockets : [];
+    pockets.forEach((pkt) => {
+      if (!pkt) return;
+      const wx = Number(pkt.x ?? (Array.isArray(pkt.xy) ? pkt.xy[0] : NaN));
+      const wy = Number(pkt.y ?? (Array.isArray(pkt.xy) ? pkt.xy[1] : NaN));
+      if (!Number.isFinite(wx) || !Number.isFinite(wy)) return;
+      const sp = worldToScreen(wx, wy);
+      if (sp[0] < -90 || sp[0] > viewW + 90 || sp[1] < -90 || sp[1] > viewH + 90) return;
+
+      const pocketRadPx = Math.max(7.0, Math.min(24.0, 290 * sPx));
+      c.save();
+      if (zoom >= 1.55) {
+        const nlosR = Number(pkt.range_m || 10000) * sPx;
+        c.beginPath();
+        c.arc(sp[0], sp[1], nlosR, Math.PI * 0.68, Math.PI * 1.32);
+        c.strokeStyle = "rgba(251, 113, 133, 0.26)";
+        c.lineWidth = 1.15;
+        c.setLineDash([6, 5]);
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      // Reverse-slope defilade pocket ring
+      c.beginPath();
+      c.arc(sp[0], sp[1], pocketRadPx, 0, Math.PI * 2);
+      c.fillStyle = "rgba(244, 63, 94, 0.16)";
+      c.fill();
+      c.strokeStyle = "rgba(6, 11, 20, 0.78)";
+      c.lineWidth = 2.4;
+      c.setLineDash([4, 3]);
+      c.stroke();
+      c.strokeStyle = "#fb7185";
+      c.lineWidth = 1.35;
+      c.stroke();
+      c.setLineDash([]);
+
+      // Crisp diamond NLOS ATGM glyph
+      c.translate(sp[0], sp[1]);
+      c.rotate(Math.PI / 4);
+      c.fillStyle = "#e11d48";
+      c.strokeStyle = "#ffe4e6";
+      c.lineWidth = 1.2;
+      c.fillRect(-4.2, -4.2, 8.4, 8.4);
+      c.strokeRect(-4.2, -4.2, 8.4, 8.4);
+      c.restore();
+
+      if (zoom >= 1.18 && deferredPills && Array.isArray(deferredPills.overlays)) {
+        const cleanTail = String(pkt.label || "").replace(/^AFT-10\s+Pocket\s+\d+\s*·\s*/i, "").trim();
+        const badgeTxt = zoom >= 2.05 && cleanTail
+          ? `AFT-10 10km NLOS · ${cleanTail}`
+          : "AFT-10 · 10km NLOS Defilade";
+        deferredPills.overlays.push({
+          ax: sp[0],
+          ay: sp[1] - pocketRadPx - 8,
+          txt: badgeTxt,
+          bg: "rgba(136, 19, 55, 0.92)",
+          stroke: "#fb7185",
+          fg: "#ffe4e6",
+        });
+      }
+    });
+  };
+
+  function buildActivePhysicsSummary() {
+    const actor = window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA";
+    const intelObj = window.__NORTH_MARCH_INTEL__ || {};
+    const st = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+      ? window.__mapEngineCtx.getState()
+      : null;
+    const variant = String((st && st.btgVariant) || "MECH_APC_21");
+    const variantsMap = (window.__BTG_VARIANTS__ || intelObj.btg_variants || {});
+    const vObj = variantsMap[variant] || variantsMap.MECH_APC_21 || {};
+    const sbPhys = window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics || {};
+    const bubbles = Array.isArray(intelObj.ew_ada_bubbles) ? intelObj.ew_ada_bubbles : [];
+    const ewBub = bubbles.find((b) => b && (b.id === "EW_21_LEER3" || String(b.kind || "").toUpperCase() === "EW")) || null;
+    const shutoffVars = (ewBub && Array.isArray(ewBub.shutoff_variants)) ? ewBub.shutoff_variants : [];
+    const ewBubbleShutoff = shutoffVars.indexOf(variant) >= 0;
+    const ewActive = Boolean(
+      vObj.ew_active !== false &&
+      Number(vObj.ew_tier ?? 2) > 0 &&
+      !ewBubbleShutoff &&
+      !(st && st.killEw21)
+    );
+    return {
+      actor,
+      variant,
+      slopeCapDeg: Number(vObj.slope_cap_deg ?? 18),
+      faRangeKm: Number(((Number(vObj.db_if_range_m || 24700)) / 1000).toFixed(1)),
+      faDwellSec: Number(vObj.fa_dwell_sec ?? vObj.fa_dwell_s ?? 90),
+      breachDelayMin: Number(sbPhys.breach_delay_min ?? 40),
+      ewRadiusKm: Number(((Number((ewBub && ewBub.radius_m) || 14000)) / 1000).toFixed(1)),
+      ewActive,
+      ewKillDrag: Number(sbPhys.ew_kill_c2_drag_factor ?? 0.86),
+    };
+  }
 
   function applyThreatActorToMapEngine(rawActor) {
     const actor = String(rawActor || "DONOVIA").toUpperCase() === "OLVANA" ? "OLVANA" : "DONOVIA";
+    const snap = ensureDonoviaBaselineSnapshot();
     window.__ACTIVE_THREAT_ACTOR__ = actor;
     const dataObj = window.__NORTH_MARCH_DATA__;
     const intelObj = window.__NORTH_MARCH_INTEL__;
     const studyObj = window.__NORTH_MARCH_STUDY__;
     const aliasMap = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.serialAliases) || {};
     const varMap = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.variantLabels) || {};
+    const we = (OLVANA_BRIDGE_CFG && OLVANA_BRIDGE_CFG.wargameEngine) || {};
+
+    function aliasObjectStringFields(obj, fields) {
+      if (!obj || typeof obj !== "object") return;
+      if (!obj.__orig_fields) {
+        obj.__orig_fields = {};
+        for (let i = 0; i < fields.length; i++) {
+          const fk = fields[i];
+          if (typeof obj[fk] === "string") obj.__orig_fields[fk] = obj[fk];
+        }
+      }
+      const orig = obj.__orig_fields;
+      const keys = Object.keys(orig);
+      for (let i = 0; i < keys.length; i++) {
+        const fk = keys[i];
+        obj[fk] = actor === "OLVANA" ? aliasThreatTextForActor(orig[fk], "OLVANA") : orig[fk];
+      }
+    }
+
+    function aliasObjectArrayFields(arr, fields) {
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) {
+        aliasObjectStringFields(arr[i], fields);
+      }
+    }
 
     function aliasUnitArray(units) {
       if (!Array.isArray(units)) return;
@@ -611,22 +1050,43 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
       }
     }
 
+    // 1. Units, Red PAAs, Enemy NAIs, and Scenario 5-Space Functional Envelopes
     if (dataObj) {
       aliasUnitArray(dataObj.units);
-      if (Array.isArray(dataObj.red_paas)) {
-        dataObj.red_paas.forEach((p) => {
-          if (!p || typeof p !== "object") return;
-          if (!p.__orig_cached) {
-            p.__orig_name = p.name;
-            p.__orig_unit = p.unit;
-            p.__orig_systems = p.systems;
-            p.__orig_cached = true;
+      if (Array.isArray(dataObj.red_paas) && Array.isArray(snap.__orig_red_paas)) {
+        if (actor === "OLVANA") {
+          const playbooks = we.dispersedPaaPlaybooks || {};
+          const nextPaas = snap.__orig_red_paas.map((origPaa) => {
+            const nextP = deepCloneJson(origPaa);
+            const pb = origPaa && origPaa.id ? playbooks[origPaa.id] : null;
+            if (pb) {
+              nextP.name = pb.name || aliasThreatTextForActor(origPaa.name, "OLVANA");
+              nextP.unit = pb.unit || aliasThreatTextForActor(origPaa.unit, "OLVANA");
+              nextP.systems = pb.systemMix || aliasThreatTextForActor(origPaa.systems, "OLVANA");
+              nextP.range_km = Number(((Number(pb.maxRangeM || 40000)) / 1000).toFixed(1));
+              nextP.scoot_sec = Number(pb.scootDwellSec || 55);
+              nextP.sub_hides = deepCloneJson(pb.subHides || []);
+            } else {
+              nextP.name = aliasThreatTextForActor(origPaa.name, "OLVANA");
+              nextP.unit = aliasThreatTextForActor(origPaa.unit, "OLVANA");
+              nextP.systems = aliasThreatTextForActor(origPaa.systems, "OLVANA");
+              nextP.range_km = 40.0;
+              nextP.scoot_sec = 55;
+            }
+            return nextP;
+          });
+          syncArrayInPlace(dataObj.red_paas, nextPaas);
+          if (intelObj && Array.isArray(intelObj.red_paas)) {
+            syncArrayInPlace(intelObj.red_paas, nextPaas);
           }
-          p.name = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_name, "OLVANA") : p.__orig_name;
-          p.unit = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_unit, "OLVANA") : p.__orig_unit;
-          p.systems = actor === "OLVANA" ? aliasThreatTextForActor(p.__orig_systems, "OLVANA") : p.__orig_systems;
-        });
+        } else {
+          syncArrayInPlace(dataObj.red_paas, snap.__orig_red_paas);
+          if (intelObj && Array.isArray(intelObj.red_paas) && Array.isArray(snap.__orig_intel_red_paas)) {
+            syncArrayInPlace(intelObj.red_paas, snap.__orig_intel_red_paas);
+          }
+        }
       }
+
       if (Array.isArray(dataObj.red_enemy_nais)) {
         dataObj.red_enemy_nais.forEach((e) => {
           if (!e || typeof e !== "object") return;
@@ -641,29 +1101,266 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
           e.trigger = actor === "OLVANA" ? aliasThreatTextForActor(e.__orig_trigger, "OLVANA") : e.__orig_trigger;
         });
       }
+
+      if (dataObj.scenarios && typeof dataObj.scenarios === "object") {
+        Object.keys(dataObj.scenarios).forEach((sk) => {
+          const scObj = dataObj.scenarios[sk];
+          if (!scObj || typeof scObj !== "object") return;
+          aliasObjectStringFields(scObj, ["label", "origin_summary"]);
+          aliasObjectArrayFields(scObj.enabler_paas, ["name", "label", "unit", "systems", "note"]);
+          aliasObjectArrayFields(scObj.recon_ops, ["label", "serial_short", "note"]);
+
+          const c2Net = scObj.c2_sensor_network;
+          if (c2Net && typeof c2Net === "object") {
+            aliasObjectStringFields(c2Net, ["summary"]);
+            if (c2Net.summary && typeof c2Net.summary === "object") {
+              aliasObjectStringFields(c2Net.summary, Object.keys(c2Net.summary));
+            }
+            aliasObjectArrayFields(c2Net.nodes, ["code", "label", "short", "platform", "why_here", "s2_cue"]);
+            aliasObjectArrayFields(c2Net.brm3k_gsr_fans, ["label", "system", "note"]);
+            aliasObjectArrayFields(c2Net.tethers, ["label", "note"]);
+          }
+
+          const accSnap = scObj.accordion_snapshots;
+          if (accSnap && typeof accSnap === "object") {
+            aliasObjectStringFields(accSnap, ["corridor_label"]);
+            aliasObjectArrayFields(accSnap.blocks_meta, ["label", "short"]);
+          }
+
+          if (scObj.spacing && typeof scObj.spacing === "object") {
+            Object.keys(scObj.spacing).forEach((spMode) => {
+              const spEntry = scObj.spacing[spMode];
+              if (!spEntry || typeof spEntry !== "object") return;
+              aliasObjectArrayFields(spEntry.marey_ribbons, ["bn_name", "role"]);
+              const tracks = spEntry.serial_tracks;
+              if (tracks && typeof tracks === "object") {
+                const trList = Array.isArray(tracks) ? tracks : Object.values(tracks);
+                for (let ti = 0; ti < trList.length; ti++) {
+                  const tr = trList[ti];
+                  if (tr && Array.isArray(tr.bp_platoons)) {
+                    aliasObjectArrayFields(tr.bp_platoons, [
+                      "label",
+                      "voa_element",
+                      "voa_task",
+                      "voa_purpose",
+                      "voa_transition",
+                      "task_tag",
+                    ]);
+                  }
+                }
+              }
+            });
+          }
+
+          const dg = scObj.defense_graphics;
+          if (!dg || typeof dg !== "object") return;
+          if (dg.ea && typeof dg.ea === "object") {
+            aliasObjectStringFields(dg.ea, ["label", "note"]);
+          }
+          aliasObjectArrayFields(dg.fallback_bps, ["label", "note"]);
+          aliasObjectArrayFields(dg.obstacles, ["label", "note", "system"]);
+          if (dg.voa_drills && typeof dg.voa_drills === "object") {
+            Object.keys(dg.voa_drills).forEach((vk) => {
+              aliasObjectArrayFields(dg.voa_drills[vk], ["label", "note"]);
+            });
+          }
+          const origEnvs = snap.__orig_scenario_envelopes[sk];
+          if (Array.isArray(dg.functional_envelopes) && Array.isArray(origEnvs)) {
+            if (actor === "OLVANA") {
+              const mappedEnvs = origEnvs.map((oe) => {
+                const ne = deepCloneJson(oe);
+                const resolved = resolveOpaaEnvelopeEntry(sk, oe, we.envelopeRoleMap);
+                if (resolved) {
+                  ne.label = resolved.label;
+                  if (resolved.spaceId) ne.opaa_space_id = resolved.spaceId;
+                  if (resolved.spaceTitle) ne.opaa_space_title = resolved.spaceTitle;
+                  if (resolved.systems) ne.opaa_systems = resolved.systems;
+                }
+                return ne;
+              });
+              syncArrayInPlace(dg.functional_envelopes, mappedEnvs);
+            } else {
+              syncArrayInPlace(dg.functional_envelopes, origEnvs);
+            }
+          }
+          const origCatk = snap.__orig_scenario_catk_axes[sk];
+          if (Array.isArray(dg.catk_axes) && Array.isArray(origCatk)) {
+            if (actor === "OLVANA") {
+              syncArrayInPlace(
+                dg.catk_axes,
+                origCatk.map((ax) => Object.assign({}, deepCloneJson(ax), {
+                  label: ax.label ? aliasThreatTextForActor(ax.label, "OLVANA") : ax.label,
+                }))
+              );
+            } else {
+              syncArrayInPlace(dg.catk_axes, origCatk);
+            }
+          }
+          const origFb = snap.__orig_scenario_fire_boxes[sk];
+          if (Array.isArray(dg.fire_boxes) && Array.isArray(origFb)) {
+            if (actor === "OLVANA") {
+              syncArrayInPlace(
+                dg.fire_boxes,
+                origFb.map((fb) => Object.assign({}, deepCloneJson(fb), {
+                  label: fb.label ? aliasThreatTextForActor(fb.label, "OLVANA") : fb.label,
+                }))
+              );
+            } else {
+              syncArrayInPlace(dg.fire_boxes, origFb);
+            }
+          }
+        });
+      }
     }
 
     if (studyObj && Array.isArray(studyObj.units)) {
       aliasUnitArray(studyObj.units);
     }
 
+    // 2. Mutate INTEL.btg_variants & BTG_VARIANTS in-place (plus VARIANT_TERRAIN_PROFILES + cache clear)
     if (intelObj && intelObj.btg_variants && typeof intelObj.btg_variants === "object") {
-      Object.keys(intelObj.btg_variants).forEach((vk) => {
+      const cabVars = we.cabVariants || {};
+      Object.keys(snap.__orig_btg_variants || intelObj.btg_variants).forEach((vk) => {
         const bv = intelObj.btg_variants[vk];
-        if (!bv || typeof bv !== "object") return;
-        if (!bv.__orig_cached) {
-          bv.__orig_name = bv.name;
-          bv.__orig_short = bv.short;
-          bv.__orig_cached = true;
-        }
-        if (actor === "OLVANA" && varMap[vk]) {
-          bv.name = varMap[vk].title;
-          bv.short = varMap[vk].shortPill;
+        const origBv = snap.__orig_btg_variants[vk];
+        if (!bv || !origBv) return;
+        if (actor === "OLVANA" && cabVars[vk]) {
+          const merged = Object.assign({}, deepCloneJson(origBv), deepCloneJson(cabVars[vk]));
+          if (varMap[vk] && varMap[vk].title && !cabVars[vk].name) merged.name = varMap[vk].title;
+          if (varMap[vk] && varMap[vk].shortPill) merged.short = varMap[vk].shortPill;
+          replaceObjectInPlace(bv, merged);
+          if (window.__BTG_VARIANTS__ && window.__BTG_VARIANTS__[vk] && window.__BTG_VARIANTS__[vk] !== bv) {
+            replaceObjectInPlace(window.__BTG_VARIANTS__[vk], merged);
+          }
         } else {
-          bv.name = bv.__orig_name;
-          bv.short = bv.__orig_short;
+          replaceObjectInPlace(bv, origBv);
+          if (window.__BTG_VARIANTS__ && window.__BTG_VARIANTS__[vk] && window.__BTG_VARIANTS__[vk] !== bv) {
+            replaceObjectInPlace(window.__BTG_VARIANTS__[vk], origBv);
+          }
         }
       });
+    }
+
+    if (window.__VARIANT_TERRAIN_PROFILES__ && snap.__orig_variant_terrain_profiles) {
+      const vtp = window.__VARIANT_TERRAIN_PROFILES__;
+      const origVtp = snap.__orig_variant_terrain_profiles;
+      if (actor === "OLVANA") {
+        if (vtp.MTZD_12 && origVtp.MTZD_12) {
+          replaceObjectInPlace(vtp.MTZD_12, Object.assign({}, deepCloneJson(origVtp.MTZD_12), {
+            short: "62-3 Mtn CAB",
+            marchLatMult: 1.36,
+            marchSlopeMax: 32.0,
+            marchAvoidBoulder: false,
+            dismountSqMult: 1.0,
+            dismountClimbCrag: true,
+            combatSpreadScale: 1.22,
+            sibMinSepM: 350,
+            bpClassLabel: "High-Seam Crag Saddle (ZTQ-15 · <=32°)",
+            reconClassLabel: "CSK-181 / CH-901 High-Ridge OP",
+            faClassLabel: "PCL-181 155mm Truck SPH (55s)",
+            terrainDoctrine: "ZTQ-15 mountain light tanks & CSK-181 4x4 infiltrate 18°–32° high rocky shoulders bypassing valley FASCAM with 18 km CSZ-181 INEW & 55s PCL-181 support.",
+            isvCounterCue: "62-3 closes the >18° crag refuge — occupy counter-slope keyhole OPs (>=2.5 km standoff) & strike centralized ICP/INEW C2.",
+          }));
+        }
+        if (vtp.MECH_IFV_111 && origVtp.MECH_IFV_111) {
+          replaceObjectInPlace(vtp.MECH_IFV_111, Object.assign({}, deepCloneJson(origVtp.MECH_IFV_111), {
+            short: "62-2 Hvy CAB",
+            marchSlopeMax: 28.0,
+          }));
+        }
+        if (vtp.TANK_24 && origVtp.TANK_24) {
+          replaceObjectInPlace(vtp.TANK_24, Object.assign({}, deepCloneJson(origVtp.TANK_24), {
+            short: "62-4 Assault CAB",
+            marchSlopeMax: 28.0,
+          }));
+        }
+        if (vtp.MECH_APC_21 && origVtp.MECH_APC_21) {
+          replaceObjectInPlace(vtp.MECH_APC_21, Object.assign({}, deepCloneJson(origVtp.MECH_APC_21), {
+            short: "62-1 Med CAB",
+          }));
+        }
+      } else {
+        Object.keys(origVtp).forEach((vk) => {
+          if (vtp[vk]) replaceObjectInPlace(vtp[vk], origVtp[vk]);
+        });
+      }
+    }
+    if (window.__SCENARIO_VARIANT_CACHE__ && typeof window.__SCENARIO_VARIANT_CACHE__ === "object") {
+      Object.keys(window.__SCENARIO_VARIANT_CACHE__).forEach((k) => {
+        delete window.__SCENARIO_VARIANT_CACHE__[k];
+      });
+    }
+
+    // 3. Mutate INTEL.sandbox_physics & window.__SANDBOX_PHYSICS__ (SANDBOX_PHYS) in-place
+    if (intelObj && intelObj.sandbox_physics && typeof intelObj.sandbox_physics === "object") {
+      if (actor === "OLVANA" && we.sandboxPhysics) {
+        const mergedSb = Object.assign({}, deepCloneJson(snap.__orig_sandbox_physics), deepCloneJson(we.sandboxPhysics));
+        replaceObjectInPlace(intelObj.sandbox_physics, mergedSb);
+        if (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__ !== intelObj.sandbox_physics) {
+          const mergedWinSb = Object.assign({}, deepCloneJson(snap.__orig_window_sandbox_phys), deepCloneJson(we.sandboxPhysics));
+          replaceObjectInPlace(window.__SANDBOX_PHYSICS__, mergedWinSb);
+        }
+      } else {
+        replaceObjectInPlace(intelObj.sandbox_physics, snap.__orig_sandbox_physics);
+        if (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__ !== intelObj.sandbox_physics) {
+          replaceObjectInPlace(window.__SANDBOX_PHYSICS__, snap.__orig_window_sandbox_phys);
+        }
+      }
+      const stNow = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+        ? window.__mapEngineCtx.getState()
+        : null;
+      if (stNow && Array.isArray(stNow.fascamDrops)) {
+        const activeSb = window.__SANDBOX_PHYSICS__ || intelObj.sandbox_physics;
+        stNow.fascamDrops.forEach((dr) => {
+          if (!dr || typeof dr !== "object") return;
+          dr.breachDelayMin = Number(activeSb.breach_delay_min || 40);
+          dr.attritionPct = Number(activeSb.dpicm_attrition_pct || 18);
+        });
+      }
+    }
+
+    // 4. Mutate INTEL.ew_ada_bubbles in-place
+    if (intelObj && Array.isArray(intelObj.ew_ada_bubbles) && Array.isArray(snap.__orig_ew_ada_bubbles)) {
+      if (actor === "OLVANA" && we.ewAdaBubbles) {
+        const nextBubbles = snap.__orig_ew_ada_bubbles.map((origBub) => {
+          const ov = origBub && origBub.id ? we.ewAdaBubbles[origBub.id] : null;
+          return ov ? Object.assign({}, deepCloneJson(origBub), deepCloneJson(ov)) : deepCloneJson(origBub);
+        });
+        syncArrayInPlace(intelObj.ew_ada_bubbles, nextBubbles);
+      } else {
+        syncArrayInPlace(intelObj.ew_ada_bubbles, snap.__orig_ew_ada_bubbles);
+      }
+    }
+
+    // 5. Mutate INTEL.fires_specs in-place
+    if (intelObj && Array.isArray(intelObj.fires_specs) && Array.isArray(snap.__orig_fires_specs)) {
+      if (actor === "OLVANA") {
+        const nextFires = snap.__orig_fires_specs.map((origFs) => buildOpaaFiresSpec(origFs, we.firesProfile));
+        syncArrayInPlace(intelObj.fires_specs, nextFires);
+      } else {
+        syncArrayInPlace(intelObj.fires_specs, snap.__orig_fires_specs);
+      }
+    }
+
+    // 6. Mutate INTEL.decision_points & INTEL.uas_orbits in-place
+    if (intelObj && Array.isArray(intelObj.decision_points) && Array.isArray(snap.__orig_decision_points)) {
+      if (actor === "OLVANA" && Array.isArray(we.decisionPoints) && we.decisionPoints.length) {
+        syncArrayInPlace(intelObj.decision_points, we.decisionPoints);
+      } else {
+        syncArrayInPlace(intelObj.decision_points, snap.__orig_decision_points);
+      }
+    }
+
+    if (intelObj && Array.isArray(intelObj.uas_orbits) && Array.isArray(snap.__orig_uas_orbits)) {
+      if (actor === "OLVANA" && we.uasOrbits) {
+        const nextOrbits = snap.__orig_uas_orbits.map((origOrb) => {
+          const ov = origOrb && origOrb.id ? we.uasOrbits[origOrb.id] : null;
+          return ov ? Object.assign({}, deepCloneJson(origOrb), deepCloneJson(ov)) : deepCloneJson(origOrb);
+        });
+        syncArrayInPlace(intelObj.uas_orbits, nextOrbits);
+      } else {
+        syncArrayInPlace(intelObj.uas_orbits, snap.__orig_uas_orbits);
+      }
     }
 
     try {
@@ -680,17 +1377,56 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
       }
     } catch (_) {}
 
+    if (window.__PILL_TEMPORAL_CACHE__ && typeof window.__PILL_TEMPORAL_CACHE__.clear === "function") {
+      window.__PILL_TEMPORAL_CACHE__.clear();
+    }
+
+    const stFollow = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
+      ? window.__mapEngineCtx.getState()
+      : null;
+    if (stFollow && stFollow.followTarget && typeof stFollow.followTarget === "object") {
+      if (stFollow.followTarget.__orig_label === undefined) {
+        stFollow.followTarget.__orig_label = String(stFollow.followTarget.label || "");
+      }
+      const uMatch = (stFollow.followTarget.unitId && dataObj && Array.isArray(dataObj.units))
+        ? dataObj.units.find((u) => u.id === stFollow.followTarget.unitId)
+        : null;
+      if (uMatch && !stFollow.followTarget.pltId) {
+        stFollow.followTarget.label = uMatch.short || uMatch.name || "";
+      } else if (stFollow.followTarget.__orig_label) {
+        stFollow.followTarget.label = actor === "OLVANA"
+          ? aliasThreatTextForActor(stFollow.followTarget.__orig_label, "OLVANA")
+          : stFollow.followTarget.__orig_label;
+      }
+    }
+
     if (typeof window.setMarchMinute === "function") {
       const msNow = typeof window.getMarchState === "function" ? window.getMarchState() : { currentT: 0 };
       window.setMarchMinute(Number(msNow.currentT || 0));
     }
+    if (typeof window.updateFollowChip === "function") window.updateFollowChip();
+    if (typeof window.renderMareyDiagram === "function") window.renderMareyDiagram();
+    if (typeof window.renderReaderBoard === "function") window.renderReaderBoard();
     if (typeof window.render === "function") window.render();
     if (typeof window.draw === "function") window.draw();
     if (window.__mapEngineCtx && typeof window.__mapEngineCtx.requestRender === "function") {
       window.__mapEngineCtx.requestRender();
     }
+    if (_activeKt3dCtrl) {
+      if (typeof _activeKt3dCtrl.refreshActorAliases === "function") _activeKt3dCtrl.refreshActorAliases();
+      if (typeof _activeKt3dCtrl.drawNow === "function") _activeKt3dCtrl.drawNow();
+      if (typeof _activeKt3dCtrl.emitVignetteState === "function") _activeKt3dCtrl.emitVignetteState();
+    }
+    if (_activePass3dCtrl && typeof _activePass3dCtrl.drawNow === "function") _activePass3dCtrl.drawNow();
+    if (_activeNai3dCtrl) {
+      if (typeof _activeNai3dCtrl.drawNow === "function") _activeNai3dCtrl.drawNow();
+      if (typeof _activeNai3dCtrl.emitMetrics === "function") _activeNai3dCtrl.emitMetrics();
+    }
+    if (_activeRoute3dCtrl && typeof _activeRoute3dCtrl.drawNow === "function") _activeRoute3dCtrl.drawNow();
     emitTelemetry(true);
+    return buildActivePhysicsSummary();
   }
+  window.applyThreatActorToMapEngine = applyThreatActorToMapEngine;
 
   function readAuthoritativeLayerState() {
     const st = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
@@ -784,6 +1520,7 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
         layerState: auth ? auth.layers : null,
         mapStyle: auth ? auth.mapStyle : null,
         naiQuadFilter: auth ? auth.naiQuadFilter : null,
+        activePhysicsSummary: buildActivePhysicsSummary(),
       });
     } catch (_) {}
   }
@@ -1343,6 +2080,9 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     if (typeof window.openS2StudyApp === "function") {
       window.openS2StudyApp("map", { skipUrl: true });
     }
+    if (window.__ACTIVE_THREAT_ACTOR__ && window.__ACTIVE_THREAT_ACTOR__ !== "DONOVIA") {
+      applyThreatActorToMapEngine(window.__ACTIVE_THREAT_ACTOR__);
+    }
     if (mode === "pass3d") {
       if (!_activePass3dCtrl) mountStandalonePass3d(initPass);
       postToNative({ type: "PASS3D_READY", passId: initPass });
@@ -1469,9 +2209,6 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
       return r;
     };
 
-    if (window.__ACTIVE_THREAT_ACTOR__ && window.__ACTIVE_THREAT_ACTOR__ !== "DONOVIA") {
-      applyThreatActorToMapEngine(window.__ACTIVE_THREAT_ACTOR__);
-    }
     postToNative({ type: "ENGINE_READY" });
     emitTelemetry();
     setInterval(emitTelemetry, 220);
@@ -1745,6 +2482,478 @@ def sanitize_odin_date_vehicles(vehicles: list[dict[str, Any]]) -> list[dict[str
     return out
 
 
+def build_olvana_bridge_payload(olvana_pack: dict[str, Any]) -> dict[str, Any]:
+    doctemps = olvana_pack.get("doctemps") or []
+    assert len(doctemps) == 8, f"Expected 8 OPAA doctemps, got {len(doctemps)}"
+    for dt in doctemps:
+        zones = dt.get("zones") or []
+        assert len(zones) == 5, f"Doctemp {dt.get('id')} missing 5 ATP 7-100.3 zones"
+    wargame_engine = olvana_pack.get("wargameEngine")
+    assert isinstance(wargame_engine, dict) and wargame_engine.get("cabVariants"), "Missing wargameEngine in olvana_pack"
+    return {
+        "variantLabels": olvana_pack.get("variantLabels") or {},
+        "serialAliases": olvana_pack.get("serialAliases") or {},
+        "wargameEngine": wargame_engine,
+    }
+
+
+def patch_mobile_html_for_opaa_engine(mob_src: str) -> str:
+    """Expose live closure physics handles and remove Donovia-only MTZD_12 hardcodes in headless_map_engine.html."""
+    replacements: list[tuple[str, str]] = [
+        (
+            """      const BTG_VARIANTS = INTEL.btg_variants || {};
+      const SANDBOX_PHYS = Object.assign({
+        breach_delay_min: 40,
+        duration_min: 240,
+        dpicm_attrition_pct: 18,
+        ew_kill_c2_drag_factor: 0.86
+      }, INTEL.sandbox_physics || {});""",
+            """      const BTG_VARIANTS = INTEL.btg_variants || {};
+      const SANDBOX_PHYS = Object.assign({
+        breach_delay_min: 40,
+        duration_min: 240,
+        dpicm_attrition_pct: 18,
+        ew_kill_c2_drag_factor: 0.86
+      }, INTEL.sandbox_physics || {});
+      window.__BTG_VARIANTS__ = BTG_VARIANTS;
+      window.__SANDBOX_PHYSICS__ = SANDBOX_PHYS;""",
+        ),
+        (
+            """      const _scenarioVariantCache = {};""",
+            """      const _scenarioVariantCache = {};
+      window.__VARIANT_TERRAIN_PROFILES__ = VARIANT_TERRAIN_PROFILES;
+      window.__SCENARIO_VARIANT_CACHE__ = _scenarioVariantCache;""",
+        ),
+        (
+            """  function _isEwSuppressed() {
+    if (state.killEw21) return true;
+    const vId = String(state.btgVariant || "MECH_APC_21").toUpperCase();
+    if (vId === "MTZD_12") return true;""",
+            """  function _isEwSuppressed() {
+    if (state.killEw21) return true;
+    const vId = String(state.btgVariant || "MECH_APC_21").toUpperCase();
+    const _bvObj = (INTEL && INTEL.btg_variants && !Array.isArray(INTEL.btg_variants)) ? INTEL.btg_variants[vId] : null;
+    if (_bvObj) return (_bvObj.ew_active === false || Number(_bvObj.ew_tier ?? 2) === 0);
+    if (vId === "MTZD_12" && window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") return true;""",
+        ),
+        (
+            """  function _drawBadge(c, x, y, text, bg, stroke, fg, alpha = 1.0) {
+    if (!c || !text || alpha <= 0.04) return;""",
+            """  function _drawBadge(c, x, y, text, bg, stroke, fg, alpha = 1.0) {
+    if (!c || !text || alpha <= 0.04) return;
+    if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+      text = window.__aliasThreatText(text, "OLVANA");
+    }""",
+        ),
+        (
+            """    const ewOff = _isEwSuppressed();
+    const isMtzd = String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+            """    const ewOff = _isEwSuppressed();
+    const isMtzd = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+        ),
+        (
+            """      if (gx !== null && gy !== null) {
+        const hzGnd = computePolarDemHorizon(gx, gy, 14000.0, 6.0, 2.5, { nSpokes: 72 });""",
+            """      const _ewRadM = Number((((Array.isArray(INTEL.ew_ada_bubbles) && INTEL.ew_ada_bubbles.find((b) => b && b.id === "EW_21_LEER3")) || {}).radius_m) || 14000.0);
+      if (gx !== null && gy !== null) {
+        const hzGnd = computePolarDemHorizon(gx, gy, _ewRadM, 6.0, 2.5, { nSpokes: 72 });""",
+        ),
+        (
+            """      if (airX !== null && airY !== null) {
+        const hzAir = computePolarDemHorizon(airX, airY, 14000.0, 1200.0, 2.5, { nSpokes: 72, quantM: 250 });""",
+            """      if (airX !== null && airY !== null) {
+        const hzAir = computePolarDemHorizon(airX, airY, _ewRadM, 1200.0, 2.5, { nSpokes: 72, quantM: 250 });""",
+        ),
+        (
+            """    const ewKilled = Boolean(state.killEw21) || String(state.btgVariant || "") === "MTZD_12";""",
+            """    const ewKilled = Boolean(state.killEw21) || (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA" && String(state.btgVariant || "") === "MTZD_12");""",
+        ),
+        (
+            """      const tContact = getScenarioContactMin(sk);
+      const isTowed12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+            """      const tContact = getScenarioContactMin(sk);
+      const isTowed12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+        ),
+        (
+            """      const ewKilled = Boolean(state.killEw21);
+      const isTowed12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+            """      const ewKilled = Boolean(state.killEw21);
+      const isTowed12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+        ),
+        (
+            """      const ewKilled = Boolean(state.killEw21);
+      const isMtzd12 = String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+            """      const ewKilled = Boolean(state.killEw21);
+      const isMtzd12 = (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA") && String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+        ),
+        (
+            """      const ewOff = Boolean(state.killEw21) || String(state.btgVariant || "").toUpperCase() === "MTZD_12";""",
+            """      const ewOff = Boolean(state.killEw21) || (window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA" && String(state.btgVariant || "").toUpperCase() === "MTZD_12");""",
+        ),
+        (
+            """    const cacheKey = `${scKey}|${state.btgVariant || "MECH_APC_21"}|${shooters.length}|${shooterSig.slice(0, 120)}`;""",
+            """    const cacheKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${scKey}|${state.btgVariant || "MECH_APC_21"}|${shooters.length}|${shooterSig.slice(0, 120)}`;""",
+        ),
+        (
+            """    const cacheKey = `${scKey}|${state.btgVariant || "MECH_APC_21"}|${state.killEw21 ? 1 : 0}`;""",
+            """    const cacheKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${scKey}|${state.btgVariant || "MECH_APC_21"}|${state.killEw21 ? 1 : 0}`;""",
+        ),
+        (
+            """              const effSpec = activeVarId === "MTZD_12"
+                ? Object.assign({}, fSpec, { primary_system: "2A65 Towed 152mm" })
+                : fSpec;""",
+            """              const effSpec = (activeVarId === "MTZD_12" && window.__ACTIVE_THREAT_ACTOR__ !== "OLVANA")
+                ? Object.assign({}, fSpec, { primary_system: "2A65 Towed 152mm" })
+                : fSpec;""",
+        ),
+        (
+            """        // 4d. 6 RED PAAs (PAA-1..6) & 8 Enemy Collection NAIs (E-NAI 1-8)
+        if (state.layers.redPaaNais && (RED_PAAS.length || RED_ENAIS.length)) {
+          drawRedPaasAndEnais(ctx, sPx);
+        }""",
+            """        // 4d. 6 RED PAAs (PAA-1..6) & 8 Enemy Collection NAIs (E-NAI 1-8)
+        if (state.layers.redPaaNais && (RED_PAAS.length || RED_ENAIS.length)) {
+          drawRedPaasAndEnais(ctx, sPx);
+        }
+        if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && (state.layers.redPaaNais || state.layers.voaGraphics) && typeof window.__drawOpaaWargameOverlays === "function") {
+          window.__drawOpaaWargameOverlays(ctx, sPx, worldToScreen, cam, viewW, viewH, deferredPills, RED_PAAS);
+        }""",
+        ),
+        (
+            """    const nominalMin = 3.5;
+    const degradedMin = 11.5;""",
+            """    const nominalMin = 3.5;
+    const _kcShare = (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__.cmbs_c2_p_share) || null;
+    const _kcDelta = (_kcShare && Number.isFinite(Number(_kcShare.red_c2_delay_delta_min))) ? Number(_kcShare.red_c2_delay_delta_min) : 8.0;
+    const degradedMin = nominalMin + _kcDelta;""",
+        ),
+        (
+            """    const bm21EtaMin = state.killEw21 ? 11.5 : 3.5;""",
+            """    const _c2Share = (window.__SANDBOX_PHYSICS__ && window.__SANDBOX_PHYSICS__.cmbs_c2_p_share) || null;
+    const _ewDeltaMin = (_c2Share && Number.isFinite(Number(_c2Share.red_c2_delay_delta_min))) ? Number(_c2Share.red_c2_delay_delta_min) : 8.0;
+    const bm21EtaMin = state.killEw21 ? Number((3.5 + _ewDeltaMin).toFixed(1)) : 3.5;""",
+        ),
+        (
+            """        riskLabel: counterfireWarning
+          ? `RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`
+          : (radiating ? `BLINK ACTIVE (${elapsedInSlot.toFixed(0)}/${cycleMin}m · SAFE)` : `DARK / SILENT (Next in ${remainingInSlot.toFixed(0)}m)`),""",
+            """        riskLabel: counterfireWarning
+          ? ((window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+              ? window.__aliasThreatText(`RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`, "OLVANA")
+              : `RED Zoopark/ELINT → BM-21 Counterfire Warning (${Math.round(continuousOnMin)}m > 20m X-band; ETA ${bm21EtaMin}m)`)
+          : (radiating ? `BLINK ACTIVE (${elapsedInSlot.toFixed(0)}/${cycleMin}m · SAFE)` : `DARK / SILENT (Next in ${remainingInSlot.toFixed(0)}m)`),""",
+        ),
+        (
+            """        c.fillText(`${fx.emitterId.replace(/_/g, " ").slice(0, 12)} · CEP ${fx.cepM}m`, sp[0], sp[1] - Math.max(10, ryPx + 5));""",
+            """        const _emLbl = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+          ? window.__aliasThreatText(fx.emitterId.replace(/_/g, " "), "OLVANA").slice(0, 14)
+          : fx.emitterId.replace(/_/g, " ").slice(0, 12);
+        c.fillText(`${_emLbl} · CEP ${fx.cepM}m`, sp[0], sp[1] - Math.max(10, ryPx + 5));""",
+        ),
+        (
+            """      const tag = sn.counterfireWarning
+        ? `⚠ BM-21 WARN (${Math.round(sn.continuousOnMin)}m)`
+        : (sn.radiating ? `BLINK ON · ${Math.round(sn.elapsedMin)}/${blink.cycleMin}m` : `DARK · NEXT ${Math.round(sn.remainingMin)}m`);""",
+            """      const _rawSnTag = sn.counterfireWarning
+        ? `⚠ BM-21 WARN (${Math.round(sn.continuousOnMin)}m)`
+        : (sn.radiating ? `BLINK ON · ${Math.round(sn.elapsedMin)}/${blink.cycleMin}m` : `DARK · NEXT ${Math.round(sn.remainingMin)}m`);
+      const tag = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+        ? window.__aliasThreatText(_rawSnTag, "OLVANA")
+        : _rawSnTag;""",
+        ),
+        (
+            """        c.fillText(b.degraded ? "LANCET-3 (EW DEGRADED)" : "ZALA / LANCET-3 HK", 0, -hPx * 0.5 - 5);""",
+            """        c.fillText(window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? (b.degraded ? "CH-901 (INEW DEGRADED)" : "ASN-301 / CH-901 HK") : (b.degraded ? "LANCET-3 (EW DEGRADED)" : "ZALA / LANCET-3 HK"), 0, -hPx * 0.5 - 5);""",
+        ),
+        (
+            """    function placeAndDrawStep4Pill(c, ax, ay, text, opts) {
+      const o = opts || {};""",
+            """    function placeAndDrawStep4Pill(c, ax, ay, text, opts) {
+      if (text && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        text = window.__aliasThreatText(text, "OLVANA");
+      }
+      const o = opts || {};""",
+        ),
+        (
+            """      ctx.fillText(`Δ${dSign}${Math.round(losRay.deltaElevM)}m · ${losRay.wpnTag}`, ix + 6 * dpr, iy + ih - 7 * dpr);""",
+            """      const _losWpnTag = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+        ? window.__aliasThreatText(losRay.wpnTag, "OLVANA")
+        : losRay.wpnTag;
+      ctx.fillText(`Δ${dSign}${Math.round(losRay.deltaElevM)}m · ${_losWpnTag}`, ix + 6 * dpr, iy + ih - 7 * dpr);""",
+        ),
+        (
+            """      const draw3dPin = (lx, ly, z, txt, bgCol, stemH, borderCol) => {
+        if (Math.abs(lx) > halfM * 1.06 || Math.abs(ly) > halfM * 1.06) return;""",
+            """      const draw3dPin = (lx, ly, z, txt, bgCol, stemH, borderCol) => {
+        if (Math.abs(lx) > halfM * 1.06 || Math.abs(ly) > halfM * 1.06) return;
+        if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          txt = window.__aliasThreatText(txt, "OLVANA");
+        }""",
+        ),
+        (
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinProps) => {
+      if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;""",
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinProps) => {
+      if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }""",
+        ),
+        (
+            """    const vigBtnsHtml = vigs.map((v, vi) => `<button type="button" class="p3d-vig-btn${vi === 0 ? " active" : ""}" data-kt3d-vig="${vi}">${esc(v.shortPill)}</button>`).join("");""",
+            """    const _alKtVig = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : s;
+    const vigBtnsHtml = vigs.map((v, vi) => `<button type="button" class="p3d-vig-btn${vi === 0 ? " active" : ""}" data-kt3d-vig="${vi}">${esc(_alKtVig(v.shortPill))}</button>`).join("");""",
+        ),
+        (
+            """        vignettes: vigs.map((v, i) => ({ idx: i, shortPill: v.shortPill, hHour: v.hHour, minute: v.minute, coa: v.coa, coaLabel: v.coaLabel, title: v.title, opRole: v.opRole, enemyValue: v.enemyValue, friendlyValue: v.friendlyValue })),
+        actors: evals.map((e) => ({ side: e.side, label: e.label, clear: e.clear, distKm: Number(e.distKm.toFixed(2)), deltaElevM: e.deltaElevM })),
+      };
+      if (vigInline) {
+        const isExpoHost = document.documentElement.classList.contains("expo-pass3d-only");
+        if (!isExpoHost && viewState.actionsOn && curVig) {
+          vigInline.style.display = "flex";
+          const chips = evals.map((e) => {
+            const cBg = e.side === "BLUE" ? "rgba(3,105,161,0.35)" : "rgba(185,28,28,0.35)";
+            const cBrd = e.clear ? (e.side === "BLUE" ? "#38bdf8" : "#34d399") : "#f59e0b";
+            return `<span style="padding:2px 6px;border-radius:5px;background:${cBg};border:1px solid ${cBrd};font-family:var(--mono,monospace);font-size:11px;font-weight:800;color:#fff;">${e.side === "BLUE" ? "81st" : "OPFOR"} ${esc(e.label)}: ${e.clear ? `SEES (${e.distKm.toFixed(2)}km)` : "MASKED"}</span>`;
+          }).join(" ");
+          vigInline.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-weight:900;color:#fde047;font-size:12px;">${esc(curVig.coaLabel)} &middot; ${esc(curVig.hHour)} &mdash; ${esc(curVig.title)}</span>
+              <span style="font-family:var(--mono,monospace);font-size:11px;color:#cbd5e1;">${esc(curVig.opRole)}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${chips}</div>
+            <div><strong style="color:#fda4af;">Enemy Seen / Masked:</strong> ${esc(curVig.enemyValue)}</div>
+            <div><strong style="color:#7dd3fc;">Friendly Overwatch Value:</strong> ${esc(curVig.friendlyValue)}</div>
+          `;""",
+            """        vignettes: vigs.map((v, i) => ({ idx: i, shortPill: _alKtVig(v.shortPill), hHour: v.hHour, minute: v.minute, coa: v.coa, coaLabel: _alKtVig(v.coaLabel), title: _alKtVig(v.title), opRole: _alKtVig(v.opRole), enemyValue: _alKtVig(v.enemyValue), friendlyValue: _alKtVig(v.friendlyValue) })),
+        actors: evals.map((e) => ({ side: e.side, label: _alKtVig(e.label), clear: e.clear, distKm: Number(e.distKm.toFixed(2)), deltaElevM: e.deltaElevM })),
+      };
+      if (vigInline) {
+        const isExpoHost = document.documentElement.classList.contains("expo-pass3d-only");
+        if (!isExpoHost && viewState.actionsOn && curVig) {
+          vigInline.style.display = "flex";
+          const chips = evals.map((e) => {
+            const cBg = e.side === "BLUE" ? "rgba(3,105,161,0.35)" : "rgba(185,28,28,0.35)";
+            const cBrd = e.clear ? (e.side === "BLUE" ? "#38bdf8" : "#34d399") : "#f59e0b";
+            return `<span style="padding:2px 6px;border-radius:5px;background:${cBg};border:1px solid ${cBrd};font-family:var(--mono,monospace);font-size:11px;font-weight:800;color:#fff;">${e.side === "BLUE" ? "81st" : "OPFOR"} ${esc(_alKtVig(e.label))}: ${e.clear ? `SEES (${e.distKm.toFixed(2)}km)` : "MASKED"}</span>`;
+          }).join(" ");
+          vigInline.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span style="font-weight:900;color:#fde047;font-size:12px;">${esc(_alKtVig(curVig.coaLabel))} &middot; ${esc(curVig.hHour)} &mdash; ${esc(_alKtVig(curVig.title))}</span>
+              <span style="font-family:var(--mono,monospace);font-size:11px;color:#cbd5e1;">${esc(_alKtVig(curVig.opRole))}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${chips}</div>
+            <div><strong style="color:#fda4af;">Enemy Seen / Masked:</strong> ${esc(_alKtVig(curVig.enemyValue))}</div>
+            <div><strong style="color:#7dd3fc;">Friendly Overwatch Value:</strong> ${esc(_alKtVig(curVig.friendlyValue))}</div>
+          `;""",
+        ),
+        (
+            """    return { drawNow, viewState, setActionsMode: applyVignetteSelection, emitVignetteState };""",
+            """    const refreshActorAliases = () => {
+      card.querySelectorAll("[data-kt3d-vig]").forEach((btn) => {
+        const vi = Number(btn.getAttribute("data-kt3d-vig") || 0);
+        if (vigs[vi]) btn.textContent = _alKtVig(vigs[vi].shortPill);
+      });
+    };
+    return { drawNow, viewState, setActionsMode: applyVignetteSelection, emitVignetteState, refreshActorAliases };""",
+        ),
+        (
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinOpts) => {
+      if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;""",
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH, extraPinOpts) => {
+      if (Math.abs(lx) > halfM * 1.04 || Math.abs(ly) > halfM * 1.04) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }""",
+        ),
+        (
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH) => {
+      if (Math.abs(lx) > halfM * 1.02 || Math.abs(ly) > halfM * 1.02) return;""",
+            """    const draw3dPin = (lx, ly, z, txt, bgCol, borderCol, stemH) => {
+      if (Math.abs(lx) > halfM * 1.02 || Math.abs(ly) > halfM * 1.02) return;
+      if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        txt = window.__aliasThreatText(txt, "OLVANA");
+      }""",
+        ),
+        (
+            """    function draw3dCalloutPill(sx, sy, stemTopY, text, bg, borderCol, textCol, hitObj, forcePlace) {
+      ctx.font = "800 11.5px Menlo, ui-monospace, SFMono-Regular, monospace";""",
+            """    function draw3dCalloutPill(sx, sy, stemTopY, text, bg, borderCol, textCol, hitObj, forcePlace) {
+      if (!text) return false;
+      if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+        text = window.__aliasThreatText(text, "OLVANA");
+      }
+      ctx.font = "800 11.5px Menlo, ui-monospace, SFMono-Regular, monospace";""",
+        ),
+        (
+            """          .replace(/\\bOPORD_ECOA1\\b/g, "OPORD (COA 1A: Razish Area)").replace(/\\bOPORD_ECOA2\\b/g, "OPORD (COA 2A: Whale Area)").replace(/\\bOPORD_ECOA3\\b/g, "OPORD (COA 3A: Granite Area)");
+      }""",
+            """          .replace(/\\bOPORD_ECOA1\\b/g, "OPORD (COA 1A: Razish Area)").replace(/\\bOPORD_ECOA2\\b/g, "OPORD (COA 2A: Whale Area)").replace(/\\bOPORD_ECOA3\\b/g, "OPORD (COA 3A: Granite Area)");
+      }
+      const _origCleanDisplay = cleanDisplay;
+      cleanDisplay = function (s) {
+        const res = _origCleanDisplay(s);
+        return (res && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+          ? window.__aliasThreatText(res, "OLVANA")
+          : res;
+      };""",
+        ),
+        (
+            """          const stTxt = `${spec.tag} #${bNum}${isDugIn ? " · HD" : ""}`;""",
+            """          const _rawStTxt = `${spec.tag} #${bNum}${isDugIn ? " · HD" : ""}`;
+          const stTxt = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawStTxt, "OLVANA")
+            : _rawStTxt;""",
+        ),
+        (
+            """          const sqLbl = ds.settledBelt ? (hasAtgm ? "9-MAN TRENCH + KORNET" : "9-MAN INF TRENCH") : "ASSAULT SQUAD (WEDGE)";""",
+            """          const _rawSqLbl = ds.settledBelt ? (hasAtgm ? "9-MAN TRENCH + KORNET" : "9-MAN INF TRENCH") : "ASSAULT SQUAD (WEDGE)";
+          const sqLbl = (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawSqLbl, "OLVANA")
+            : _rawSqLbl;""",
+        ),
+        (
+            """      function drawNtcBoxBadge(c, ux, uy, lines, accentCol, bgCol, fgCol, mapRect) {
+        const sp = worldToScreen(ux, uy);""",
+            """      function drawNtcBoxBadge(c, ux, uy, lines, accentCol, bgCol, fgCol, mapRect) {
+        if (Array.isArray(lines) && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          lines = lines.map((s) => window.__aliasThreatText(s, "OLVANA"));
+        }
+        const sp = worldToScreen(ux, uy);""",
+        ),
+        (
+            """      function drawHaloText(c, txt, x, y, opts) {
+        const font = (opts && opts.font) || "800 10.5px ui-monospace, Menlo, monospace";""",
+            """      function drawHaloText(c, txt, x, y, opts) {
+        if (txt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+          txt = window.__aliasThreatText(txt, "OLVANA");
+        }
+        const font = (opts && opts.font) || "800 10.5px ui-monospace, Menlo, monospace";""",
+        ),
+        (
+            """        function drawPill(ax, ay, txt, bg, stroke, fg, hitObj, opts) {
+          if (!txt) return false;
+          const pillAlpha = (opts && opts.alpha !== undefined) ? Number(opts.alpha) : 1.0;
+          if (pillAlpha < 0.08) return false;
+          const haloOnly = Boolean(opts && opts.haloOnly);
+          const subTxt = (opts && opts.subTxt) ? String(opts.subTxt) : "";""",
+            """        window.__PILL_TEMPORAL_CACHE__ = _pillTemporalCache.map;
+        function drawPill(ax, ay, txt, bg, stroke, fg, hitObj, opts) {
+          if (!txt) return false;
+          if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
+            txt = window.__aliasThreatText(txt, "OLVANA");
+          }
+          const pillAlpha = (opts && opts.alpha !== undefined) ? Number(opts.alpha) : 1.0;
+          if (pillAlpha < 0.08) return false;
+          const haloOnly = Boolean(opts && opts.haloOnly);
+          const _rawSubTxt = (opts && opts.subTxt) ? String(opts.subTxt) : "";
+          const subTxt = (_rawSubTxt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+            ? window.__aliasThreatText(_rawSubTxt, "OLVANA")
+            : _rawSubTxt;""",
+        ),
+        (
+            """          { y: padT + 89, h: 23, lbl: "2E 24TH TK",   bg: isVelAcc ? "rgba(184, 50, 39, 0.05)" : "rgba(224, 79, 22, 0.05)",  fg: isVelAcc ? "#a62920" : "#e37e72" }""",
+            """          { y: padT + 89, h: 23, lbl: window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "2E 63RD CAB" : "2E 24TH TK",   bg: isVelAcc ? "rgba(184, 50, 39, 0.05)" : "rgba(224, 79, 22, 0.05)",  fg: isVelAcc ? "#a62920" : "#e37e72" }""",
+        ),
+        (
+            """          const g = elSvg("g", { style: "cursor:pointer;" });
+          g.appendChild(elSvg("title", {}, `${b.label} | ${b.sTail.toFixed(1)}–${b.sHead.toFixed(1)} km (${b.lengthKm.toFixed(1)} km) | ${b.mode} (${b.compRatio.toFixed(1)}×) ${b.gateName ? "@ " + b.gateName : ""}`));
+          g.appendChild(elSvg("rect", {
+            x: xL.toFixed(1), y: by.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1),
+            rx: 2.5, ry: 2.5, fill: st.fill, "fill-opacity": st.op,
+            stroke: isSel ? "#ffffff" : st.stroke, "stroke-width": isSel ? 2.0 : (b.mode === "DEFILE_JAM" ? 1.3 : 0.8),
+            "stroke-dasharray": isStaged ? "3,2" : null
+          }));
+          if (bw >= 30) {
+            const tag = (b.mode === "DEFILE_JAM" && bw >= 58)
+              ? `${b.short} ${b.compRatio.toFixed(1)}×`
+              : (bw >= 52 ? b.short : b.short.split(" ")[0]);""",
+            """          const _alAcc = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : String(s || "");
+          const _bLabel = _alAcc(b.label);
+          const _bShort = _alAcc(b.short);
+          const g = elSvg("g", { style: "cursor:pointer;" });
+          g.appendChild(elSvg("title", {}, `${_bLabel} | ${b.sTail.toFixed(1)}–${b.sHead.toFixed(1)} km (${b.lengthKm.toFixed(1)} km) | ${b.mode} (${b.compRatio.toFixed(1)}×) ${b.gateName ? "@ " + b.gateName : ""}`));
+          g.appendChild(elSvg("rect", {
+            x: xL.toFixed(1), y: by.toFixed(1), width: bw.toFixed(1), height: bh.toFixed(1),
+            rx: 2.5, ry: 2.5, fill: st.fill, "fill-opacity": st.op,
+            stroke: isSel ? "#ffffff" : st.stroke, "stroke-width": isSel ? 2.0 : (b.mode === "DEFILE_JAM" ? 1.3 : 0.8),
+            "stroke-dasharray": isStaged ? "3,2" : null
+          }));
+          if (bw >= 30) {
+            const _rawTag = (b.mode === "DEFILE_JAM" && bw >= 58)
+              ? `${_bShort} ${b.compRatio.toFixed(1)}×`
+              : (bw >= 52 ? _bShort : _alAcc(String(b.short || "").split(" ")[0]));
+            const tag = _alAcc(_rawTag);""",
+        ),
+        (
+            """        if (sub) {
+          sub.textContent = state.bottomStripMode === "accordion"
+            ? "TC 7-100.2 Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect"
+            : "Click or drag chart to scrub · Wheel zoom · [1–4] Docks · [F] Focus";
+        }""",
+            """        if (sub) {
+          sub.textContent = state.bottomStripMode === "accordion"
+            ? `${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3" : "TC 7-100.2"} Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect`
+            : "Click or drag chart to scrub · Wheel zoom · [1–4] Docks · [F] Focus";
+        }""",
+        ),
+        (
+            """      function renderMareyDiagram() {""",
+            """      window.renderMareyDiagram = renderMareyDiagram;
+      function renderMareyDiagram() {
+        const _mSub = document.getElementById("mareySub");
+        if (_mSub && state.bottomStripMode === "accordion") {
+          _mSub.textContent = `${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3" : "TC 7-100.2"} Ruck-March Squeeze (2.4× Red) → Bowl Bloom (Amber/Emerald) · Click bar to inspect`;
+        }""",
+        ),
+        (
+            """      function updateFollowChip() {""",
+            """      window.updateFollowChip = updateFollowChip;
+      function updateFollowChip() {""",
+        ),
+        (
+            """        return `${_simMutationEpoch}|${currentScenarioKey()}|${state.spacingMode}|${state.currentT.toFixed(5)}|${state.btgVariant}|${state.echelonScope}|${state.bdaEch1}|${state.bdaEch2}|${state.killEw21 ? 1 : 0}|${state.ghostMode}|${state.activeFlotId || ""}|${state.enemyMissionFocus}|${state.blueSentinelsOn ? 1 : 0}|${fLen}:${fTail}|${oLen}:${oTail}`;""",
+            """        return `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${_simMutationEpoch}|${currentScenarioKey()}|${state.spacingMode}|${state.currentT.toFixed(5)}|${state.btgVariant}|${state.echelonScope}|${state.bdaEch1}|${state.bdaEch2}|${state.killEw21 ? 1 : 0}|${state.ghostMode}|${state.activeFlotId || ""}|${state.enemyMissionFocus}|${state.blueSentinelsOn ? 1 : 0}|${fLen}:${fTail}|${oLen}:${oTail}`;""",
+        ),
+        (
+            """      function renderReaderBoard(frameData) {
+        const beatIdx = getActiveReaderBeatIdx(state.currentT);""",
+            """      window.renderReaderBoard = function (fdOpt) { return renderReaderBoard(fdOpt || lastFrameData || {}); };
+      function renderReaderBoard(frameData) {
+        frameData = frameData || lastFrameData || {};
+        const _alRb = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") ? window.__aliasThreatText(s, "OLVANA") : s;
+        const beatIdx = getActiveReaderBeatIdx(state.currentT);""",
+        ),
+        (
+            """        if (elTitle) elTitle.textContent = beatTitle;""",
+            """        if (elTitle) elTitle.textContent = _alRb(beatTitle);""",
+        ),
+        (
+            """          elNarr.innerHTML = spotPrefix + beat.narrate(frameData);""",
+            """          elNarr.innerHTML = _alRb(spotPrefix + beat.narrate(frameData));""",
+        ),
+        (
+            """          if (state.killEw21) tags.push(`<span class="rb-alert-tag ew">21st EW KILLED</span>`);""",
+            """          if (state.killEw21) tags.push(`<span class="rb-alert-tag ew">${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "CSZ-181 INEW KILLED" : "21st EW KILLED"}</span>`);""",
+        ),
+        (
+            """        const pinKey = `${beatIdx}:${state.readerPinnedPtrIdx}:${ptrSig}`;""",
+            """        const pinKey = `${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}:${beatIdx}:${state.readerPinnedPtrIdx}:${ptrSig}`;""",
+        ),
+        (
+            """        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. TC 7-100.2 2D FORMATIONS`, 12, fy + 16);""",
+            """        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. ${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3 FIVE-SPACE" : "TC 7-100.2 2D FORMATIONS"}`, 12, fy + 16);""",
+        ),
+    ]
+    out = mob_src
+    for old, new in replacements:
+        cnt = out.count(old)
+        assert cnt == 1, f"Expected 1 occurrence in mobile HTML patch, found {cnt} for: {old[:80]!r}"
+        out = out.replace(old, new, 1)
+    return out
+
+
 def main() -> None:
     verify_db_untouched()
     print("[1/4] Loading Stage 1-2 IPB Compiler packs & ODIN DATE Olvana (OPAA) pack (read-only) ...")
@@ -1805,14 +3014,13 @@ def main() -> None:
     )
 
     print("[3/4] Generating chromeless 120Hz LiDAR Map & 3D Pass Sand-Table engine asset ...")
-    mob_src = (REPORTS_DIR / "OPFOR_Northern_Approach_March_Mobile.html").read_text(encoding="utf-8")
+    mob_src = patch_mobile_html_for_opaa_engine(
+        (REPORTS_DIR / "OPFOR_Northern_Approach_March_Mobile.html").read_text(encoding="utf-8")
+    )
     idx_body = mob_src.rfind("</body>")
     assert idx_body > 0, "Missing </body> in OPFOR_Northern_Approach_March_Mobile.html"
     bridge_payload_json = json.dumps(
-        {
-            "variantLabels": olvana_pack.get("variantLabels") or {},
-            "serialAliases": olvana_pack.get("serialAliases") or {},
-        },
+        build_olvana_bridge_payload(olvana_pack),
         separators=(",", ":"),
     )
     injected_bridge = NATIVE_EXPO_BRIDGE_INJECTION.replace("__OLVANA_BRIDGE_PAYLOAD_JSON__", bridge_payload_json)

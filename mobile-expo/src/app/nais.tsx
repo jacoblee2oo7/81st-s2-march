@@ -29,10 +29,13 @@ import {
 import {
   aliasTextForThreatActor,
   dispatchMapCommand,
+  mapNaiDepthZoneForActor,
+  OLVANA_OPAA_PACK,
   S2_CATALOG,
   studyFocusState,
   useThreatActor,
   type IcPlannerDossier,
+  type OpaaDispersedPaaPlaybook,
   type QuadrantNaiRecord,
   type ThreatActorId,
 } from '@/data/s2Store';
@@ -100,11 +103,17 @@ export default function NaiDeckScreen() {
       raw = S2_CATALOG.redPaas.map((p) => {
         const prefix = String(p.code || p.id || '');
         const nm = String(p.name || '');
+        const pb =
+          actor === 'OLVANA'
+            ? OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks?.[p.id]
+            : undefined;
         return {
           key: `PAA:${p.id}`,
           kind: 'PAA',
-          title: nm.startsWith(prefix) ? nm : `${prefix} · ${nm}`,
-          sub: `${p.mgrs || ''} · ${aliasTextForThreatActor(p.systems || '2S19 / BM-21', actor)}`,
+          title: pb ? pb.name : nm.startsWith(prefix) ? nm : `${prefix} · ${nm}`,
+          sub: pb
+            ? `${p.mgrs || ''} · ${pb.primarySystem} · <${pb.scootDwellSec}s Scoot`
+            : `${p.mgrs || ''} · ${aliasTextForThreatActor(p.systems || '2S19 / BM-21', actor)}`,
           badge: 'RED PAA',
           tone: 'crimson',
           raw: p,
@@ -144,7 +153,14 @@ export default function NaiDeckScreen() {
     return raw.filter((it) => {
       const rawInd = it.qnai?.short_indicator || '';
       const aliasedInd = aliasTextForThreatActor(rawInd, actor);
-      return `${it.title} ${it.sub} ${it.badge} ${rawInd} ${aliasedInd}`
+      const mappedZone = it.qnai?.ic_dossier?.depth_zone
+        ? mapNaiDepthZoneForActor(it.qnai.ic_dossier.depth_zone, it.qnai.quadrant, actor)
+        : '';
+      const pbMix =
+        actor === 'OLVANA' && it.kind === 'PAA' && it.raw?.id
+          ? OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks?.[it.raw.id]?.systemMix || ''
+          : '';
+      return `${it.title} ${it.sub} ${it.badge} ${rawInd} ${aliasedInd} ${mappedZone} ${pbMix}`
         .toLowerCase()
         .includes(q);
     });
@@ -218,6 +234,22 @@ export default function NaiDeckScreen() {
                 <Text style={styles.detSub}>
                   {`Center: ${selItem.qnai.mgrs_full} · Elev: ${selItem.qnai.elev_range} · LTIOV: ${selItem.qnai.ltiov}`}
                 </Text>
+                {selItem.qnai.ic_dossier?.depth_zone ? (
+                  <View style={styles.fiveSpaceTopBanner}>
+                    <Text style={styles.fiveSpaceTopKicker}>
+                      {actor === 'OLVANA'
+                        ? 'ATP 7-100.3 FIVE-SPACE / OPERATIONAL-SYSTEM ZONE'
+                        : 'TC 7-100.2 DOCTRINAL DEPTH SECTOR'}
+                    </Text>
+                    <Text style={styles.fiveSpaceTopVal}>
+                      {mapNaiDepthZoneForActor(
+                        selItem.qnai.ic_dossier.depth_zone,
+                        selItem.qnai.quadrant,
+                        actor,
+                      )}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View style={styles.actionRow}>
                   <TacticalPillButton
@@ -314,12 +346,17 @@ export default function NaiDeckScreen() {
                 {selItem.qnai.ic_dossier ? (
                   <IcPlannerOperationalSections
                     dossier={selItem.qnai.ic_dossier}
+                    quadrant={selItem.qnai.quadrant}
                     actor={actor}
                     icTab={icTab}
                     onChangeIcTab={setIcTab}
                     postureFilter={postureFilter}
                     onChangePosture={setPostureFilter}
-                    terrainLos={selItem.qnai.terrain_los}
+                    terrainLos={
+                      selItem.qnai.terrain_los
+                        ? aliasTextForThreatActor(selItem.qnai.terrain_los, actor)
+                        : undefined
+                    }
                     callHpt={
                       selItem.qnai.call_hpt
                         ? aliasTextForThreatActor(selItem.qnai.call_hpt, actor)
@@ -329,111 +366,127 @@ export default function NaiDeckScreen() {
                 ) : null}
               </TacticalGlassView>
             ) : (
-              <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
-                <TacticalBadge label={selItem.badge} tone={selItem.tone} />
-                <Text style={styles.detTitle}>{selItem.title}</Text>
-                <Text style={styles.detSub}>{selItem.sub}</Text>
+              (() => {
+                const paaPlaybook: OpaaDispersedPaaPlaybook | undefined =
+                  actor === 'OLVANA' && selItem.kind === 'PAA' && selItem.raw?.id
+                    ? OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks?.[selItem.raw.id]
+                    : undefined;
+                const paaDepthOverride = paaPlaybook
+                  ? `REAR DEFENSE & FIREPOWER STRIKE ZONE · ${paaPlaybook.unit.toUpperCase()} (${Math.round(paaPlaybook.maxRangeM / 1000)} KM REACH · <${paaPlaybook.scootDwellSec}S SCOOT)`
+                  : undefined;
 
-                <View style={styles.actionRow}>
-                  <TacticalPillButton
-                    label="2D Live Map →"
-                    style={{ flex: 1 }}
-                    onPress={() => {
-                      const xy = selItem.raw?.center_xy || selItem.raw?.xy || [
-                        selItem.raw?.x || 553000,
-                        selItem.raw?.y || 3915000,
-                      ];
-                      dispatchMapCommand({
-                        type: 'FLY_WORLD',
-                        x: xy[0],
-                        y: xy[1],
-                        zoom: 11.5,
-                        enableRedPaas: true,
-                      });
-                      router.navigate('/map');
-                    }}
-                  />
-                  <TacticalPillButton
-                    label="3D Live Map →"
-                    ember
-                    style={{ flex: 1 }}
-                    onPress={() => {
-                      const xy = selItem.raw?.center_xy || selItem.raw?.xy || [
-                        selItem.raw?.x || 553000,
-                        selItem.raw?.y || 3915000,
-                      ];
-                      dispatchMapCommand({
-                        type: 'FLY_WORLD',
-                        x: xy[0],
-                        y: xy[1],
-                        zoom: 11.5,
-                        enableRedPaas: true,
-                        enable3d: true,
-                        camDistM: 5200,
-                        pitchDeg: 38,
-                      });
-                      router.navigate('/map');
-                    }}
-                  />
-                </View>
+                return (
+                  <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
+                    <TacticalBadge label={selItem.badge} tone={selItem.tone} />
+                    <Text style={styles.detTitle}>{selItem.title}</Text>
+                    <Text style={styles.detSub}>{selItem.sub}</Text>
 
-                <View style={styles.sectionBox}>
-                  <Text style={styles.boxKicker}>
-                    {`3D BARE-EARTH LiDAR SECTOR${
-                      naiMetrics?.naiKey === selItem.key && naiMetrics.spanKm
-                        ? ` (${naiMetrics.spanKm}×${naiMetrics.spanKm} KM)`
-                        : ''
-                    }`}
-                  </Text>
-                  <Nai3dSandTableEmbed
-                    naiKey={selItem.key}
-                    deckKeys={items.map((it) => it.key)}
-                    height={306}
-                    externalOpReq={opReq}
-                    onMetricsChange={setNaiMetrics}
-                    onSelectNaiKey={(nextK) => setSelectedKey(nextK)}
-                  />
-                </View>
+                    <View style={styles.actionRow}>
+                      <TacticalPillButton
+                        label="2D Live Map →"
+                        style={{ flex: 1 }}
+                        onPress={() => {
+                          const xy = selItem.raw?.center_xy || selItem.raw?.xy || [
+                            selItem.raw?.x || 553000,
+                            selItem.raw?.y || 3915000,
+                          ];
+                          dispatchMapCommand({
+                            type: 'FLY_WORLD',
+                            x: xy[0],
+                            y: xy[1],
+                            zoom: 11.5,
+                            enableRedPaas: true,
+                          });
+                          router.navigate('/map');
+                        }}
+                      />
+                      <TacticalPillButton
+                        label="3D Live Map →"
+                        ember
+                        style={{ flex: 1 }}
+                        onPress={() => {
+                          const xy = selItem.raw?.center_xy || selItem.raw?.xy || [
+                            selItem.raw?.x || 553000,
+                            selItem.raw?.y || 3915000,
+                          ];
+                          dispatchMapCommand({
+                            type: 'FLY_WORLD',
+                            x: xy[0],
+                            y: xy[1],
+                            zoom: 11.5,
+                            enableRedPaas: true,
+                            enable3d: true,
+                            camDistM: 5200,
+                            pitchDeg: 38,
+                          });
+                          router.navigate('/map');
+                        }}
+                      />
+                    </View>
 
-                <RecommendedOpsAndIngressPanel
-                  itemKey={selItem.key}
-                  codeLabel={String(selItem.raw?.code || selItem.raw?.id || 'Sector')}
-                  metrics={naiMetrics?.naiKey === selItem.key ? naiMetrics : null}
-                  onSelectOp={(idx) => {
-                    triggerHaptic('selection');
-                    setOpReq((p) => ({ seq: (p?.seq || 0) + 1, opIdx: idx }));
-                  }}
-                  onToggleRecOps={(nextShow) => {
-                    triggerHaptic('light');
-                    setOpReq((p) => ({ seq: (p?.seq || 0) + 1, showRecOps: nextShow }));
-                  }}
-                />
+                    {paaPlaybook ? <OpaaDispersedPaaWadiSection playbook={paaPlaybook} /> : null}
 
-                <View style={styles.sectionBox}>
-                  <Text style={styles.boxKicker}>PRIMARY TARGET / COUNTER-RECON CUE</Text>
-                  <Text style={styles.leadTxt}>
-                    {aliasTextForThreatActor(
-                      selItem.raw?.target_zone ||
-                        selItem.raw?.trigger ||
-                        selItem.raw?.note ||
-                        selItem.raw?.purpose ||
-                        '11th ACR doctrinal fires/reconnaissance node.',
-                      actor
-                    )}
-                  </Text>
-                </View>
+                    <View style={styles.sectionBox}>
+                      <Text style={styles.boxKicker}>
+                        {`3D BARE-EARTH LiDAR SECTOR${
+                          naiMetrics?.naiKey === selItem.key && naiMetrics.spanKm
+                            ? ` (${naiMetrics.spanKm}×${naiMetrics.spanKm} KM)`
+                            : ''
+                        }`}
+                      </Text>
+                      <Nai3dSandTableEmbed
+                        naiKey={selItem.key}
+                        deckKeys={items.map((it) => it.key)}
+                        height={306}
+                        externalOpReq={opReq}
+                        onMetricsChange={setNaiMetrics}
+                        onSelectNaiKey={(nextK) => setSelectedKey(nextK)}
+                      />
+                    </View>
 
-                {selItem.raw?.ic_dossier ? (
-                  <IcPlannerOperationalSections
-                    dossier={selItem.raw.ic_dossier as IcPlannerDossier}
-                    actor={actor}
-                    icTab={icTab}
-                    onChangeIcTab={setIcTab}
-                    postureFilter={postureFilter}
-                    onChangePosture={setPostureFilter}
-                  />
-                ) : null}
-              </TacticalGlassView>
+                    <RecommendedOpsAndIngressPanel
+                      itemKey={selItem.key}
+                      codeLabel={String(selItem.raw?.code || selItem.raw?.id || 'Sector')}
+                      metrics={naiMetrics?.naiKey === selItem.key ? naiMetrics : null}
+                      onSelectOp={(idx) => {
+                        triggerHaptic('selection');
+                        setOpReq((p) => ({ seq: (p?.seq || 0) + 1, opIdx: idx }));
+                      }}
+                      onToggleRecOps={(nextShow) => {
+                        triggerHaptic('light');
+                        setOpReq((p) => ({ seq: (p?.seq || 0) + 1, showRecOps: nextShow }));
+                      }}
+                    />
+
+                    <View style={styles.sectionBox}>
+                      <Text style={styles.boxKicker}>PRIMARY TARGET / COUNTER-RECON CUE</Text>
+                      <Text style={styles.leadTxt}>
+                        {aliasTextForThreatActor(
+                          selItem.raw?.target_zone ||
+                            selItem.raw?.trigger ||
+                            selItem.raw?.note ||
+                            selItem.raw?.purpose ||
+                            '11th ACR doctrinal fires/reconnaissance node.',
+                          actor,
+                        )}
+                      </Text>
+                    </View>
+
+                    {selItem.raw?.ic_dossier ? (
+                      <IcPlannerOperationalSections
+                        dossier={selItem.raw.ic_dossier as IcPlannerDossier}
+                        quadrant=""
+                        depthZoneOverride={paaDepthOverride}
+                        actor={actor}
+                        icTab={icTab}
+                        onChangeIcTab={setIcTab}
+                        postureFilter={postureFilter}
+                        onChangePosture={setPostureFilter}
+                      />
+                    ) : null}
+                  </TacticalGlassView>
+                );
+              })()
             )}
           </ScrollView>
         ) : (
@@ -674,8 +727,70 @@ function RecommendedOpsAndIngressPanel({
   );
 }
 
+function OpaaDispersedPaaWadiSection({ playbook }: { playbook: OpaaDispersedPaaPlaybook }) {
+  const reachKm = Math.round(playbook.maxRangeM / 1000);
+  return (
+    <View style={[styles.sectionBox, styles.opaaPaaCard]}>
+      <Text style={[styles.boxKicker, { color: '#fdba74' }]}>
+        ATP 7-100.3 DISPERSED 3-PLATOON WADI UTILIZATION & {'<'}55S COUNTERFIRE
+      </Text>
+      <Text style={styles.opaaPaaUnitTxt}>{`${playbook.unit} · ${playbook.systemMix}`}</Text>
+
+      <View style={styles.opaaPaaMetricGrid}>
+        <View style={styles.opaaPaaMetricCell}>
+          <Text style={styles.opaaPaaMetricK}>Rear-Defense Reach</Text>
+          <Text style={styles.opaaPaaMetricV}>{`${reachKm} km (40–70 km PCL/PHL)`}</Text>
+        </View>
+        <View style={styles.opaaPaaMetricCell}>
+          <Text style={styles.opaaPaaMetricK}>Counterfire Scoot</Text>
+          <Text style={[styles.opaaPaaMetricV, { color: '#fde047' }]}>
+            {`<${playbook.scootDwellSec}s Digital Scoot`}
+          </Text>
+        </View>
+        <View style={styles.opaaPaaMetricCell}>
+          <Text style={styles.opaaPaaMetricK}>3-Plt Wadi Spacing</Text>
+          <Text style={styles.opaaPaaMetricV}>
+            {`${playbook.dispersionSpacingM[0]}–${playbook.dispersionSpacingM[1]} m (800–1,500m)`}
+          </Text>
+        </View>
+        <View style={styles.opaaPaaMetricCell}>
+          <Text style={styles.opaaPaaMetricK}>C-UAS / SHORAD</Text>
+          <Text style={[styles.opaaPaaMetricV, { color: '#7dd3fc' }]}>PGZ-09 35mm + HQ-17A</Text>
+        </View>
+      </View>
+
+      <View style={{ gap: 6 }}>
+        {playbook.subHides.map(([dx, dy, label], idx) => (
+          <View key={`${playbook.paaId}-hide-${idx}`} style={styles.opaaSubHideRow}>
+            <View style={styles.opaaSubHideBadge}>
+              <Text style={styles.opaaSubHideBadgeTxt}>{`WADI ${idx + 1}`}</Text>
+            </View>
+            <Text style={styles.opaaSubHideLbl}>{label}</Text>
+            <Text style={styles.opaaSubHideOffset}>
+              {`${dx >= 0 ? '+' : ''}${dx}m/${dy >= 0 ? '+' : ''}${dy}m`}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.opaaScootBox}>
+        <Text style={styles.playBodyTxt}>
+          <Text style={[styles.playBoldLbl, { color: '#fdba74' }]}>{'<55s Scoot Drill: '}</Text>
+          {playbook.scootNote}
+        </Text>
+        <Text style={styles.playBodyTxt}>
+          <Text style={[styles.playBoldLbl, { color: '#7dd3fc' }]}>C-UAS Escort: </Text>
+          {playbook.cuasEscortNote}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function IcPlannerOperationalSections({
   dossier,
+  quadrant,
+  depthZoneOverride,
   actor,
   icTab,
   onChangeIcTab,
@@ -685,6 +800,8 @@ function IcPlannerOperationalSections({
   callHpt,
 }: {
   dossier: IcPlannerDossier;
+  quadrant?: string;
+  depthZoneOverride?: string;
   actor: ThreatActorId;
   icTab: 'PLAYBOOK' | 'TIMELINE' | 'ASSETS' | 'TERRAIN';
   onChangeIcTab: (t: 'PLAYBOOK' | 'TIMELINE' | 'ASSETS' | 'TERRAIN') => void;
@@ -708,12 +825,16 @@ function IcPlannerOperationalSections({
 
   const activeTab = !terrainLos && !callHpt && icTab === 'TERRAIN' ? 'PLAYBOOK' : icTab;
   const activePlay = postureFilter === 'DEFENSE' ? dossier.defense_play : dossier.offense_play;
+  const resolvedDepthZone =
+    depthZoneOverride || mapNaiDepthZoneForActor(dossier.depth_zone, quadrant || '', actor);
 
   return (
     <View style={[styles.sectionBox, { borderColor: 'rgba(56, 189, 248, 0.42)', gap: 10 }]}>
       <View style={{ gap: 2 }}>
-        <Text style={[styles.boxKicker, { color: '#7dd3fc' }]}>{dossier.archetype_badge}</Text>
-        <Text style={styles.depthZoneTxt}>{dossier.depth_zone}</Text>
+        <Text style={[styles.boxKicker, { color: '#7dd3fc' }]}>
+          {aliasTextForThreatActor(dossier.archetype_badge, actor).toUpperCase()}
+        </Text>
+        <Text style={styles.depthZoneTxt}>{resolvedDepthZone}</Text>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 5 }}>
@@ -791,11 +912,11 @@ function IcPlannerOperationalSections({
             </Text>
             <Text style={styles.playBodyTxt}>
               <Text style={[styles.playBoldLbl, { color: '#34d399' }]}>Primary: </Text>
-              {dossier.collector_mix.primary}
+              {aliasTextForThreatActor(dossier.collector_mix.primary, actor)}
             </Text>
             <Text style={styles.playBodyTxt}>
               <Text style={[styles.playBoldLbl, { color: '#7dd3fc' }]}>Backup: </Text>
-              {dossier.collector_mix.redundant}
+              {aliasTextForThreatActor(dossier.collector_mix.redundant, actor)}
             </Text>
             <View style={styles.survivalBox}>
               <Text style={styles.survivalTxt}>
@@ -812,9 +933,13 @@ function IcPlannerOperationalSections({
           {(dossier.battle_timeline || []).map((st, idx) => (
             <View key={`${st.phase}:${idx}`} style={styles.timelineStepCard}>
               <View style={styles.timelineHdrRow}>
-                <Text style={styles.timelinePhaseTxt}>{st.phase}</Text>
+                <Text style={styles.timelinePhaseTxt}>
+                  {aliasTextForThreatActor(st.phase, actor)}
+                </Text>
                 <View style={styles.timelineWinBadge}>
-                  <Text style={styles.timelineWinTxt}>{st.window}</Text>
+                  <Text style={styles.timelineWinTxt}>
+                    {aliasTextForThreatActor(st.window, actor)}
+                  </Text>
                 </View>
               </View>
               <Text style={styles.playBodyTxt}>
@@ -855,7 +980,7 @@ function IcPlannerOperationalSections({
           {terrainLos ? (
             <View style={styles.assetRowCard}>
               <Text style={styles.boxKicker}>4M / 30M DEM MOBILITY & RADAR MASKING</Text>
-              <Text style={styles.bodyTxt}>{terrainLos}</Text>
+              <Text style={styles.bodyTxt}>{aliasTextForThreatActor(terrainLos, actor)}</Text>
             </View>
           ) : null}
           {callHpt ? (
@@ -1203,5 +1328,105 @@ const styles = StyleSheet.create({
     color: '#bae6fd',
     fontSize: 12,
     fontWeight: '800',
+  },
+  fiveSpaceTopBanner: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 11,
+    backgroundColor: 'rgba(12, 74, 110, 0.28)',
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.45)',
+    gap: 2,
+  },
+  fiveSpaceTopKicker: {
+    color: '#7dd3fc',
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  fiveSpaceTopVal: {
+    color: '#fef08a',
+    fontSize: 12.6,
+    fontWeight: '800',
+    lineHeight: 17.5,
+  },
+  opaaPaaCard: {
+    borderColor: 'rgba(249, 115, 22, 0.55)',
+    backgroundColor: 'rgba(28, 17, 13, 0.62)',
+    gap: 9,
+  },
+  opaaPaaUnitTxt: {
+    color: '#ffffff',
+    fontSize: 13.4,
+    fontWeight: '800',
+    lineHeight: 18.5,
+  },
+  opaaPaaMetricGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  opaaPaaMetricCell: {
+    width: '48.5%',
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 146, 60, 0.30)',
+    gap: 2,
+  },
+  opaaPaaMetricK: {
+    color: '#ded8cb',
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  opaaPaaMetricV: {
+    color: '#ffffff',
+    fontSize: 12.4,
+    fontWeight: '800',
+  },
+  opaaSubHideRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 7,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 9,
+    backgroundColor: 'rgba(15, 23, 42, 0.66)',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.38)',
+  },
+  opaaSubHideBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+    backgroundColor: 'rgba(220, 38, 38, 0.85)',
+  },
+  opaaSubHideBadgeTxt: {
+    color: '#ffffff',
+    fontSize: 11.5,
+    fontWeight: '900',
+  },
+  opaaSubHideLbl: {
+    flex: 1,
+    color: '#f8fafc',
+    fontSize: 12.4,
+    fontWeight: '800',
+  },
+  opaaSubHideOffset: {
+    color: '#fed7aa',
+    fontSize: 11.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  opaaScootBox: {
+    padding: 9,
+    borderRadius: 10,
+    backgroundColor: 'rgba(15, 14, 12, 0.56)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 186, 116, 0.32)',
+    gap: 5,
   },
 });

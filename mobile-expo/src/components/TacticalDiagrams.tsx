@@ -16,9 +16,14 @@ import Svg, { Circle, Line, Polygon, Polyline, Rect, Text as SvgText } from 'rea
 import { WebView, type WebViewProps } from 'react-native-webview';
 
 import {
+  aliasTextForThreatActor,
   dispatchMapCommand,
+  getThreatActor,
+  OLVANA_OPAA_PACK,
   S2_CATALOG,
+  useThreatActor,
   type DoctempRecord,
+  type DoctempZoneTone,
   type KeyTerrainRecord,
   type PassRecord,
   type VehicleRecord,
@@ -81,6 +86,7 @@ export function Pass3dSandTableEmbed({
   onCloseParentModal?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const actor = useThreatActor();
   const [uri, setUri] = useState<string | null>(_cachedEngineUri);
   const [orbitActive, setOrbitActive] = useState<boolean>(defaultOrbitActive || inFullscreenModal);
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -90,12 +96,25 @@ export function Pass3dSandTableEmbed({
   const webRef = useRef<NativeWebViewInstance>(null);
   const webIframeRef = useRef<any>(null);
   const initialPassRef = useRef<string>(passId);
+  const initialActorRef = useRef(actor);
+
+  const sendChildCmd = useCallback((cmdObj: Record<string, unknown>) => {
+    const cmd = JSON.stringify({ __fromExpoNative: true, ...cmdObj });
+    if (Platform.OS === 'web') {
+      try {
+        webIframeRef.current?.contentWindow?.postMessage(cmd, '*');
+      } catch (_) {}
+    } else if (webRef.current) {
+      webRef.current.injectJavaScript(`window.__expoNativeCmd && window.__expoNativeCmd(${cmd}); true;`);
+    }
+  }, []);
 
   const handleEngineMsg = useCallback(
     (raw: unknown) => {
       try {
         const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (data && (data as any).type === 'DEPLOY_3D_OP_TO_MAP') {
+        if (!data || typeof data !== 'object') return;
+        if ((data as any).type === 'DEPLOY_3D_OP_TO_MAP') {
           setExpanded(false);
           if (onCloseParentModal) onCloseParentModal();
           dispatchMapCommand({
@@ -106,10 +125,15 @@ export function Pass3dSandTableEmbed({
             zoom: 11.5,
           });
           router.navigate('/map');
+        } else if ((data as any).type === 'PASS3D_READY') {
+          sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
+          if (inFullscreenModal) {
+            sendChildCmd({ type: 'SET_3D_IMMERSIVE', immersive });
+          }
         }
       } catch (_) {}
     },
-    [onCloseParentModal]
+    [onCloseParentModal, actor, inFullscreenModal, immersive, sendChildCmd]
   );
 
   useEffect(() => {
@@ -139,28 +163,18 @@ export function Pass3dSandTableEmbed({
 
   useEffect(() => {
     if (!uri) return;
-    const cmdObj = { __fromExpoNative: true, type: 'RENDER_PASS_3D', passId };
-    const cmd = JSON.stringify(cmdObj);
-    if (Platform.OS === 'web') {
-      try {
-        webIframeRef.current?.contentWindow?.postMessage(cmd, '*');
-      } catch (_) {}
-    } else if (webRef.current) {
-      webRef.current.injectJavaScript(`window.__expoNativeCmd && window.__expoNativeCmd(${cmd}); true;`);
-    }
-  }, [passId, uri]);
+    sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
+  }, [actor, uri, sendChildCmd]);
+
+  useEffect(() => {
+    if (!uri) return;
+    sendChildCmd({ type: 'RENDER_PASS_3D', passId });
+  }, [passId, uri, sendChildCmd]);
 
   useEffect(() => {
     if (!uri || !inFullscreenModal) return;
-    const cmd = JSON.stringify({ __fromExpoNative: true, type: 'SET_3D_IMMERSIVE', immersive });
-    if (Platform.OS === 'web') {
-      try {
-        webIframeRef.current?.contentWindow?.postMessage(cmd, '*');
-      } catch (_) {}
-    } else if (webRef.current) {
-      webRef.current.injectJavaScript(`window.__expoNativeCmd && window.__expoNativeCmd(${cmd}); true;`);
-    }
-  }, [immersive, inFullscreenModal, uri]);
+    sendChildCmd({ type: 'SET_3D_IMMERSIVE', immersive });
+  }, [immersive, inFullscreenModal, uri, sendChildCmd]);
 
   if (!uri) {
     return (
@@ -171,7 +185,7 @@ export function Pass3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=pass3d&pass=${encodeURIComponent(initialPassRef.current)}`;
+  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=pass3d&pass=${encodeURIComponent(initialPassRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
   const passes = S2_CATALOG.passes || [];
   const modalIdx = Math.max(0, passes.findIndex((p) => p.id === modalPassId));
   const modalPass = passes[modalIdx] || passes[0];
@@ -348,7 +362,8 @@ export function Pass3dSandTableEmbed({
 
   const allowDir = uri.startsWith('file://') ? uri.replace(/\/[^/]+$/, '/') : undefined;
   const nativeUri = uri.startsWith('file://') ? uri : fullUrl;
-  const initJs = `window.__EXPO_INIT_MODE = "pass3d"; window.__EXPO_INIT_PASS = ${JSON.stringify(passId)}; true;`;
+  const initJs = `window.__ACTIVE_THREAT_ACTOR__ = ${JSON.stringify(actor)}; window.__EXPO_INIT_MODE = "pass3d"; window.__EXPO_INIT_PASS = ${JSON.stringify(passId)}; true;`;
+  const actorCmd = JSON.stringify({ __fromExpoNative: true, type: 'SET_THREAT_ACTOR', actor });
   const renderCmd = JSON.stringify({ __fromExpoNative: true, type: 'RENDER_PASS_3D', passId });
   return (
     <View style={inFullscreenModal ? { flex: 1 } : { gap: 6 }}>
@@ -362,7 +377,7 @@ export function Pass3dSandTableEmbed({
             injectedJavaScriptBeforeContentLoaded={initJs}
             onLoadEnd={() => {
               webRef.current?.injectJavaScript(
-                `window.__expoNativeCmd && window.__expoNativeCmd(${renderCmd}); true;`
+                `window.__expoNativeCmd && (window.__expoNativeCmd(${actorCmd}), window.__expoNativeCmd(${renderCmd})); true;`
               );
             }}
             onContentProcessDidTerminate={() => webRef.current?.reload()}
@@ -541,6 +556,7 @@ export function KeyTerrain3dSandTableEmbed({
   onCloseParentModal?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const actor = useThreatActor();
   const [uri, setUri] = useState<string | null>(_cachedEngineUri);
   const [orbitActive, setOrbitActive] = useState<boolean>(defaultOrbitActive || inFullscreenModal);
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -553,6 +569,7 @@ export function KeyTerrain3dSandTableEmbed({
   const webRef = useRef<NativeWebViewInstance>(null);
   const webIframeRef = useRef<any>(null);
   const initialKtRef = useRef<string>(ktId);
+  const initialActorRef = useRef(actor);
 
   const sendChildCmd = useCallback((cmdObj: Record<string, unknown>) => {
     const cmd = JSON.stringify({ __fromExpoNative: true, ...cmdObj });
@@ -587,6 +604,7 @@ export function KeyTerrain3dSandTableEmbed({
             onVignetteStateChange(data as KtVignetteStatePayload);
           }
         } else if ((data as any).type === 'KT3D_READY') {
+          sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
           if (inFullscreenModal) {
             sendChildCmd({ type: 'SET_3D_IMMERSIVE', immersive });
             sendChildCmd({ type: 'SET_HIDE_CANVAS_VIG_STRIP', hide: hideCanvasVigStrip });
@@ -603,7 +621,7 @@ export function KeyTerrain3dSandTableEmbed({
         }
       } catch (_) {}
     },
-    [onCloseParentModal, onVignetteStateChange, inFullscreenModal, immersive, hideCanvasVigStrip, externalActionsReq, defaultActionsOn, sendChildCmd]
+    [onCloseParentModal, onVignetteStateChange, actor, inFullscreenModal, immersive, hideCanvasVigStrip, externalActionsReq, defaultActionsOn, sendChildCmd]
   );
 
   useEffect(() => {
@@ -630,6 +648,11 @@ export function KeyTerrain3dSandTableEmbed({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!uri) return;
+    sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
+  }, [actor, uri, sendChildCmd]);
 
   useEffect(() => {
     if (!uri) return;
@@ -669,7 +692,7 @@ export function KeyTerrain3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=kt3d&kt=${encodeURIComponent(initialKtRef.current)}${defaultActionsOn ? '&actions=1' : ''}`;
+  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=kt3d&kt=${encodeURIComponent(initialKtRef.current)}${defaultActionsOn ? '&actions=1' : ''}&actor=${encodeURIComponent(initialActorRef.current)}`;
   const opsDeck = S2_CATALOG.officialOps || [];
   const isOpDeck = opsDeck.some((o) => o.kt_id === modalKtId);
   const kts = isOpDeck ? opsDeck : (S2_CATALOG.keyTerrain || []);
@@ -859,7 +882,7 @@ export function KeyTerrain3dSandTableEmbed({
                       }
                       style={[styles.fsVigPill, isSel && styles.fsVigPillOn]}>
                       <Text style={[styles.fsVigPillTxt, isSel && { color: '#fef9c3' }]} numberOfLines={1}>
-                        {v.shortPill}
+                        {aliasTextForThreatActor(v.shortPill, actor)}
                       </Text>
                     </Pressable>
                   );
@@ -868,7 +891,7 @@ export function KeyTerrain3dSandTableEmbed({
 
               <View style={styles.fsVigTitleRow}>
                 <Text style={styles.fsVigTitle} numberOfLines={1}>
-                  {`${curVig.coaLabel} · ${curVig.title}`}
+                  {`${aliasTextForThreatActor(curVig.coaLabel, actor)} · ${aliasTextForThreatActor(curVig.title, actor)}`}
                 </Text>
               </View>
 
@@ -876,7 +899,7 @@ export function KeyTerrain3dSandTableEmbed({
                 <View style={styles.fsVigChipRow}>
                   {curActors.map((a, ai) => {
                     const isBlue = a.side === 'BLUE';
-                    const cleanLbl = a.label.replace(/^(81st|Red|OPFOR|Blue|Friendly)\s+/i, '');
+                    const cleanLbl = aliasTextForThreatActor(a.label, actor).replace(/^(81st|Red|OPFOR|Blue|Friendly)\s+/i, '');
                     return (
                       <View
                         key={`${a.label}-${ai}`}
@@ -898,11 +921,11 @@ export function KeyTerrain3dSandTableEmbed({
 
               <Text style={styles.fsVigBody}>
                 <Text style={{ color: '#fda4af', fontWeight: '800' }}>Enemy Seen / Masked: </Text>
-                {curVig.enemyValue}
+                {aliasTextForThreatActor(curVig.enemyValue, actor)}
               </Text>
               <Text style={styles.fsVigBody}>
                 <Text style={{ color: '#7dd3fc', fontWeight: '800' }}>Friendly Overwatch: </Text>
-                {curVig.friendlyValue}
+                {aliasTextForThreatActor(curVig.friendlyValue, actor)}
               </Text>
 
               <View style={styles.fsVigFooterRow}>
@@ -1000,7 +1023,8 @@ export function KeyTerrain3dSandTableEmbed({
 
   const allowDir = uri.startsWith('file://') ? uri.replace(/\/[^/]+$/, '/') : undefined;
   const nativeUri = uri.startsWith('file://') ? uri : fullUrl;
-  const initJs = `window.__EXPO_INIT_MODE = "kt3d"; window.__EXPO_INIT_KT = ${JSON.stringify(ktId)}; window.__EXPO_INIT_ACTIONS = ${Boolean(defaultActionsOn)}; true;`;
+  const initJs = `window.__ACTIVE_THREAT_ACTOR__ = ${JSON.stringify(actor)}; window.__EXPO_INIT_MODE = "kt3d"; window.__EXPO_INIT_KT = ${JSON.stringify(ktId)}; window.__EXPO_INIT_ACTIONS = ${Boolean(defaultActionsOn)}; true;`;
+  const actorCmd = JSON.stringify({ __fromExpoNative: true, type: 'SET_THREAT_ACTOR', actor });
   const renderCmd = JSON.stringify({
     __fromExpoNative: true,
     type: 'RENDER_KT_3D',
@@ -1020,7 +1044,7 @@ export function KeyTerrain3dSandTableEmbed({
             injectedJavaScriptBeforeContentLoaded={initJs}
             onLoadEnd={() => {
               webRef.current?.injectJavaScript(
-                `window.__expoNativeCmd && window.__expoNativeCmd(${renderCmd}); true;`
+                `window.__expoNativeCmd && (window.__expoNativeCmd(${actorCmd}), window.__expoNativeCmd(${renderCmd})); true;`
               );
             }}
             onContentProcessDidTerminate={() => webRef.current?.reload()}
@@ -1369,13 +1393,138 @@ export function NativeStandoffMatchupSvg({ vehicle }: { vehicle: VehicleRecord }
   );
 }
 
+const DOCTEMP_ZONE_TONE_PALETTE: Record<
+  DoctempZoneTone,
+  {
+    bg: string;
+    border: string;
+    accent: string;
+    pillBg: string;
+    badgeBg: string;
+  }
+> = {
+  purple: {
+    bg: 'rgba(168, 85, 247, 0.17)',
+    border: '#a855f7',
+    accent: '#e9d5ff',
+    pillBg: 'rgba(88, 28, 135, 0.78)',
+    badgeBg: '#9333ea',
+  },
+  amber: {
+    bg: 'rgba(245, 158, 11, 0.17)',
+    border: '#f59e0b',
+    accent: '#fde68a',
+    pillBg: 'rgba(120, 53, 15, 0.80)',
+    badgeBg: '#d97706',
+  },
+  crimson: {
+    bg: 'rgba(239, 68, 68, 0.19)',
+    border: '#ef4444',
+    accent: '#fecaca',
+    pillBg: 'rgba(127, 29, 29, 0.82)',
+    badgeBg: '#dc2626',
+  },
+  orange: {
+    bg: 'rgba(249, 115, 22, 0.18)',
+    border: '#f97316',
+    accent: '#fed7aa',
+    pillBg: 'rgba(124, 45, 18, 0.82)',
+    badgeBg: '#ea580c',
+  },
+  cyan: {
+    bg: 'rgba(56, 189, 248, 0.17)',
+    border: '#38bdf8',
+    accent: '#bae6fd',
+    pillBg: 'rgba(12, 74, 110, 0.80)',
+    badgeBg: '#0284c7',
+  },
+};
+
 /**
- * 100% Native Crisp Flex TC 7-100.2 Doctrinal Zone Schematic
+ * 100% Native Crisp Flex Doctrinal Zone Schematic:
+ * - DONOVIA (!doctemp.zones?.length): exact 3-box TC 7-100.2 layout (DISRUPTION / MAIN BATTLE / SUPPORT)
+ * - OLVANA (doctemp.zones?.length): 5-Segment ATP 7-100.3 Five-Space / Operational-System Functional-Group Ladder
  */
 export function NativeDoctempZoneSvg({ doctemp }: { doctemp: DoctempRecord }) {
+  const zones = doctemp.zones;
+  const front = `${doctemp.total_frontage_min_km}–${doctemp.total_frontage_max_km} km`;
+
+  if (zones && zones.length > 0) {
+    const isDef = doctemp.category === 'DEFENSE';
+    const maxWeight = Math.max(1.0, ...zones.map((z) => Number(z.weight || 1)));
+    return (
+      <View style={{ gap: 7 }}>
+        <View style={styles.dtLadderMetaRow}>
+          <Text style={styles.dtLadderMetaLeft}>
+            {isDef ? 'FWD CONTACT → REAR DEPTH' : 'H-60 PARALYSIS → EXPLOIT'}
+          </Text>
+          <Text style={styles.dtLadderMetaRight}>
+            {`Front ${front}`}
+          </Text>
+        </View>
+
+        <View style={{ gap: 6 }}>
+          {zones.map((z, idx) => {
+            const pal = DOCTEMP_ZONE_TONE_PALETTE[z.tone] || DOCTEMP_ZONE_TONE_PALETTE.cyan;
+            const weightPct = Math.max(32, Math.min(100, Math.round(((z.weight || 1) / maxWeight) * 100)));
+            return (
+              <View
+                key={`${z.id}-${idx}`}
+                style={[
+                  styles.dtLadderBand,
+                  {
+                    backgroundColor: pal.bg,
+                    borderColor: pal.border,
+                    borderLeftColor: pal.border,
+                  },
+                ]}>
+                <View style={styles.dtLadderTopRow}>
+                  <View style={styles.dtLadderTitleWrap}>
+                    <View style={[styles.dtStepBadge, { backgroundColor: pal.badgeBg }]}>
+                      <Text style={styles.dtStepBadgeTxt}>{`${idx + 1}`}</Text>
+                    </View>
+                    <Text style={[styles.dtLadderTitle, { color: pal.accent }]}>
+                      {z.title || z.shortTitle}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.dtSpanPill,
+                      { backgroundColor: pal.pillBg, borderColor: pal.border },
+                    ]}>
+                    <Text style={styles.dtSpanPillTxt}>
+                      {z.spanLabel}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.dtLadderSubTxt}>
+                  <Text style={styles.dtLadderGroupBold}>{z.groupLabel}</Text>
+                  {` · ${z.systemsLabel}`}
+                </Text>
+
+                <View style={styles.dtWeightTrack}>
+                  <View
+                    style={[
+                      styles.dtWeightFill,
+                      { width: `${weightPct}%`, backgroundColor: pal.border },
+                    ]}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        <Text style={styles.dtEnvelopeTxt}>
+          {`← BLUE APPROACH · DEPTH: ${doctemp.total_depth_min_km}–${doctemp.total_depth_max_km} KM (${doctemp.echelon_id} · ATP 7-100.3) →`}
+        </Text>
+      </View>
+    );
+  }
+
   const isSec = doctemp.category === 'SECURITY';
   const isOff = doctemp.category === 'OFFENSE';
-  const front = `${doctemp.total_frontage_min_km}–${doctemp.total_frontage_max_km} km`;
   return (
     <View style={{ gap: 7 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -1477,6 +1626,7 @@ interface UnifiedNaiMeta {
 }
 
 function buildUnifiedNaiLookup(): UnifiedNaiMeta[] {
+  const actor = getThreatActor();
   const out: UnifiedNaiMeta[] = [];
   (S2_CATALOG.quadrantNais || []).forEach((n) => {
     const wKm = ((n.xmax - n.xmin) / 1000).toFixed(1);
@@ -1489,23 +1639,36 @@ function buildUnifiedNaiLookup(): UnifiedNaiMeta[] {
       sub: `${n.mgrs_full} · ${wKm}×${hKm} km · ${n.pir_ref} · LTIOV ${n.ltiov}`,
       cx: n.cx,
       cy: n.cy,
-      indicator: n.short_indicator,
-      callHpt: n.call_hpt,
+      indicator: aliasTextForThreatActor(n.short_indicator, actor),
+      callHpt: aliasTextForThreatActor(n.call_hpt, actor),
     });
   });
   (S2_CATALOG.redPaas || []).forEach((p: any) => {
     const xy = p.center_xy || p.xy || [p.x || 548600, p.y || 3920800];
     const code = String(p.code || p.id);
+    const pb =
+      actor === 'OLVANA'
+        ? OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks?.[p.id]
+        : undefined;
     out.push({
       key: `PAA:${p.id}`,
       kind: 'PAA',
       code,
-      title: String(p.name || `${code} · Red Artillery PAA`),
-      sub: `${p.mgrs || ''} · ${p.systems || '2S19 / BM-21'} · ${p.scoot_sec || 90}s Scoot`,
+      title: pb ? pb.name : String(p.name || `${code} · Red Artillery PAA`),
+      sub: pb
+        ? `${p.mgrs || ''} · ${pb.primarySystem} · <${pb.scootDwellSec}s Scoot`
+        : `${p.mgrs || ''} · ${aliasTextForThreatActor(p.systems || '2S19 / BM-21', actor)} · ${p.scoot_sec || 90}s Scoot`,
       cx: Number(xy[0]),
       cy: Number(xy[1]),
-      indicator: `${p.unit || '11th ACR FA'} · ${p.systems || '2S19M1'} → ${p.target_zone || 'Counter-fire HPT'}`,
-      callHpt: `Counter-battery Q-53 / sUAS confirmation → 155mm / HIMARS strike inside ${p.scoot_sec || 90}s scoot window.`,
+      indicator: pb
+        ? `${pb.unit} · ${pb.systemMix} (${pb.dispersionSpacingM[0]}–${pb.dispersionSpacingM[1]}m 3-Plt Wadis)`
+        : aliasTextForThreatActor(
+            `${p.unit || '11th ACR FA'} · ${p.systems || '2S19M1'} → ${p.target_zone || 'Counter-fire HPT'}`,
+            actor,
+          ),
+      callHpt: pb
+        ? `${pb.scootNote} ${pb.cuasEscortNote}`
+        : `Counter-battery Q-53 / sUAS confirmation → 155mm / HIMARS strike inside ${p.scoot_sec || 90}s scoot window.`,
     });
   });
   (S2_CATALOG.redEnais || []).forEach((e: any) => {
@@ -1516,10 +1679,13 @@ function buildUnifiedNaiLookup(): UnifiedNaiMeta[] {
       kind: 'ENAI',
       code,
       title: String(e.name || code),
-      sub: `${e.mgrs || ''} · ${e.sensor || 'BRM-3K / Orlan-10'}`,
+      sub: `${e.mgrs || ''} · ${aliasTextForThreatActor(e.sensor || 'BRM-3K / Orlan-10', actor)}`,
       cx: Number(xy[0]),
       cy: Number(xy[1]),
-      indicator: String(e.trigger || 'Enemy observation trigger on Blue maneuver.'),
+      indicator: aliasTextForThreatActor(
+        String(e.trigger || 'Enemy observation trigger on Blue maneuver.'),
+        actor,
+      ),
       callHpt: 'Exploit crimson dead-space masking & >18° ISV crag shoulders to bypass Red GSR/FO sightlines.',
     });
   });
@@ -1556,6 +1722,7 @@ export function Nai3dSandTableEmbed({
   onCloseParentModal?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const actor = useThreatActor();
   const [uri, setUri] = useState<string | null>(_cachedEngineUri);
   const [orbitActive, setOrbitActive] = useState<boolean>(defaultOrbitActive || inFullscreenModal);
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -1568,6 +1735,7 @@ export function Nai3dSandTableEmbed({
   const webRef = useRef<NativeWebViewInstance>(null);
   const webIframeRef = useRef<any>(null);
   const initialNaiRef = useRef<string>(naiKey);
+  const initialActorRef = useRef(actor);
 
   const sendChildCmd = useCallback((cmdObj: Record<string, unknown>) => {
     const cmd = JSON.stringify({ __fromExpoNative: true, ...cmdObj });
@@ -1600,6 +1768,7 @@ export function Nai3dSandTableEmbed({
         } else if ((data as any).type === 'NAI_3D_METRICS') {
           if (onMetricsChange) onMetricsChange(data as Nai3dMetricsPayload);
         } else if ((data as any).type === 'NAI3D_READY') {
+          sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
           if (inFullscreenModal) {
             sendChildCmd({ type: 'SET_3D_IMMERSIVE', immersive });
           }
@@ -1609,7 +1778,7 @@ export function Nai3dSandTableEmbed({
         }
       } catch (_) {}
     },
-    [onCloseParentModal, onMetricsChange, inFullscreenModal, immersive, externalEyeReq, sendChildCmd]
+    [onCloseParentModal, onMetricsChange, actor, inFullscreenModal, immersive, externalEyeReq, sendChildCmd]
   );
 
   useEffect(() => {
@@ -1636,6 +1805,11 @@ export function Nai3dSandTableEmbed({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!uri) return;
+    sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
+  }, [actor, uri, sendChildCmd]);
 
   useEffect(() => {
     if (!uri) return;
@@ -1670,7 +1844,7 @@ export function Nai3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=nai3d&nai=${encodeURIComponent(initialNaiRef.current)}&compact=${inFullscreenModal ? '0' : '1'}`;
+  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=nai3d&nai=${encodeURIComponent(initialNaiRef.current)}&compact=${inFullscreenModal ? '0' : '1'}&actor=${encodeURIComponent(initialActorRef.current)}`;
   const allNais = buildUnifiedNaiLookup();
   const activeDeck =
     deckKeys && deckKeys.length
@@ -1942,7 +2116,8 @@ export function Nai3dSandTableEmbed({
 
   const allowDir = uri.startsWith('file://') ? uri.replace(/\/[^/]+$/, '/') : undefined;
   const nativeUri = uri.startsWith('file://') ? uri : fullUrl;
-  const initJs = `window.__EXPO_INIT_MODE = "nai3d"; window.__EXPO_INIT_NAI = ${JSON.stringify(naiKey)}; window.__EXPO_INIT_COMPACT = ${!inFullscreenModal}; true;`;
+  const initJs = `window.__ACTIVE_THREAT_ACTOR__ = ${JSON.stringify(actor)}; window.__EXPO_INIT_MODE = "nai3d"; window.__EXPO_INIT_NAI = ${JSON.stringify(naiKey)}; window.__EXPO_INIT_COMPACT = ${!inFullscreenModal}; true;`;
+  const actorCmd = JSON.stringify({ __fromExpoNative: true, type: 'SET_THREAT_ACTOR', actor });
   const renderCmd = JSON.stringify({ __fromExpoNative: true, type: 'RENDER_NAI_3D', naiKey, compact: !inFullscreenModal });
   return (
     <View style={inFullscreenModal ? { flex: 1 } : { gap: 6 }}>
@@ -1956,7 +2131,7 @@ export function Nai3dSandTableEmbed({
             injectedJavaScriptBeforeContentLoaded={initJs}
             onLoadEnd={() => {
               webRef.current?.injectJavaScript(
-                `window.__expoNativeCmd && window.__expoNativeCmd(${renderCmd}); true;`
+                `window.__expoNativeCmd && (window.__expoNativeCmd(${actorCmd}), window.__expoNativeCmd(${renderCmd})); true;`
               );
             }}
             onContentProcessDidTerminate={() => webRef.current?.reload()}
@@ -2192,6 +2367,7 @@ export function RouteOrBowl3dSandTableEmbed({
   onCloseParentModal?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const actor = useThreatActor();
   const [uri, setUri] = useState<string | null>(_cachedEngineUri);
   const [orbitActive, setOrbitActive] = useState<boolean>(defaultOrbitActive || inFullscreenModal);
   const [expanded, setExpanded] = useState<boolean>(false);
@@ -2201,6 +2377,7 @@ export function RouteOrBowl3dSandTableEmbed({
   const webRef = useRef<NativeWebViewInstance>(null);
   const webIframeRef = useRef<any>(null);
   const initialRouteRef = useRef<string>(routeKey);
+  const initialActorRef = useRef(actor);
 
   const sendChildCmd = useCallback((cmdObj: Record<string, unknown>) => {
     const cmd = JSON.stringify({ __fromExpoNative: true, ...cmdObj });
@@ -2231,13 +2408,14 @@ export function RouteOrBowl3dSandTableEmbed({
           });
           router.navigate('/map');
         } else if ((data as any).type === 'ROUTE3D_READY') {
+          sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
           if (inFullscreenModal) {
             sendChildCmd({ type: 'SET_3D_IMMERSIVE', immersive });
           }
         }
       } catch (_) {}
     },
-    [onCloseParentModal, inFullscreenModal, immersive, sendChildCmd]
+    [onCloseParentModal, actor, inFullscreenModal, immersive, sendChildCmd]
   );
 
   useEffect(() => {
@@ -2267,6 +2445,11 @@ export function RouteOrBowl3dSandTableEmbed({
 
   useEffect(() => {
     if (!uri) return;
+    sendChildCmd({ type: 'SET_THREAT_ACTOR', actor });
+  }, [actor, uri, sendChildCmd]);
+
+  useEffect(() => {
+    if (!uri) return;
     sendChildCmd({ type: 'RENDER_ROUTE_3D', routeKey });
   }, [routeKey, uri, sendChildCmd]);
 
@@ -2284,7 +2467,7 @@ export function RouteOrBowl3dSandTableEmbed({
     );
   }
 
-  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=route3d&route=${encodeURIComponent(initialRouteRef.current)}`;
+  const fullUrl = `${uri}${uri.includes('?') ? '&' : '?'}mode=route3d&route=${encodeURIComponent(initialRouteRef.current)}&actor=${encodeURIComponent(initialActorRef.current)}`;
   const allItems = buildUnifiedRouteBowlLookup();
   const activeDeck =
     deckKeys && deckKeys.length
@@ -2493,7 +2676,8 @@ export function RouteOrBowl3dSandTableEmbed({
 
   const allowDir = uri.startsWith('file://') ? uri.replace(/\/[^/]+$/, '/') : undefined;
   const nativeUri = uri.startsWith('file://') ? uri : fullUrl;
-  const initJs = `window.__EXPO_INIT_MODE = "route3d"; window.__EXPO_INIT_ROUTE = ${JSON.stringify(routeKey)}; true;`;
+  const initJs = `window.__ACTIVE_THREAT_ACTOR__ = ${JSON.stringify(actor)}; window.__EXPO_INIT_MODE = "route3d"; window.__EXPO_INIT_ROUTE = ${JSON.stringify(routeKey)}; true;`;
+  const actorCmd = JSON.stringify({ __fromExpoNative: true, type: 'SET_THREAT_ACTOR', actor });
   const renderCmd = JSON.stringify({ __fromExpoNative: true, type: 'RENDER_ROUTE_3D', routeKey });
   return (
     <View style={inFullscreenModal ? { flex: 1 } : { gap: 6 }}>
@@ -2507,7 +2691,7 @@ export function RouteOrBowl3dSandTableEmbed({
             injectedJavaScriptBeforeContentLoaded={initJs}
             onLoadEnd={() => {
               webRef.current?.injectJavaScript(
-                `window.__expoNativeCmd && window.__expoNativeCmd(${renderCmd}); true;`
+                `window.__expoNativeCmd && (window.__expoNativeCmd(${actorCmd}), window.__expoNativeCmd(${renderCmd})); true;`
               );
             }}
             onContentProcessDidTerminate={() => webRef.current?.reload()}
@@ -2714,6 +2898,97 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',
+  },
+  dtLadderMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  dtLadderMetaLeft: {
+    color: '#e2e8f0',
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 0.15,
+    flexShrink: 1,
+  },
+  dtLadderMetaRight: {
+    color: '#fde68a',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  dtLadderBand: {
+    paddingVertical: 7,
+    paddingHorizontal: 7,
+    borderRadius: 10,
+    borderWidth: 1.3,
+    borderLeftWidth: 4.5,
+    gap: 3.5,
+  },
+  dtLadderTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 5,
+  },
+  dtLadderTitleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minWidth: 0,
+  },
+  dtStepBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dtStepBadgeTxt: {
+    color: '#ffffff',
+    fontSize: 11.5,
+    fontWeight: '900',
+  },
+  dtLadderTitle: {
+    flex: 1,
+    fontSize: 11.8,
+    lineHeight: 15.5,
+    fontWeight: '900',
+    letterSpacing: 0.1,
+  },
+  dtSpanPill: {
+    paddingHorizontal: 5.5,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  dtSpanPillTxt: {
+    color: '#ffffff',
+    fontSize: 11.2,
+    fontWeight: '800',
+  },
+  dtLadderSubTxt: {
+    color: '#f5f0e6',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16.5,
+  },
+  dtLadderGroupBold: {
+    color: '#ffffff',
+    fontWeight: '800',
+  },
+  dtWeightTrack: {
+    width: '100%',
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    overflow: 'hidden',
+  },
+  dtWeightFill: {
+    height: '100%',
+    borderRadius: 2,
   },
   fsRoot: {
     flex: 1,

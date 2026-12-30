@@ -3,13 +3,37 @@ import { useEffect, useState } from 'react';
 import {
   aliasSerialForThreatActor,
   aliasTextForThreatActor,
+  mapNaiDepthZoneForActor,
   OLVANA_OPAA_PACK,
+  type DoctempZoneSegment,
+  type DoctempZoneTone,
+  type OpaaAft10DefiladePocket,
+  type OpaaCabVariantId,
+  type OpaaCabVariantPhysics,
+  type OpaaDispersedPaaPlaybook,
+  type OpaaSandboxPhysicsConfig,
+  type OpaaWargameEngineConfig,
   type ThreatActorId,
 } from './olvanaOpaaThreatPack';
 import rawCatalog from './s2OfflineCatalog.json';
 
-export { aliasSerialForThreatActor, aliasTextForThreatActor } from './olvanaOpaaThreatPack';
-export type { ThreatActorId } from './olvanaOpaaThreatPack';
+export {
+  aliasSerialForThreatActor,
+  aliasTextForThreatActor,
+  mapNaiDepthZoneForActor,
+  OLVANA_OPAA_PACK,
+} from './olvanaOpaaThreatPack';
+export type {
+  DoctempZoneSegment,
+  DoctempZoneTone,
+  OpaaAft10DefiladePocket,
+  OpaaCabVariantId,
+  OpaaCabVariantPhysics,
+  OpaaDispersedPaaPlaybook,
+  OpaaSandboxPhysicsConfig,
+  OpaaWargameEngineConfig,
+  ThreatActorId,
+} from './olvanaOpaaThreatPack';
 
 export interface LocalXsec {
   half_m: number;
@@ -254,7 +278,48 @@ export interface DoctempRecord {
   feba_to_btg_recon_max_km?: number;
   btg_recon_to_dtg_recon_max_km?: number;
   summary: string;
-  spacing_rules?: { from_element: string; to_element: string; min_km?: number; max_km?: number; citation: string; notes: string }[];
+  zones?: DoctempZoneSegment[];
+  spacing_rules?: Array<{
+    from_element: string;
+    to_element: string;
+    min_km?: number;
+    max_km?: number;
+    citation?: string;
+    notes?: string;
+  }>;
+}
+
+export interface MapActivePhysicsSummary {
+  actor: ThreatActorId | string;
+  variant: string;
+  slopeCapDeg: number;
+  faRangeKm: number;
+  faDwellSec: number;
+  breachDelayMin: number;
+  ewRadiusKm: number;
+  ewActive: boolean;
+  ewKillDrag: number;
+}
+
+export interface MapTelemetryPayload {
+  currentT: number;
+  playing: boolean;
+  speed: number;
+  clockText: string;
+  scenarioSummary: string;
+  zoomText: string;
+  geodeticText: string;
+  caliperText: string;
+  followLabel: string;
+  storyBeat: {
+    beatPill: string;
+    title: string;
+    narrative: string;
+    pointers: { idx: number; label: string }[];
+  };
+  activeVehCount: number;
+  fps: number;
+  activePhysicsSummary?: MapActivePhysicsSummary | null;
 }
 
 export interface IsvDeltaRecord {
@@ -462,9 +527,193 @@ export interface ActiveThreatCatalog {
   doctemps: DoctempRecord[];
   isvDeltas: IsvDeltaRecord[];
   callLessons: CallLessonRecord[];
+  wargameEngine: OpaaWargameEngineConfig | null;
 }
 
 let _cachedOlvanaSerials: SerialRecord[] | null = null;
+
+export function getOpaaWargameEngine(
+  actor: ThreatActorId = getThreatActor(),
+): OpaaWargameEngineConfig | null {
+  return actor === 'OLVANA' ? OLVANA_OPAA_PACK.wargameEngine : null;
+}
+
+export interface ResolvedWargamePhysicsHud {
+  actor: ThreatActorId;
+  variant: OpaaCabVariantId;
+  shortPill: string;
+  variantTitle: string;
+  platformMix: string;
+  slopeCapDeg: number;
+  faRangeKm: number;
+  faDwellSec: number;
+  breachDelayMin: number;
+  ewRadiusKm: number;
+  ewActive: boolean;
+  ewKillDrag: number;
+  climbLabel: string;
+  firesLabel: string;
+  ewLabel: string;
+  breachLabel: string;
+  c2DragLabel: string;
+  adaLabel: string;
+  tacticalNote: string;
+}
+
+const DONOVIA_BASELINE_VARIANT_PHYSICS: Record<
+  OpaaCabVariantId,
+  {
+    slopeCapDeg: number;
+    faRangeKm: number;
+    faDwellSec: number;
+    ewSupported: boolean;
+    platformMix: string;
+    faSystemShort: string;
+    tacticalNote: string;
+  }
+> = {
+  MECH_APC_21: {
+    slopeCapDeg: 18,
+    faRangeKm: 24.7,
+    faDwellSec: 90,
+    ewSupported: true,
+    platformMix: 'BTR-82A 8×8 + T-90A + 2S19M1',
+    faSystemShort: '2S19M1 Scoot',
+    tacticalNote: 'Wheeled BTR-82A BTG restricted to ≤18° pass floors; 24.7 km 2S19M1 (90s scoot) & 14 km Leer-3 EW.',
+  },
+  MECH_IFV_111: {
+    slopeCapDeg: 25,
+    faRangeKm: 24.7,
+    faDwellSec: 90,
+    ewSupported: true,
+    platformMix: 'BMP-3M + T-90M (Arena/Shtora) + 2S19M1',
+    faSystemShort: '2S19M1 Scoot',
+    tacticalNote: 'Tracked BMP-3M + T-90M BTG climbing ≤25° benches; 24.7 km 2S19M1 (90s scoot) & 14 km Leer-3 EW.',
+  },
+  MTZD_12: {
+    slopeCapDeg: 18,
+    faRangeKm: 24.7,
+    faDwellSec: 210,
+    ewSupported: false,
+    platformMix: 'KamAZ/Ural Trucks + Towed 2A65 152mm',
+    faSystemShort: 'Towed 2A65',
+    tacticalNote: 'Motorized truck BTG tethered to ≤18° MSRs with 210s towed 2A65 152mm displacement and no organic 21st EW.',
+  },
+  TANK_24: {
+    slopeCapDeg: 22,
+    faRangeKm: 24.7,
+    faDwellSec: 90,
+    ewSupported: true,
+    platformMix: 'Heavy T-90M Wedge + BMP-3M + 2S19M1',
+    faSystemShort: '2S19M1 Scoot',
+    tacticalNote: '2nd-Echelon T-90M shock BTG (≤22° armor envelope) backed by 24.7 km 2S19M1 (90s scoot) & 14 km Leer-3 EW.',
+  },
+};
+
+export function resolveActiveWargamePhysics(
+  actor: ThreatActorId = getThreatActor(),
+  variantId: string = 'MECH_APC_21',
+  liveSummary?: MapActivePhysicsSummary | null,
+  killEw = false,
+): ResolvedWargamePhysicsHud {
+  const vKey: OpaaCabVariantId =
+    variantId === 'MECH_IFV_111' || variantId === 'MTZD_12' || variantId === 'TANK_24'
+      ? variantId
+      : 'MECH_APC_21';
+  const liveMatches =
+    Boolean(liveSummary) &&
+    String(liveSummary?.actor || '').toUpperCase() === actor &&
+    liveSummary?.variant === vKey;
+
+  if (actor === 'OLVANA') {
+    const we = OLVANA_OPAA_PACK.wargameEngine;
+    const cab = we.cabVariants[vKey] || we.cabVariants.MECH_APC_21;
+    const sb = we.sandboxPhysics;
+    const ewBub = we.ewAdaBubbles.EW_21_LEER3;
+    const vLbl = OLVANA_OPAA_PACK.variantLabels[vKey] || OLVANA_OPAA_PACK.variantLabels.MECH_APC_21;
+    const slopeCapDeg = liveMatches ? liveSummary!.slopeCapDeg : cab.slope_cap_deg;
+    const faRangeKm = liveMatches
+      ? liveSummary!.faRangeKm
+      : Number((cab.db_if_range_m / 1000).toFixed(1));
+    const faDwellSec = liveMatches ? liveSummary!.faDwellSec : cab.fa_dwell_sec;
+    const breachDelayMin = liveMatches ? liveSummary!.breachDelayMin : sb.breach_delay_min;
+    const ewRadiusKm = liveMatches
+      ? liveSummary!.ewRadiusKm
+      : Number(((ewBub?.radius_m || 18000) / 1000).toFixed(1));
+    const ewActive = killEw
+      ? false
+      : liveMatches
+        ? liveSummary!.ewActive
+        : Boolean(cab.ew_active);
+    const ewKillDrag = liveMatches ? liveSummary!.ewKillDrag : sb.ew_kill_c2_drag_factor;
+    const lagAlive = Math.round(sb.cmbs_c2_p_share.red_c2_delay_ew_alive_min);
+    const lagKilled = Math.round(sb.cmbs_c2_p_share.red_c2_delay_ew_killed_min);
+
+    return {
+      actor,
+      variant: vKey,
+      shortPill: vLbl.shortPill,
+      variantTitle: cab.short_label || vLbl.title,
+      platformMix: cab.platform_mix,
+      slopeCapDeg,
+      faRangeKm,
+      faDwellSec,
+      breachDelayMin,
+      ewRadiusKm,
+      ewActive,
+      ewKillDrag,
+      climbLabel: `≤${slopeCapDeg}° ${vKey === 'MTZD_12' ? 'Crag Climb' : vKey === 'MECH_APC_21' ? '8×8 Wheeled' : 'Tracked Climb'}`,
+      firesLabel: `${faRangeKm} km / ${faDwellSec}s ${vKey === 'TANK_24' ? 'PHL-16 & PLZ-05' : 'PCL-181 Scoot'}`,
+      ewLabel: ewActive
+        ? `${ewRadiusKm} km CSZ-181 INEW ON`
+        : `CSZ-181 INEW SEVERED (0%→100% ATAK)`,
+      breachLabel: `${breachDelayMin} min GSL-130 Breach`,
+      c2DragLabel: `${ewKillDrag.toFixed(2)}× (${lagAlive}→${lagKilled}m) ICP/INEW Cliff`,
+      adaLabel: '15 km HQ-17A / 6 km PGZ-09 / 40 km HQ-16FE',
+      tacticalNote: cab.tactical_note,
+    };
+  }
+
+  const base = DONOVIA_BASELINE_VARIANT_PHYSICS[vKey];
+  const vLbl = DONOVIA_VARIANT_LABELS[vKey];
+  const slopeCapDeg = liveMatches ? liveSummary!.slopeCapDeg : base.slopeCapDeg;
+  const faRangeKm = liveMatches ? liveSummary!.faRangeKm : base.faRangeKm;
+  const faDwellSec = liveMatches ? liveSummary!.faDwellSec : base.faDwellSec;
+  const breachDelayMin = liveMatches ? liveSummary!.breachDelayMin : 40;
+  const ewRadiusKm = liveMatches ? liveSummary!.ewRadiusKm : 14;
+  const ewActive = !base.ewSupported || killEw
+    ? false
+    : liveMatches
+      ? liveSummary!.ewActive
+      : true;
+  const ewKillDrag = liveMatches ? liveSummary!.ewKillDrag : 0.86;
+
+  return {
+    actor,
+    variant: vKey,
+    shortPill: vLbl.shortPill,
+    variantTitle: vLbl.title,
+    platformMix: base.platformMix,
+    slopeCapDeg,
+    faRangeKm,
+    faDwellSec,
+    breachDelayMin,
+    ewRadiusKm,
+    ewActive,
+    ewKillDrag,
+    climbLabel: `≤${slopeCapDeg}° ${vKey === 'MTZD_12' ? 'Wheeled / Towed' : 'Vehicle Climb'}`,
+    firesLabel: `${faRangeKm} km / ${faDwellSec}s ${base.faSystemShort}`,
+    ewLabel: !base.ewSupported
+      ? 'No Organic 21st EW (OFF)'
+      : ewActive
+        ? `${ewRadiusKm} km Leer-3 EW ON`
+        : '21st Leer-3 EW KILLED',
+    breachLabel: `${breachDelayMin} min BAT-2 / IMR Breach`,
+    c2DragLabel: `${ewKillDrag.toFixed(2)}× EW-Kill C2 Drag`,
+    adaLabel: '15 km SA-22 / 40 km SA-17',
+    tacticalNote: base.tacticalNote,
+  };
+}
 
 export function getActiveThreatCatalog(
   actor: ThreatActorId = getThreatActor(),
@@ -487,6 +736,7 @@ export function getActiveThreatCatalog(
     doctemps: actor === 'OLVANA' ? OLVANA_OPAA_PACK.doctemps : S2_CATALOG.doctemps,
     isvDeltas: actor === 'OLVANA' ? OLVANA_OPAA_PACK.isvDeltas : S2_CATALOG.isvDeltas,
     callLessons: actor === 'OLVANA' ? OLVANA_OPAA_PACK.callLessons : S2_CATALOG.callLessons,
+    wargameEngine: actor === 'OLVANA' ? OLVANA_OPAA_PACK.wargameEngine : null,
   };
 }
 
@@ -599,9 +849,111 @@ export function generateQuizQuestion(domain: 'terrain' | 'nais' | 'vehicles' | '
   const activeThreat = getActiveThreatCatalog();
 
   if (dom === 'nais') {
+    if (activeThreat.actor === 'OLVANA') {
+      const roll = Math.random();
+      const paaPlaybooks = Object.values(
+        OLVANA_OPAA_PACK.wargameEngine?.dispersedPaaPlaybooks || {},
+      );
+      if (roll < 0.28 && paaPlaybooks.length >= 4) {
+        const pb = paaPlaybooks[Math.floor(Math.random() * paaPlaybooks.length)];
+        const rawPaa = S2_CATALOG.redPaas.find((p: any) => p.id === pb.paaId);
+        const xy = rawPaa?.center_xy || rawPaa?.xy || [548600, 3920800];
+        const correct = `${pb.code} · ${pb.primarySystem} (${pb.dispersionSpacingM[0]}–${pb.dispersionSpacingM[1]}m wadis)`;
+        const opts = [
+          correct,
+          ...pickDistractors(
+            paaPlaybooks,
+            correct,
+            3,
+            (x) => `${x.code} · ${x.primarySystem} (${x.dispersionSpacingM[0]}–${x.dispersionSpacingM[1]}m wadis)`,
+          ),
+        ].sort(() => Math.random() - 0.5);
+        return {
+          domain: 'ATP 7-100.3 REAR DEFENSE · DISPERSED PAA DRILL',
+          prompt: `Which OPAA Rear Defense dispersed artillery PAA employs "${pb.systemMix}" (${pb.unit}) across 3 wadi sub-hides with a <${pb.scootDwellSec}s digital shoot-and-scoot clock?`,
+          options: opts,
+          answer: correct,
+          explain: `${pb.name}: ${pb.scootNote} ${pb.cuasEscortNote}`,
+          mapCmd: {
+            type: 'FLY_WORLD',
+            x: Number(xy[0]),
+            y: Number(xy[1]),
+            zoom: 11.5,
+            enableRedPaas: true,
+          },
+          studyLink: { route: '/nais', label: 'Inspect Dispersed Wadi Playbook →' },
+        };
+      }
+
+      const n = S2_CATALOG.quadrantNais[Math.floor(Math.random() * S2_CATALOG.quadrantNais.length)];
+      const indicator = aliasTextForThreatActor(n.short_indicator, activeThreat.actor);
+      const callHpt = aliasTextForThreatActor(n.call_hpt, activeThreat.actor);
+      const mappedZone = mapNaiDepthZoneForActor(
+        n.ic_dossier?.depth_zone || n.quad_label,
+        n.quadrant,
+        'OLVANA',
+      );
+
+      if (roll < 0.54) {
+        const allZones = (['500s', '100s', '200s', '300s', '400s'] as const).map((q) =>
+          mapNaiDepthZoneForActor(q, q, 'OLVANA'),
+        );
+        const opts = [
+          mappedZone,
+          ...pickDistractors(allZones, mappedZone, 3, (z) => z),
+        ].sort(() => Math.random() - 0.5);
+        return {
+          domain: `ATP 7-100.3 FIVE-SPACE NAI ARCHITECTURE · ${n.nai_code}`,
+          prompt: `Under ATP 7-100.3 Five-Space Multi-Zone Defense, which operational space encompasses ${n.nai_code} (${n.name}, ${n.mgrs_full}) watching for "${indicator}"?`,
+          options: opts,
+          answer: mappedZone,
+          explain: `${n.nai_code} (${n.name}) sits inside ${mappedZone}. ${callHpt}`,
+          mapCmd: {
+            type: 'FLY_WORLD',
+            x: n.cx,
+            y: n.cy,
+            zoom: 11.5,
+            enableNais: true,
+            highlightNaiCode: n.nai_code,
+          },
+          studyLink: { route: '/nais', label: 'Inspect 5-Space NAI Dossier →', naiCode: n.nai_code },
+        };
+      }
+
+      const correct = `${n.nai_code} · ${n.name} (${n.mgrs_full})`;
+      const opts = [
+        correct,
+        ...pickDistractors(
+          S2_CATALOG.quadrantNais,
+          correct,
+          3,
+          (x) => `${x.nai_code} · ${x.name} (${x.mgrs_full})`,
+        ),
+      ].sort(() => Math.random() - 0.5);
+      return {
+        domain: `STANDARD 60-NAI DECK · ${activeThreat.actorLabel}`,
+        prompt: `In ${mappedZone}, which numbered NAI watches for ${activeThreat.actorLabel} "${indicator}" (${n.pir_ref}, LTIOV ${n.ltiov})?`,
+        options: opts,
+        answer: correct,
+        explain: `${n.nai_code} (${n.name} · ${mappedZone}): ${callHpt}`,
+        mapCmd: {
+          type: 'FLY_WORLD',
+          x: n.cx,
+          y: n.cy,
+          zoom: 11.5,
+          enableNais: true,
+          highlightNaiCode: n.nai_code,
+        },
+        studyLink: { route: '/nais', label: 'Inspect 3D NAI & OPs →', naiCode: n.nai_code },
+      };
+    }
+
     const n = S2_CATALOG.quadrantNais[Math.floor(Math.random() * S2_CATALOG.quadrantNais.length)];
     const indicator = aliasTextForThreatActor(n.short_indicator, activeThreat.actor);
     const callHpt = aliasTextForThreatActor(n.call_hpt, activeThreat.actor);
+    const depthZone = n.ic_dossier?.depth_zone
+      ? mapNaiDepthZoneForActor(n.ic_dossier.depth_zone, n.quadrant, activeThreat.actor)
+      : n.quad_label;
     const correct = `${n.nai_code} · ${n.name} (${n.mgrs_full})`;
     const opts = [
       correct,
@@ -609,7 +961,7 @@ export function generateQuizQuestion(domain: 'terrain' | 'nais' | 'vehicles' | '
     ].sort(() => Math.random() - 0.5);
     return {
       domain: `STANDARD 60-NAI DECK · ${activeThreat.actorLabel} (${n.quad_label})`,
-      prompt: `Which standard numbered NAI watches for ${activeThreat.actorLabel} "${indicator}" (${n.pir_ref}, LTIOV ${n.ltiov})?`,
+      prompt: `Which standard numbered NAI (${depthZone}) watches for ${activeThreat.actorLabel} "${indicator}" (${n.pir_ref}, LTIOV ${n.ltiov})?`,
       options: opts,
       answer: correct,
       explain: `${n.nai_code} (${n.name}, ${n.mgrs_full} · ${activeThreat.actorLabel}): ${callHpt}`,
@@ -640,12 +992,85 @@ export function generateQuizQuestion(domain: 'terrain' | 'nais' | 'vehicles' | '
     };
   }
 
+  if (activeThreat.actor === 'OLVANA' && Math.random() < 0.55) {
+    const opaaSystemDrills: QuizQuestion[] = [
+      {
+        domain: 'ATP 7-100.3 CH. 5 · FIVE-SPACE DEFENSIVE ARCHITECTURE',
+        prompt:
+          'What is OPAA’s forward-to-rear five-space defensive architecture under ATP 7-100.3 Ch. 5?',
+        options: [
+          'Deep Area → Frontal Blocking Zone → Frontier Defense Zone → Depth Defense Zone → Rear Defense Zone',
+          'Forward Screen → Main Pass Belt → Reserve Basin → Rear Sustainment Area',
+          'Outer Reconnaissance Belt → Primary Obstacle Belt → Secondary Artillery Belt',
+          'Advance Guard Belt → Main Effort Sector → Trailing Reserve Area',
+        ].sort(() => Math.random() - 0.5),
+        answer:
+          'Deep Area → Frontal Blocking Zone → Frontier Defense Zone → Depth Defense Zone → Rear Defense Zone',
+        explain:
+          'ATP 7-100.3 Ch. 5 organizes OPAA defense across 5 sequential operational spaces: (1) Deep Area (15–30 km fwd: ASN-209/301 + CSZ-181 INEW), (2) Frontal Blocking Zone (7–15 km fwd: 62nd Recon + CH-901), (3) Frontier Defense Zone (GBL-130 + ZBD-04A/ZTQ-15 ≤32°), (4) Depth Defense Zone (3–9 km: AFT-10 10 km NLOS + 62-4 CATK), and (5) Rear Defense Zone (10–25 km: <55s dispersed PCL-181/PHL-16 + HQ-16FE/17A + ICP).',
+        studyLink: { route: '/intel', label: 'Inspect 5-Space DOCTEMP →' },
+      },
+      {
+        domain: 'ATP 7-100.3 CH. 5 · DEPTH & REAR DEFENSE SYSTEMS',
+        prompt:
+          'How do OPAA’s Depth Defense Zone and Rear Defense Zone interlock behind the Frontier Defense obstacle belt?',
+        options: [
+          'Depth Defense hides AFT-10 10 km fiber-optic NLOS pockets (3–6.5 km back) + ZTZ-99A CATK, while Rear Defense disperses 3-platoon PCL-181/PHL-16 PAAs (800–1,500 m, <55s scoot)',
+          'Depth Defense holds towed 152mm batteries (210s displacement) while Rear Defense holds static unescorted ammo dumps',
+          'Depth Defense relies solely on ≤18° wheeled APCs while Rear Defense turns off all SHORAD radars',
+          'Depth Defense places ICP command vehicles on forward topographic crests inside 2.5 km Javelin range',
+        ].sort(() => Math.random() - 0.5),
+        answer:
+          'Depth Defense hides AFT-10 10 km fiber-optic NLOS pockets (3–6.5 km back) + ZTZ-99A CATK, while Rear Defense disperses 3-platoon PCL-181/PHL-16 PAAs (800–1,500 m, <55s scoot)',
+        explain:
+          'AFT-10 (HJ-10) carriers fire unjammable 10 km fiber-optic top-attack missiles from reverse-slope Depth Defense wadis 3.0–6.5 km behind Frontier passes, backed by 3-platoon dispersed Rear Defense PCL-181 (40 km) & PHL-16 (70 km) PAAs displacing in <55s under PGZ-09/HQ-17A C-UAS cover.',
+        studyLink: { route: '/nais', label: 'Inspect Dispersed PAA Playbooks →' },
+      },
+      {
+        domain: 'ATP 7-100.3 CH. 4 · OPERATIONAL SYSTEM FUNCTIONAL GROUPS',
+        prompt:
+          'In OPAA Systems Confrontation offense, how do the five operational-system functional groups sequence a corridor rupture?',
+        options: [
+          'Deep ISR & INEW Group (H-60 CSZ-181 18 km + ASN-301) → Fixing & Breaching Group (GSL-130 28 min + ZTQ-15 ≤32°) → Main Attack Group → Firepower & AD Group (<55s PCL-181/PHL-16) → ICP & 62-4 Reserve',
+          'Towed Artillery Prep (210s) → Single-File Wheeled Road March (≤18° only, EW OFF) → Unassisted Infantry Breach',
+          'Unsupported Tank Rush without UAS/INEW → Static Rear Mortar Halt → Manual Flag Resupply',
+          'Rear Logistics Group leads forward of Recon Screen → Main Body halts 25 km north of passes',
+        ].sort(() => Math.random() - 0.5),
+        answer:
+          'Deep ISR & INEW Group (H-60 CSZ-181 18 km + ASN-301) → Fixing & Breaching Group (GSL-130 28 min + ZTQ-15 ≤32°) → Main Attack Group → Firepower & AD Group (<55s PCL-181/PHL-16) → ICP & 62-4 Reserve',
+        explain:
+          'ATP 7-100.3 Ch. 4 synchronizes five operational-system functional groups to blind Blue C2/radars at H-60 before climbing 18°–32° crag seams with 62-3 Light/Mtn CAB (ZTQ-15) and breaching pass throats in 28 min with GSL-130.',
+        mapCmd: { type: 'SET_VARIANT', variant: 'MTZD_12' },
+        studyLink: { route: '/intel', label: 'Inspect Functional-Group DOCTEMP →' },
+      },
+      {
+        domain: 'ATP 7-100.3 · SYSTEMS CONFRONTATION PARALYSIS CLIFF',
+        prompt:
+          'What happens to OPAA march tempo and C2 lag when 81st MBCT destroys the 62nd Ops Spt BN CSZ-181 INEW & ICP link (S20)?',
+        options: [
+          '0.74× march drag as 2-hop C2 P_share drops 0.88 → 0.31 (8 → 28 min decision lag) while Blue ATAK rebounds 0% → 100% and Excalibur unlocks (4 m CEP)',
+          'Zero C2 impact because OPAA subordinate platoons never check in with the Integrated Command Post',
+          '1.25× faster OPAA road speed and Blue FBCB2 drops to 0%',
+          'OPAA artillery range shrinks from 40 km to 12 km',
+        ].sort(() => Math.random() - 0.5),
+        answer:
+          '0.74× march drag as 2-hop C2 P_share drops 0.88 → 0.31 (8 → 28 min decision lag) while Blue ATAK rebounds 0% → 100% and Excalibur unlocks (4 m CEP)',
+        explain:
+          'Severing S20 (CSZ-181 INEW + ICP synchronization node) triggers OPAA’s centralized C2 paralysis cliff: P_share collapses 0.88 → 0.31, decision lag stretches from 8 to 28 min (+20 min, 0.74× tempo drag), and Blue precision fires regain 4 m GPS CEP.',
+        mapCmd: { type: 'SELECT_SERIAL', serialId: 'S20' },
+      },
+    ];
+    return opaaSystemDrills[Math.floor(Math.random() * opaaSystemDrills.length)];
+  }
+
   const deltas = activeThreat.isvDeltas;
   const dl = deltas[Math.floor(Math.random() * deltas.length)];
-  const correct = dl.isv_mbct_reality;
+  const correct = aliasTextForThreatActor(dl.isv_mbct_reality, activeThreat.actor);
   const opts = [
     correct,
-    ...pickDistractors(deltas, correct, 3, (x) => x.isv_mbct_reality),
+    ...pickDistractors(deltas, correct, 3, (x) =>
+      aliasTextForThreatActor(x.isv_mbct_reality, activeThreat.actor),
+    ),
   ].sort(() => Math.random() - 0.5);
   const adversaryCue =
     activeThreat.actor === 'OLVANA'
@@ -653,9 +1078,9 @@ export function generateQuizQuestion(domain: 'terrain' | 'nais' | 'vehicles' | '
       : 'DGF / 11th ACR OPFOR (DONOVIA)';
   return {
     domain: `81ST MBCT (ISV) PLAYBOOK · ${activeThreat.actorLabel}`,
-    prompt: `When ${adversaryCue} expects legacy ABCT/SBCT behavior ("${dl.legacy_assumption}"), what is the 81st MBCT (ISV) counter-play?`,
+    prompt: `When ${adversaryCue} expects legacy ABCT/SBCT behavior ("${aliasTextForThreatActor(dl.legacy_assumption, activeThreat.actor)}"), what is the 81st MBCT (ISV) counter-play?`,
     options: opts,
     answer: correct,
-    explain: `${dl.delta_id} (${dl.call_id} · ${activeThreat.actorLabel}): ${dl.day1_unadapted_opportunity}`,
+    explain: `${dl.delta_id} (${dl.call_id} · ${activeThreat.actorLabel}): ${aliasTextForThreatActor(dl.day1_unadapted_opportunity, activeThreat.actor)}`,
   };
 }

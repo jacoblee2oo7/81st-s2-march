@@ -4,7 +4,7 @@
   "name": "OLVANA — OPAA COMBINED ARMS",
   "shortLabel": "OLVANA · OPAA",
   "regionBadge": "ODIN DATE · INDO-PACIFIC",
-  "subtitle": "Heavy / Medium / Light CABs · Systems Confrontation",
+  "subtitle": "Heavy / Medium / Light CABs · Five-Space & Systems Confrontation",
   "hardwareCue": "ZTZ-99A · ZTQ-15 · ZBD-04A · ZBL-08 · PCL-181 · HQ-17A",
   "defaultVehicleId": "ZBD_04A",
   "variantLabels": {
@@ -2113,12 +2113,12 @@
       "dismount_slope_deg": 32.0,
       "road_tether_m": 1200.0,
       "march_road_kmh": 90.0,
-      "march_offroad_kmh": 36.0,
+      "march_offroad_kmh": 38.0,
       "dismount_standoff_m": 1000.0,
-      "organic_df_range_m": 3000.0,
+      "organic_df_range_m": 4000.0,
       "organic_if_range_m": 40000.0,
       "organic_ada_radius_m": 15000.0,
-      "notes": "High-tempo 8×8 ZBL-08 Medium CAB; sprints 90 km/h on MSRs but restricted to <=18 deg throats, backed by PLL-05 120mm gun-mortars & PCL-181 155mm."
+      "notes": "High-tempo 8×8 ZBL-08 Medium CAB; sprints 90 km/h on MSRs under moving 15 km HQ-17A SHORAD & 18 km CSZ-181 INEW, restricted to <=18 deg throats, backed by 55s PCL-181 (40 km) & PLL-05 120mm."
     },
     {
       "force_id": "MECH_IFV_111",
@@ -2133,9 +2133,9 @@
       "march_offroad_kmh": 45.0,
       "dismount_standoff_m": 800.0,
       "organic_df_range_m": 5000.0,
-      "organic_if_range_m": 39000.0,
+      "organic_if_range_m": 40000.0,
       "organic_ada_radius_m": 15000.0,
-      "notes": "Tracked ZBD-04A (4.5 km GP100 ATGM + 30mm) paired 2:2 with ZTZ-99A/96B tank companies & organic PLZ-07 122mm battery across <=28 deg wadis."
+      "notes": "Tracked ZBD-04A (4.5 km GP100 ATGM + 30mm) paired 2:2 with ZTZ-99A/96B MBTs (5.0 km GP125 + JD-3 laser dazzler) & 39–40 km PLZ-05/PCL-181 55s fires across <=28 deg wadis."
     },
     {
       "force_id": "MTZD_12",
@@ -2146,13 +2146,13 @@
       "max_veh_slope_deg": 32.0,
       "dismount_slope_deg": 36.0,
       "road_tether_m": 1500.0,
-      "march_road_kmh": 105.0,
+      "march_road_kmh": 85.0,
       "march_offroad_kmh": 46.0,
       "dismount_standoff_m": 600.0,
       "organic_df_range_m": 5000.0,
       "organic_if_range_m": 40000.0,
-      "organic_ada_radius_m": 6000.0,
-      "notes": "Asymmetric crag threat to 81st MBCT: ZTQ-15 light tanks climb <=32 deg mountain shoulders alongside CSK-181 4×4 HJ-12 squads and CH-901 loitering pods."
+      "organic_ada_radius_m": 15000.0,
+      "notes": "Asymmetric crag threat to 81st MBCT: ZTQ-15 light tanks (5.0 km GP105) climb 18–32 deg mountain shoulders alongside CSK-181 HJ-12 squads & CH-901 loitering swarms under full 18 km CSZ-181 INEW & 15 km HQ-17A cover."
     },
     {
       "force_id": "TANK_24",
@@ -2160,16 +2160,16 @@
       "faction": "OPFOR",
       "echelon_id": "CAB",
       "limiting_vehicle_id": "ZTZ_99A",
-      "max_veh_slope_deg": 26.0,
+      "max_veh_slope_deg": 28.0,
       "dismount_slope_deg": 30.0,
       "road_tether_m": null,
-      "march_road_kmh": 75.0,
+      "march_road_kmh": 78.0,
       "march_offroad_kmh": 48.0,
       "dismount_standoff_m": 500.0,
       "organic_df_range_m": 5000.0,
-      "organic_if_range_m": 39000.0,
+      "organic_if_range_m": 70000.0,
       "organic_ada_radius_m": 15000.0,
-      "notes": "3-Tank-Co + 1-ZBD-04A-Co Heavy Shock CAB (ZTZ-99A w/ JD-3 laser dazzler + GSL-130 breachers) committing through 1.5 km valley corridors once passes rupture."
+      "notes": "3-Tank-Co + 1-ZBD-04A-Co Heavy Shock CAB (ZTZ-99A w/ JD-3 laser dazzler + GSL-130 28-min breachers) backed by 78th Group Army PHL-16 70 km precision MRLs & 55s PLZ-05 fires."
     },
     {
       "force_id": "BLUE_81_MBCT_ISV",
@@ -2212,7 +2212,7 @@
       "name": "CA-BDE Systems Confrontation Paralysis & Multi-Axis Attack",
       "category": "OFFENSE",
       "echelon_id": "CA-BDE",
-      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Systems Confrontation",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 4 Systems Confrontation",
       "total_frontage_min_km": 12.0,
       "total_frontage_max_km": 20.0,
       "total_depth_min_km": 25.0,
@@ -2223,39 +2223,91 @@
       "bz_to_sz_max_km": 12.0,
       "feba_to_btg_recon_max_km": 8.0,
       "btg_recon_to_dtg_recon_max_km": 18.0,
-      "summary": "OPAA doctrinally attacks the Blue operational system before closing with armor: INEW jammers + ASN-301 anti-radiation swarms blind Blue TOCs and TPQ-53 radars at H-60, PCL-181/PHL-16 fires isolate passes, Light CAB infiltrates crag seams, and Heavy/Assault CABs rupture the paralyzed center.",
+      "summary": "OPAA doctrinally attacks the Blue operational system across five synchronized functional groups before closing with armor: Deep ISR & CSZ-181 INEW + ASN-301 anti-radiation swarms blind Blue TOCs and TPQ-53 radars at H-60, Fixing & Breaching forces infiltrate <=32° crag seams and cut 120m GSL-130 lanes, Main Attack Heavy/Medium CABs rupture the paralyzed center, Dispersed 55s PCL-181/PHL-16 fires isolate passes, and ICP C2 commits 62-4 Reserve.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "12–28 km fwd",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "Pass Throats & Seams",
+          "groupLabel": "Seam + 120m Breach",
+          "systemsLabel": "ZTQ-15 (≤32°) · GSL-130",
+          "tone": "amber",
+          "weight": 1.05
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "1.5–4.5 km Wedge",
+          "groupLabel": "4:1 Shock Rupture",
+          "systemsLabel": "ZTZ-99A · ZBD-04A / ZBL-08",
+          "tone": "crimson",
+          "weight": 1.3
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "10–24 km rear PAAs",
+          "groupLabel": "55s Dispersed Strike",
+          "systemsLabel": "PCL-181 · PHL-16 · HQ-17A",
+          "tone": "orange",
+          "weight": 1.05
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "10–16 km trail",
+          "groupLabel": "Sync & Exploitation",
+          "systemsLabel": "ICP C2 · 62-4 Reserve",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "ASN_209_RECON_SCREEN",
           "to_element": "LEAD_FIXING_CAB",
           "min_km": 12.0,
           "max_km": 22.0,
-          "citation": "ODIN OPAA WEG / ATP 7-100.3",
-          "notes": "Brigade Recon BN & ASN-209 UAS push 12-22 km ahead of lead CABs to fix Blue CPs and radars."
+          "citation": "ODIN OPAA WEG / ATP 7-100.3 Ch. 4",
+          "notes": "Brigade Recon BN & ASN-209/301 UAS push 12-22 km ahead of lead CABs to fix Blue CPs and counterfire radars."
         },
         {
           "from_element": "INEW_JAMMER_LINE",
           "to_element": "FLOT_PASS_LINE",
           "min_km": 6.0,
           "max_km": 12.0,
-          "citation": "ATP 7-100.3 Ch.3",
-          "notes": "62nd Ops Spt BN INEW shelters deploy on elevated rear benches 6-12 km behind FLOT with clear RF LOS."
+          "citation": "ATP 7-100.3 Ch. 3-4",
+          "notes": "62nd Ops Spt BN CSZ-181 INEW shelters deploy on elevated rear benches 6-12 km behind FLOT projecting an 18 km Tier-2 paralysis dome."
         },
         {
           "from_element": "PCL_181_DISPERSED_PAA",
           "to_element": "LEAD_CAB_BREACH",
           "min_km": 10.0,
           "max_km": 24.0,
-          "citation": "ATP 7-100.3 Fires",
-          "notes": "PCL-181/PLZ-05 155mm platoons disperse 10-24 km behind breach line, delivering 40 km ERFB-BB & GP155 precision strikes."
+          "citation": "ATP 7-100.3 Ch. 4 Fires",
+          "notes": "3-platoon PCL-181/PLZ-05 155mm & PHL-16 MRLs disperse 10-24 km behind breach line, delivering 40-70 km precision strikes with 55s scoot."
         },
         {
           "from_element": "1ST_ECHELON_CAB",
           "to_element": "62_4_ASSAULT_CAB",
           "min_km": 10.0,
           "max_km": 16.0,
-          "citation": "ATP 7-100.3 Maneuver",
-          "notes": "62-4 Assault Armor CAB trails 10-16 km (~25-35 min) behind fixing CABs to exploit the cleanest ruptured pass."
+          "citation": "ATP 7-100.3 Ch. 4 Maneuver",
+          "notes": "62-4 Assault Armor CAB trails 10-16 km (~25-35 min) under ICP synchronization to exploit the cleanest ruptured pass."
         }
       ]
     },
@@ -2264,7 +2316,7 @@
       "name": "Heavy CAB Armor-IFV Defile Breach & Shock Exploitation (62-2 / 62-4)",
       "category": "OFFENSE",
       "echelon_id": "CAB",
-      "source_ref": "TRADOC G-2 ODIN OPAA Heavy CAB Organization & Tactics",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 4 Tactical System Warfare",
       "total_frontage_min_km": 3.0,
       "total_frontage_max_km": 6.0,
       "total_depth_min_km": 10.0,
@@ -2275,14 +2327,66 @@
       "bz_to_sz_max_km": 6.0,
       "feba_to_btg_recon_max_km": 4.5,
       "btg_recon_to_dtg_recon_max_km": 12.0,
-      "summary": "Balanced 2x Tank Co (ZTZ-99A/96B) + 2x Mech Co (ZBD-04A) Heavy CAB breaches pass FASCAM in-stride: PLZ-07 122mm smokes ridge OPs, ZTZ-99A JD-3 laser dazzlers & 5 km GP125 ATGMs suppress rims, GSL-130 fires dual 120m line charges, and ZBD-04As surge through.",
+      "summary": "Balanced 2x Tank Co (ZTZ-99A/96B) + 2x Mech Co (ZBD-04A) Heavy CAB breaches pass FASCAM in 28 minutes via five functional groups: CSK-181/INEW screen blinds rim optics, ZTZ-99A JD-3 laser dazzlers & 5 km GP125 ATGMs isolate the throat while GSL-130 fires dual 120m line charges, 2:2 Tank-IFV companies surge through, and PLZ-07/HQ-17A shield the breach.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "4.5–12 km fwd",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "0.3–3.5 km throat",
+          "groupLabel": "Seam + 120m Breach",
+          "systemsLabel": "GSL-130 (28m) · ZTZ-99A SBF",
+          "tone": "amber",
+          "weight": 1.05
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "Cleared 120m Lane",
+          "groupLabel": "4:1 Shock Rupture",
+          "systemsLabel": "ZTZ-99A (JD-3) · ZBD-04A",
+          "tone": "crimson",
+          "weight": 1.3
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "4–12 km trail wadi",
+          "groupLabel": "55s Dispersed Strike",
+          "systemsLabel": "PLZ-05/07 · PGZ-09 · HQ-17A",
+          "tone": "orange",
+          "weight": 1.05
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "6–14 km depth",
+          "groupLabel": "Sync & Exploitation",
+          "systemsLabel": "CAB Tac ICP · 62-4 Reserve",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "ZTZ_99A_SUPPORT_BY_FIRE",
           "to_element": "OBSTACLE_THROAT",
           "min_km": 1.8,
           "max_km": 3.5,
-          "citation": "ODIN Heavy CAB Breach",
+          "citation": "ODIN Heavy CAB Breach / ATP 7-100.3",
           "notes": "ZTZ-99A + AFT-10 overwatch stands 1.8-3.5 km outside Javelin range (2.5 km) while firing 4.5-10 km ATGMs."
         },
         {
@@ -2291,7 +2395,7 @@
           "min_km": 0.3,
           "max_km": 0.8,
           "citation": "ODIN Heavy CAB Breach",
-          "notes": "2x GSL-130 breachers lead assault ZBD-04A company by 300-800 m into defile throat."
+          "notes": "2x GSL-130 breachers lead assault ZBD-04A company by 300-800 m into defile throat to clear a 120m lane in 28 min."
         },
         {
           "from_element": "ASSAULT_ZBD_04A_CO",
@@ -2299,7 +2403,7 @@
           "min_km": 4.0,
           "max_km": 8.0,
           "citation": "ODIN Heavy CAB Fires",
-          "notes": "CAB-organic PLZ-07 122mm battery trails 4-8 km behind lead companies for <2 min call-for-fire response."
+          "notes": "CAB-organic PLZ-07 122mm battery trails 4-8 km behind lead companies for <2 min smoke/HE call-for-fire response."
         }
       ]
     },
@@ -2308,7 +2412,7 @@
       "name": "Light / Mountain CAB Multi-Seam Crag Infiltration (62-3 CAB)",
       "category": "OFFENSE",
       "echelon_id": "CAB",
-      "source_ref": "TRADOC G-2 ODIN OPAA Light/Mountain CAB & High-Relief Operations",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 4 High-Relief System Warfare",
       "total_frontage_min_km": 6.0,
       "total_frontage_max_km": 12.0,
       "total_depth_min_km": 14.0,
@@ -2319,15 +2423,67 @@
       "bz_to_sz_max_km": 7.0,
       "feba_to_btg_recon_max_km": 6.0,
       "btg_recon_to_dtg_recon_max_km": 14.0,
-      "summary": "Most dangerous asymmetric OPAA play against 81st MBCT: CSK-181 4×4 columns (<=24°) and attached ZTQ-15 mountain tanks (<=32°) bypass mined main highways via K-Bar Cut, Patton Pass, and Tiefort crag shoulders while launching CH-901 loitering drone swarms onto Blue ISV hides.",
+      "summary": "Most dangerous asymmetric OPAA play against 81st MBCT: under brigade 18 km CSZ-181 INEW and 15 km HQ-17A cover, CSK-181 4×4 columns and ZTQ-15 mountain light tanks (<=32°) infiltrate 18°–32° crag shoulders across K-Bar Cut, Patton Pass, and K18/K21 ridges, bypassing valley FASCAM while launching CH-901 loitering swarms onto Blue ISV hides.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "6–18 km fwd",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209 · CH-901 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "1.5–3.5 km crag lead",
+          "groupLabel": "18°–32° Shoulder Seize",
+          "systemsLabel": "CSK-181 · HJ-12 Crag Squads",
+          "tone": "amber",
+          "weight": 1.05
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "2–3 Parallel Seams",
+          "groupLabel": "≤32° High-Seam Bypass",
+          "systemsLabel": "ZTQ-15 (≤32°) · CSK-181",
+          "tone": "crimson",
+          "weight": 1.3
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "5–15 km wadi hides",
+          "groupLabel": "55s Dispersed Strike",
+          "systemsLabel": "PCL-181 · PLL-05 · HQ-17A",
+          "tone": "orange",
+          "weight": 1.05
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "8–16 km rear",
+          "groupLabel": "Sync & Exploitation",
+          "systemsLabel": "62-3 ICP · 62-4 Corridor Exploit",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "CSK_181_INFIL_SCOUTS",
           "to_element": "ZTQ_15_MTN_ARMOR_CO",
           "min_km": 1.5,
           "max_km": 3.5,
-          "citation": "ODIN Light CAB Tactics",
-          "notes": "CSK-181 HJ-12 squads secure crag shoulders 1.5-3.5 km ahead of climbing ZTQ-15 light tank platoons."
+          "citation": "ODIN Light CAB Tactics / ATP 7-100.3",
+          "notes": "CSK-181 HJ-12 squads secure 18-32 deg crag shoulders 1.5-3.5 km ahead of climbing ZTQ-15 light tank platoons."
         },
         {
           "from_element": "CH_901_LOITER_LAUNCH_POD",
@@ -2342,7 +2498,7 @@
           "to_element": "SEAM_INFIL_AXIS_B",
           "min_km": 2.0,
           "max_km": 4.5,
-          "citation": "ATP 7-100.3 Infiltration",
+          "citation": "ATP 7-100.3 Ch. 4 Infiltration",
           "notes": "Companies infiltrate across 2-3 parallel narrow crag seams simultaneously to saturate Blue defensive observation."
         }
       ]
@@ -2352,7 +2508,7 @@
       "name": "Medium CAB 8×8 High-Tempo Corridor Dash & Meeting Battle (62-1 CAB)",
       "category": "OFFENSE",
       "echelon_id": "CAB",
-      "source_ref": "TRADOC G-2 ODIN OPAA Medium Wheeled CAB Doctrine",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 4 Medium CAB Operations",
       "total_frontage_min_km": 4.0,
       "total_frontage_max_km": 8.0,
       "total_depth_min_km": 16.0,
@@ -2363,14 +2519,66 @@
       "bz_to_sz_max_km": 8.0,
       "feba_to_btg_recon_max_km": 7.0,
       "btg_recon_to_dtg_recon_max_km": 16.0,
-      "summary": "ZBL-08 and ZSL-10 8×8 companies sprint 70–90 km/h down graded desert corridors under a moving HQ-17A SHORAD 15 km umbrella to preempt Blue defensive prep at Razish or Whale Gap, supported within 60s by organic PLL-05 120mm 6×6 gun-mortars.",
+      "summary": "ZBL-08 and ZSL-10 8×8 companies sprint 70–90 km/h down graded desert corridors under a moving 15 km HQ-17A SHORAD umbrella and 18 km CSZ-181 INEW jamming dome to preempt Blue defensive prep at Razish or Whale Gap, supported within 55s by organic PLL-05 120mm 6×6 gun-mortars and brigade PCL-181 155mm.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "7–18 km fwd",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "4–7 km adv guard",
+          "groupLabel": "Meeting Fix + Breach",
+          "systemsLabel": "1/62-1 ZBL-08 · GSL-130",
+          "tone": "amber",
+          "weight": 1.05
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "≤18° Graded MSRs",
+          "groupLabel": "90 km/h 8×8 Shock Dash",
+          "systemsLabel": "ZBL-08 8×8 · ZSL-10 · ZTQ-15",
+          "tone": "crimson",
+          "weight": 1.3
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "1.5–6.5 km moving",
+          "groupLabel": "55s Dispersed Strike",
+          "systemsLabel": "PLL-05 · PCL-181 · HQ-17A",
+          "tone": "orange",
+          "weight": 1.05
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "8–16 km trail",
+          "groupLabel": "Sync & Exploitation",
+          "systemsLabel": "ZSL-10 ICP · 3/62-1 Exploit",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "ADVANCE_GUARD_ZBL_08_CO",
           "to_element": "CAB_MAIN_BODY",
           "min_km": 4.0,
           "max_km": 7.0,
-          "citation": "ODIN Medium CAB March",
+          "citation": "ODIN Medium CAB March / ATP 7-100.3",
           "notes": "Lead ZBL-08 company + PLL-05 platoon precedes CAB main body by 4-7 km (5-8 min @ 60 km/h)."
         },
         {
@@ -2379,7 +2587,7 @@
           "min_km": 1.5,
           "max_km": 4.0,
           "citation": "ODIN OPAA AD Integration",
-          "notes": "Attached HQ-17A TELAR moves 1.5-4.0 km behind lead company projecting a 11-13 km forward air-denial arc."
+          "notes": "Attached HQ-17A 8×8 TELAR moves 1.5-4.0 km behind lead company projecting a 15 km forward air-denial dome."
         },
         {
           "from_element": "PLL_05_120MM_GUN_MORTAR",
@@ -2387,59 +2595,111 @@
           "min_km": 2.5,
           "max_km": 6.5,
           "citation": "ODIN Medium CAB Fires",
-          "notes": "PLL-05 6×6 gun-mortars halt in wadis 2.5-6.5 km back to drop 9.5 km high-angle 120mm onto reverse slopes."
+          "notes": "PLL-05 6×6 gun-mortars halt in wadis 2.5-6.5 km back to drop 9.5 km high-angle 120mm onto reverse slopes inside 55s."
         }
       ]
     },
     {
-      "doctemp_id": "OPAA_THREE_ZONE_ELASTIC_DEFENSE",
-      "name": "CA-BDE Three-Zone Systems Defense (Frontier / Main Resistance / Depth)",
+      "doctemp_id": "OPAA_FIVE_SPACE_SYSTEMS_DEFENSE",
+      "name": "CA-BDE Five-Space Multi-Zone Systems Defense",
       "category": "DEFENSE",
       "echelon_id": "CA-BDE",
-      "source_ref": "ATP 7-100.3 Ch.5 OPAA Defensive Operations & ODIN WEG",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 5",
       "total_frontage_min_km": 14.0,
       "total_frontage_max_km": 22.0,
-      "total_depth_min_km": 24.0,
-      "total_depth_max_km": 35.0,
+      "total_depth_min_km": 28.0,
+      "total_depth_max_km": 45.0,
       "bn_to_obstacle_min_km": 1.5,
       "bn_to_obstacle_max_km": 2.5,
-      "bz_to_sz_min_km": 5.0,
-      "bz_to_sz_max_km": 9.0,
-      "feba_to_btg_recon_max_km": 7.0,
-      "btg_recon_to_dtg_recon_max_km": 15.0,
-      "summary": "Frontier Security Zone (7–15 km forward) uses ASN-209, CSK-181 FOs, and CH-901 swarms to strip Blue MFRC scouts; Main Resistance Zone anchors GBL-130 mine belts with interlocking 4–10 km HJ-12, ZBD-04A, and defilade AFT-10 fires; Depth Reserve (ZTZ-99A Assault CAB) counterattacks into shattered flanks.",
+      "bz_to_sz_min_km": 6.0,
+      "bz_to_sz_max_km": 12.0,
+      "feba_to_btg_recon_max_km": 10.0,
+      "btg_recon_to_dtg_recon_max_km": 25.0,
+      "summary": "ATP 7-100.3 Ch. 5 structures OPAA defense across five sequential operational spaces: (1) Deep Area (15–30 km fwd) degrades Blue C2 and radars via ASN-209/301 UAS, CSZ-181 INEW jamming, and 40–70 km strikes; (2) Frontal Blocking Zone (7–15 km fwd) employs 62nd Recon BN, CSK-181 FOs, and CH-901 loitering swarms to strip scouts and force early deployment; (3) Frontier Defense Zone anchors pass throats and <=32° flanks with GBL-130 mine belts, ZBD-04A/ZTQ-15 BPs, and HJ-12 kill-sacks; (4) Depth Defense Zone (3–9 km depth) pairs 10 km AFT-10 fiber-optic NLOS defilade pockets with 62-4 ZTZ-99A counterattack coils; and (5) Rear Defense Zone (10–25 km rear) disperses 3-platoon PCL-181/PHL-16 PAAs (55s scoot), HQ-16FE/17A air defense, and the Integrated Command Post (ICP).",
+      "zones": [
+        {
+          "id": "DEEP_AREA",
+          "title": "Deep Area",
+          "shortTitle": "DEEP AREA",
+          "spanLabel": "15–30 km fwd",
+          "groupLabel": "ISR-Strike & INEW",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FRONTAL_BLOCKING",
+          "title": "Frontal Blocking Zone",
+          "shortTitle": "FRONTAL BLOCK",
+          "spanLabel": "7–15 km fwd",
+          "groupLabel": "Recon / Screen Grp",
+          "systemsLabel": "CSK-181 · CH-901",
+          "tone": "amber",
+          "weight": 0.95
+        },
+        {
+          "id": "FRONTIER_DEFENSE",
+          "title": "Frontier Defense Zone",
+          "shortTitle": "FRONTIER DEF",
+          "spanLabel": "Main Defile Belt",
+          "groupLabel": "Frontier Def Grp",
+          "systemsLabel": "GBL-130 · ZBD-04A · HJ-12",
+          "tone": "crimson",
+          "weight": 1.25
+        },
+        {
+          "id": "DEPTH_DEFENSE",
+          "title": "Depth Defense Zone",
+          "shortTitle": "DEPTH DEF",
+          "spanLabel": "3–9 km depth",
+          "groupLabel": "Depth & CATK Grp",
+          "systemsLabel": "AFT-10 10km NLOS · ZTZ-99A",
+          "tone": "orange",
+          "weight": 1.15
+        },
+        {
+          "id": "REAR_DEFENSE",
+          "title": "Rear Defense Zone",
+          "shortTitle": "REAR DEF",
+          "spanLabel": "10–25 km rear",
+          "groupLabel": "Fires, AD, C2 & Rsv",
+          "systemsLabel": "PCL-181/PHL-16 · HQ-16/17A",
+          "tone": "cyan",
+          "weight": 1.0
+        }
+      ],
       "spacing_rules": [
         {
-          "from_element": "FRONTIER_SECURITY_OPS",
-          "to_element": "MAIN_OBSTACLE_BELT",
+          "from_element": "DEEP_AREA_ISR_INEW_ORBITS",
+          "to_element": "FRONTIER_OBSTACLE_BELT",
+          "min_km": 15.0,
+          "max_km": 30.0,
+          "citation": "ATP 7-100.3 Ch. 5 Deep Area",
+          "notes": "ASN-209/301 loiter orbits and deep LRS sensors operate 15-30 km ahead of Frontier Defense belts to cue 40-70 km PHL-16/PCL-181 disruption strikes."
+        },
+        {
+          "from_element": "FRONTAL_BLOCKING_OUTPOSTS",
+          "to_element": "FRONTIER_OBSTACLE_BELT",
           "min_km": 7.0,
           "max_km": 15.0,
-          "citation": "ATP 7-100.3 Ch.5",
-          "notes": "Recon BN & Light CAB outposts screen 7-15 km forward, calling 40 km PCL-181 fires on Blue march columns."
+          "citation": "ATP 7-100.3 Ch. 5 Frontal Blocking",
+          "notes": "62nd Recon BN, CSK-181 FOs, and CH-901 loitering pods screen 7-15 km forward to strip Blue MFRC reconnaissance."
         },
         {
-          "from_element": "MAIN_OBSTACLE_BELT",
-          "to_element": "CAB_KEYHOLE_BPS",
-          "min_km": 1.5,
-          "max_km": 2.5,
-          "citation": "ATP 7-100.3 Ch.5",
-          "notes": "GBL-130 / AT ditch belts sit 1.5-2.5 km forward of reverse-slope ZBD-04A & HJ-12 battle positions."
-        },
-        {
-          "from_element": "CAB_KEYHOLE_BPS",
-          "to_element": "AFT_10_NLOS_DEFILADE",
+          "from_element": "FRONTIER_OBSTACLE_BELT",
+          "to_element": "AFT_10_DEPTH_DEFILADE",
           "min_km": 3.0,
           "max_km": 6.5,
-          "citation": "ODIN AFT-10 Employment",
-          "notes": "AFT-10 fiber-optic carriers hide 3.0-6.5 km behind main ridges firing 10 km NLOS top-attack into the EA."
+          "citation": "ATP 7-100.3 Ch. 5 / ODIN AFT-10 WEG",
+          "notes": "AFT-10 fiber-optic carriers hide in reverse-slope wadi pockets 3.0-6.5 km in the Depth Defense Zone firing 10 km NLOS top-attack into Frontier kill-sacks."
         },
         {
-          "from_element": "MAIN_RESISTANCE_REAR",
-          "to_element": "ZTZ_99A_COUNTER_RESERVE",
-          "min_km": 6.0,
-          "max_km": 12.0,
-          "citation": "ATP 7-100.3 Ch.5",
-          "notes": "Armor counterattack CAB hides 6-12 km in depth under PGZ-09 & HQ-17A SHORAD cover."
+          "from_element": "FRONTIER_DEFENSE_REAR",
+          "to_element": "REAR_DISPERSED_PAA_AND_ICP",
+          "min_km": 10.0,
+          "max_km": 25.0,
+          "citation": "ATP 7-100.3 Ch. 5 Rear Defense",
+          "notes": "3-platoon dispersed PCL-181/PHL-16 PAAs (55s scoot), HQ-16FE/17A air defense, and CA-BDE ICP operate 10-25 km in Rear Defense washes."
         }
       ]
     },
@@ -2448,7 +2708,7 @@
       "name": "CAB Reverse-Slope ATGM, Gun-Mortar & Loitering Kill-Sack",
       "category": "DEFENSE",
       "echelon_id": "CAB",
-      "source_ref": "ATP 7-100.3 Mountain/Desert Defense & ODIN OPAA WEG",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 5 Mountain & Desert Defense",
       "total_frontage_min_km": 5.0,
       "total_frontage_max_km": 9.0,
       "total_depth_min_km": 8.0,
@@ -2459,23 +2719,75 @@
       "bz_to_sz_max_km": 4.5,
       "feba_to_btg_recon_max_km": 4.0,
       "btg_recon_to_dtg_recon_max_km": 9.0,
-      "summary": "Designed to defeat infiltrating light/mobile infantry: forward crests hold only 2-man passive thermal FOs & FN-6 MANPADS, while GBL-130 mines seal valley washes and HJ-12 teams, PLL-05 120mm mortars, and CH-901 loitering pods strike Blue forces the instant they crest or dismount.",
+      "summary": "CAB-echelon five-space reverse-slope defense engineered against infiltrating mobile/light infantry: Deep ASN-209/INEW cues approach corridors, Frontal Blocking crests hold only 2-man passive thermal FOs & FN-6 MANPADS, Frontier reverse-slope kill-sacks combine GBL-130 mines with interlocking HJ-12/ZBD-04A fires, Depth pockets add 10 km AFT-10 NLOS & ZTQ-15/99A counterattack, and Rear wadis disperse PLL-05/CH-901 batteries.",
+      "zones": [
+        {
+          "id": "DEEP_AREA",
+          "title": "Deep Area",
+          "shortTitle": "DEEP AREA",
+          "spanLabel": "8–14 km fwd",
+          "groupLabel": "ISR-Strike & INEW",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FRONTAL_BLOCKING",
+          "title": "Frontal Blocking Zone",
+          "shortTitle": "FRONTAL BLOCK",
+          "spanLabel": "2–5 km fwd crest",
+          "groupLabel": "Recon / Screen Grp",
+          "systemsLabel": "CSK-181 FO · FN-6 · CH-901",
+          "tone": "amber",
+          "weight": 0.95
+        },
+        {
+          "id": "FRONTIER_DEFENSE",
+          "title": "Frontier Defense Zone",
+          "shortTitle": "FRONTIER DEF",
+          "spanLabel": "0.8–2.2 km rev-slope",
+          "groupLabel": "Frontier Def Grp",
+          "systemsLabel": "GBL-130 · ZBD-04A · HJ-12",
+          "tone": "crimson",
+          "weight": 1.25
+        },
+        {
+          "id": "DEPTH_DEFENSE",
+          "title": "Depth Defense Zone",
+          "shortTitle": "DEPTH DEF",
+          "spanLabel": "2.5–5.0 km depth",
+          "groupLabel": "Depth & CATK Grp",
+          "systemsLabel": "AFT-10 10km NLOS · ZTQ-15/99A",
+          "tone": "orange",
+          "weight": 1.15
+        },
+        {
+          "id": "REAR_DEFENSE",
+          "title": "Rear Defense Zone",
+          "shortTitle": "REAR DEF",
+          "spanLabel": "5–10 km rear wadi",
+          "groupLabel": "Fires, AD, C2 & Rsv",
+          "systemsLabel": "PLL-05 120mm · PCL-181 · PGZ-09",
+          "tone": "cyan",
+          "weight": 1.0
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "CREST_FO_FN6_PERCH",
           "to_element": "REVERSE_SLOPE_HJ12_ZBD",
           "min_km": 0.8,
           "max_km": 2.2,
-          "citation": "ATP 7-100.3 Reverse Slope",
-          "notes": "Main IFV/ATGM line sits 0.8-2.2 km behind topographic crest, shielded from Blue long-range observation."
+          "citation": "ATP 7-100.3 Ch. 5 Reverse Slope",
+          "notes": "Main Frontier IFV/ATGM line sits 0.8-2.2 km behind topographic crest, shielded from Blue long-range direct observation."
         },
         {
           "from_element": "REVERSE_SLOPE_BPS",
           "to_element": "CH_901_MORTAR_WADI",
           "min_km": 2.5,
           "max_km": 5.0,
-          "citation": "ODIN CAB Defense",
-          "notes": "PLL-05 120mm mortars & CSK-181 CH-901 loitering pods hide 2.5-5.0 km in rear washes to hunt Blue ISV DMLs."
+          "citation": "ODIN CAB Defense / ATP 7-100.3",
+          "notes": "PLL-05 120mm mortars, AFT-10 NLOS carriers, & CSK-181 CH-901 loitering pods hide 2.5-5.0 km in Depth/Rear washes to hunt Blue ISV DMLs."
         }
       ]
     },
@@ -2484,7 +2796,7 @@
       "name": "Integrated Network-Electronic Warfare (INEW) & Recon-Strike Screen",
       "category": "SECURITY",
       "echelon_id": "CA-BDE",
-      "source_ref": "TRADOC G-2 ODIN OPAA Systems Confrontation / INEW Architecture",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 3–4 INEW System Warfare",
       "total_frontage_min_km": 15.0,
       "total_frontage_max_km": 25.0,
       "total_depth_min_km": 15.0,
@@ -2495,21 +2807,73 @@
       "bz_to_sz_max_km": 10.0,
       "feba_to_btg_recon_max_km": 10.0,
       "btg_recon_to_dtg_recon_max_km": 20.0,
-      "summary": "Fuses 62nd Recon BN (ASN-209 UAS, CSK-181 scouts) with 62nd Ops Support BN (INEW VHF/GNSS jammers, BL-904 counter-battery radar, ASN-301 anti-radar drones) to win the counter-reconnaissance fight and blind Blue sensors 15–25 km ahead of main CABs.",
+      "summary": "Operational-system counter-reconnaissance architecture fusing 62nd Recon BN (ASN-209 UAS, CSK-181 scouts) with 62nd Ops Support BN (18 km CSZ-181 INEW VHF/GNSS jammers, BL-904 counter-battery radar, ASN-301 anti-radiation drones) and 55s PCL-181/CH-901 precision strike groups to blind Blue sensors 15–28 km ahead of main CABs.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "15–28 km deep",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209/301 · CSZ-181",
+          "tone": "purple",
+          "weight": 1.1
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "10–20 km K1–K21",
+          "groupLabel": "Counter-Recon Screen",
+          "systemsLabel": "CSK-181 Scouts · ZTQ-15 (≤32°)",
+          "tone": "amber",
+          "weight": 1.05
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "5–12 km Kill-Box",
+          "groupLabel": "Loiter & NLOS Strike",
+          "systemsLabel": "CH-901 Swarms · AFT-10 10km",
+          "tone": "crimson",
+          "weight": 1.2
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "6–18 km rear",
+          "groupLabel": "55s Dispersed Strike",
+          "systemsLabel": "BL-904 · PCL-181 · HQ-17A",
+          "tone": "orange",
+          "weight": 1.05
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "10–20 km rear",
+          "groupLabel": "Sync & Exploitation",
+          "systemsLabel": "ICP C2 · HQ-16FE 40km SAM",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "CSK_181_LRS_SCREEN",
           "to_element": "MAIN_CAB_FLOT",
           "min_km": 10.0,
           "max_km": 20.0,
-          "citation": "ATP 7-100.3 Recon",
+          "citation": "ATP 7-100.3 Ch. 4 Recon",
           "notes": "CSK-181 scouts & stay-behind LRS teams occupy K1-K21 high points 10-20 km forward."
         },
         {
           "from_element": "ASN_301_LOITER_ORBIT",
           "to_element": "BLUE_RADAR_SECTOR",
           "min_km": 0.0,
-          "max_km": 25.0,
+          "max_km": 28.0,
           "citation": "ODIN ASN-301 WEG",
           "notes": "ASN-301 anti-radiation drones loiter up to 28 km deep listening for AN/TPQ-53 & high-power C2 bursts."
         },
@@ -2525,10 +2889,10 @@
     },
     {
       "doctemp_id": "OPAA_DISPERSED_SHOOT_SCOOT_PAA",
-      "name": "Artillery BN Dispersed Platoon PCL-181 / PHL-11 Shoot-and-Scoot PAA",
+      "name": "Artillery BN Dispersed Platoon PCL-181 / PHL-16 Shoot-and-Scoot PAA",
       "category": "OFFENSE",
       "echelon_id": "CA-BDE",
-      "source_ref": "TRADOC G-2 ODIN OPAA Fires Modernization (PCL-181 / PHL-11 / HQ-17A)",
+      "source_ref": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Ch. 4 Firepower Strike System",
       "total_frontage_min_km": 8.0,
       "total_frontage_max_km": 14.0,
       "total_depth_min_km": 18.0,
@@ -2539,15 +2903,67 @@
       "bz_to_sz_max_km": 12.0,
       "feba_to_btg_recon_max_km": 6.0,
       "btg_recon_to_dtg_recon_max_km": 15.0,
-      "summary": "Rather than massing 18 guns wheel-to-wheel, 62nd Artillery BN disperses 2–3 gun PCL-181 155mm & PHL-11 122mm sections 800–1,500 m apart across desert washes under PGZ-09/HQ-17A C-UAS cover, firing synchronized digital MRSI salvos to 30–40 km and scooting inside 55 seconds.",
+      "summary": "Rather than massing 18 guns wheel-to-wheel, 62nd Artillery BN (+) disperses three 2–3 gun PCL-181 155mm (40 km) & PHL-11/PHL-16 MRL (40–70 km) wadi platoons 800–1,500 m apart per PAA under dedicated PGZ-09 35mm AHEAD & HQ-17A 15 km C-UAS escort, firing digital MRSI salvos and scooting inside 55 seconds.",
+      "zones": [
+        {
+          "id": "ISR_INEW_GRP",
+          "title": "Deep ISR & INEW Group",
+          "shortTitle": "ISR & INEW",
+          "spanLabel": "15–35 km acq loop",
+          "groupLabel": "H-60 System Paralysis",
+          "systemsLabel": "ASN-209/301 · BL-904 · CSZ-181",
+          "tone": "purple",
+          "weight": 0.95
+        },
+        {
+          "id": "FIX_BREACH_GRP",
+          "title": "Fixing & Breaching Group",
+          "shortTitle": "FIX & BREACH",
+          "spanLabel": "Pass Choke Sheaves",
+          "groupLabel": "Seam + Breach Prep",
+          "systemsLabel": "PHL-11 122mm · GP155 Laser",
+          "tone": "amber",
+          "weight": 1.0
+        },
+        {
+          "id": "MAIN_ATTACK_GRP",
+          "title": "Main Attack Group",
+          "shortTitle": "MAIN ATTACK",
+          "spanLabel": "3x Plt (800–1,500m)",
+          "groupLabel": "40–70km MRSI Strike",
+          "systemsLabel": "PCL-181 (40km) · PHL-16 (70km)",
+          "tone": "crimson",
+          "weight": 1.3
+        },
+        {
+          "id": "FIRES_AD_GRP",
+          "title": "Firepower & AD Group",
+          "shortTitle": "FIRES & AD",
+          "spanLabel": "0.5–3.0 km PAA ring",
+          "groupLabel": "55s Scoot & C-UAS",
+          "systemsLabel": "PGZ-09 AHEAD · HQ-17A 15km",
+          "tone": "orange",
+          "weight": 1.1
+        },
+        {
+          "id": "ICP_RESERVE_GRP",
+          "title": "C2, Reserve & Support",
+          "shortTitle": "ICP & RESERVE",
+          "spanLabel": "2–5 km masked wash",
+          "groupLabel": "Sync & Reload Hide",
+          "systemsLabel": "ICP Digital FDC · SX2190 Ammo",
+          "tone": "cyan",
+          "weight": 0.95
+        }
+      ],
       "spacing_rules": [
         {
           "from_element": "PCL_181_PLATOON_HIDE_A",
           "to_element": "PCL_181_PLATOON_HIDE_B",
           "min_km": 0.8,
-          "max_km": 1.8,
-          "citation": "ODIN PCL-181 Tactics",
-          "notes": "3-gun firing platoons separate 0.8-1.8 km laterally across adjacent wadi folds to defeat single-salvo counterfire."
+          "max_km": 1.5,
+          "citation": "ODIN PCL-181 Tactics / ATP 7-100.3",
+          "notes": "2-3 gun firing platoons separate 800-1,500 m laterally across adjacent wadi folds to defeat single-salvo counterfire."
         },
         {
           "from_element": "FIRING_POINT",
@@ -2555,7 +2971,7 @@
           "min_km": 0.9,
           "max_km": 1.6,
           "citation": "ODIN PCL-181 Tactics",
-          "notes": "Each PCL-181 / PHL-11 section bounds 900-1,600 m within 55-60s of firing 4-6 rounds."
+          "notes": "Each PCL-181 / PHL-16 section bounds 900-1,600 m within 55 seconds of firing 4-6 rounds."
         },
         {
           "from_element": "PGZ_09_HQ_17A_COVER",
@@ -2563,7 +2979,7 @@
           "min_km": 0.5,
           "max_km": 3.0,
           "citation": "ODIN OPAA PAA Defense",
-          "notes": "Dedicated PGZ-09 35mm SPAAG & HQ-17A guard every active PAA against Blue loitering munitions & sUAS."
+          "notes": "Dedicated PGZ-09 35mm AHEAD SPAAG (6 km) & HQ-17A (15 km) guard every active PAA against Blue loitering munitions & sUAS."
         }
       ]
     }
@@ -4690,7 +5106,7 @@
       "title": "Break AFT-10 (HJ-10) 10 km NLOS Fiber-Optic Lock with Micro-Terrain & Smoke",
       "domain": "PROTECTION",
       "citation": "TRADOC G-2 ODIN AFT-10 Heavy ATGM WEG",
-      "doctemp_id": "OPAA_THREE_ZONE_ELASTIC_DEFENSE",
+      "doctemp_id": "OPAA_FIVE_SPACE_SYSTEMS_DEFENSE",
       "ntc_frequency_weight": 0.88,
       "summary": "Because HJ-10 uses an unjammable fiber-optic video tether from 10 km defilade, defeat relies on zero crest skylining, 120mm WP/HC obscuration, and hunting the carrier during reload."
     },
@@ -5032,6 +5448,1079 @@
       "bn_name": "62-4th Fires / AD / Engr Group",
       "btg_name": "62-4 Assault CAB (2nd Ech)",
       "veh_types_note": "4x PGZ-09 35mm, 3x HQ-17A, 2x OPAA INEW, 2x GSL-130 Breacher, 2x GBL-130 Minelayer"
+    }
+  },
+  "wargameEngine": {
+    "doctrineRef": "TRADOC G-2 ODIN OPAA WEG / ATP 7-100.3 Five-Space Multi-Zone & Operational-System Confrontation",
+    "cabVariants": {
+      "MECH_APC_21": {
+        "id": "MECH_APC_21",
+        "name": "62-1st Medium Wheeled CAB",
+        "short": "62-1 Med CAB",
+        "short_label": "62-1 Medium CAB (ZBL-08 8×8)",
+        "platform_mix": "ZBL-08 8×8 + ZSL-10 + PLL-05",
+        "mobility_type": "High-Tempo 8×8 Wheeled CAB",
+        "speed_mult": 1.1,
+        "defile_speed_mult": 1.02,
+        "dispersion_frontage_mult": 1.08,
+        "slope_cap_deg": 18,
+        "db_road_kmh": 90.0,
+        "db_offroad_kmh": 38.0,
+        "db_df_range_m": 4000.0,
+        "db_if_range_m": 40000.0,
+        "ada_radius_m": 15000.0,
+        "ada_system": "HQ-17A 8×8 Moving SHORAD (15 km) / PGZ-09",
+        "fa_dwell_sec": 55,
+        "fa_system": "PCL-181 155mm / PLL-05 120mm (55s digital scoot)",
+        "ew_tier": 2,
+        "ew_active": true,
+        "ew_system": "CSZ-181 INEW (18 km · Tier-2)",
+        "ew_atak_pct": 0,
+        "ew_fbcb2_pct": 32,
+        "ew_excalibur_locked": true,
+        "ew_arty_cep_m": 52.0,
+        "has_arena_aps_lwr": false,
+        "aps_flat_intercept_pct": 0,
+        "aps_top_attack_bypass_pct": 100,
+        "thermal_range_m": 2800.0,
+        "equipment_summary": "38x ZBL-08 8×8 IFV, 12x PCL-181 155mm SPH (40 km), 10x ZSL-10 8×8 APC, 10x ZTQ-15 Light Tank, 12x HJ-12 ATGM, 6x PLL-05 120mm Gun-Mortar, 4x HQ-17A 8×8 SHORAD, 2x CSZ-181 INEW",
+        "equipment": [
+          {
+            "system": "ZBL-08 8×8 IFV",
+            "qty": 38
+          },
+          {
+            "system": "PCL-181 155mm Truck SPH",
+            "qty": 12
+          },
+          {
+            "system": "ZSL-10 8×8 APC",
+            "qty": 10
+          },
+          {
+            "system": "ZTQ-15 Light Tank",
+            "qty": 10
+          },
+          {
+            "system": "HJ-12 Top-Attack ATGM",
+            "qty": 12
+          },
+          {
+            "system": "PLL-05 120mm Gun-Mortar",
+            "qty": 6
+          },
+          {
+            "system": "CSK-181 4×4 Recon",
+            "qty": 8
+          },
+          {
+            "system": "HQ-17A 8×8 SHORAD",
+            "qty": 4
+          },
+          {
+            "system": "GBL-130 Scatterable Minelayer",
+            "qty": 2
+          },
+          {
+            "system": "CSZ-181 INEW Jammer",
+            "qty": 2
+          }
+        ],
+        "tactical_note": "High-tempo 1.10x wheeled ZBL-08 8×8 Medium CAB dashing 90 km/h along graded MSR corridors under a moving 15 km HQ-17A SHORAD dome and 18 km CSZ-181 Tier-2 INEW jamming umbrella; <=18 deg wheeled slope ceiling channels columns into Bravo, Barium, and Granite pass throats backed by 40 km PCL-181 (55s digital scoot) and organic PLL-05 120mm gun-mortars."
+      },
+      "MECH_IFV_111": {
+        "id": "MECH_IFV_111",
+        "name": "62-2nd Heavy Tracked CAB",
+        "short": "62-2 Hvy CAB",
+        "short_label": "62-2 Heavy CAB (ZBD-04A + ZTZ-99A)",
+        "platform_mix": "ZBD-04A + ZTZ-99A (JD-3 Laser Dazzler/APS)",
+        "mobility_type": "Tracked Heavy IFV + MBT Breach CAB",
+        "speed_mult": 1.06,
+        "defile_speed_mult": 0.94,
+        "dispersion_frontage_mult": 1.1,
+        "slope_cap_deg": 28,
+        "db_road_kmh": 72.0,
+        "db_offroad_kmh": 45.0,
+        "db_df_range_m": 5000.0,
+        "db_if_range_m": 40000.0,
+        "ada_radius_m": 15000.0,
+        "ada_system": "HQ-17A (15 km) / PGZ-09 35mm AHEAD",
+        "fa_dwell_sec": 55,
+        "fa_system": "PLZ-05 / PCL-181 155mm (39–40 km · 55s scoot)",
+        "ew_tier": 2,
+        "ew_active": true,
+        "ew_system": "CSZ-181 INEW (18 km · Tier-2)",
+        "ew_atak_pct": 0,
+        "ew_fbcb2_pct": 32,
+        "ew_excalibur_locked": true,
+        "ew_arty_cep_m": 52.0,
+        "has_arena_aps_lwr": true,
+        "aps_flat_intercept_pct": 68,
+        "aps_top_attack_bypass_pct": 94,
+        "thermal_range_m": 3600.0,
+        "equipment_summary": "28x ZBD-04A Tracked IFV, 24x ZTZ-99A / ZTZ-96B MBT (JD-3 Laser Dazzler), 12x PLZ-05 / PCL-181 155mm SPH (39–40 km), 6x PLZ-07 122mm SPH, 6x AFT-10 10km NLOS ATGM, 4x GSL-130 Breacher, 4x PGZ-09 / HQ-17A",
+        "equipment": [
+          {
+            "system": "ZBD-04A Tracked IFV",
+            "qty": 28
+          },
+          {
+            "system": "ZTZ-99A / ZTZ-96B MBT (JD-3)",
+            "qty": 24
+          },
+          {
+            "system": "PLZ-05 / PCL-181 155mm SPH",
+            "qty": 12
+          },
+          {
+            "system": "PLZ-07 122mm Tracked SPH",
+            "qty": 6
+          },
+          {
+            "system": "AFT-10 10km NLOS ATGM",
+            "qty": 6
+          },
+          {
+            "system": "CSK-181 / JRVG-1 Recon",
+            "qty": 6
+          },
+          {
+            "system": "GSL-130 Assault Breacher",
+            "qty": 4
+          },
+          {
+            "system": "PGZ-09 35mm / HQ-17A SHORAD",
+            "qty": 4
+          },
+          {
+            "system": "GBL-130 Scatterable Minelayer",
+            "qty": 2
+          },
+          {
+            "system": "CSZ-181 INEW Jammer",
+            "qty": 2
+          }
+        ],
+        "tactical_note": "Balanced 2:2 Tank-IFV Heavy CAB maneuvering across <=28 deg off-road shoulders with 5.0 km GP125/GP100 gun-launched ATGMs and ZTZ-99A JD-3 active laser warning/dazzler countermeasures (disrupts 68% flat-trajectory LRF/SACLOS fire; passive IIR top-attack Javelin bypasses 94% from >20 deg crags), backed by 28-min GSL-130 dual line-charge breachers and 39–40 km PLZ-05/PCL-181 55s digital fires."
+      },
+      "MTZD_12": {
+        "id": "MTZD_12",
+        "name": "62-3rd Light / Mountain CAB",
+        "short": "62-3 Mtn CAB",
+        "short_label": "62-3 Light/Mtn CAB (≤32° Crag)",
+        "platform_mix": "ZTQ-15 (≤32°) + CSK-181 + CH-901",
+        "mobility_type": "High-Angle Mountain Light Armor + 4×4 Infiltration",
+        "speed_mult": 1.12,
+        "defile_speed_mult": 1.15,
+        "dispersion_frontage_mult": 1.25,
+        "slope_cap_deg": 32,
+        "db_road_kmh": 85.0,
+        "db_offroad_kmh": 46.0,
+        "db_df_range_m": 5000.0,
+        "db_if_range_m": 40000.0,
+        "ada_radius_m": 15000.0,
+        "ada_system": "HQ-17A (15 km) / PGZ-09 / FN-6",
+        "fa_dwell_sec": 55,
+        "fa_system": "PCL-181 / PLL-05 (55s digital scoot)",
+        "ew_tier": 2,
+        "ew_active": true,
+        "ew_system": "CSZ-181 INEW (18 km · Tier-2)",
+        "ew_atak_pct": 0,
+        "ew_fbcb2_pct": 32,
+        "ew_excalibur_locked": true,
+        "ew_arty_cep_m": 52.0,
+        "has_arena_aps_lwr": false,
+        "aps_flat_intercept_pct": 0,
+        "aps_top_attack_bypass_pct": 100,
+        "thermal_range_m": 3200.0,
+        "equipment_summary": "42x CSK-181 4×4 Assault, 14x ZTQ-15 Mountain Light Tank (≤32° · 5km GP105), 12x PCL-181 155mm SPH (40 km · 55s), 9x PLL-05 120mm Gun-Mortar, 12x HJ-12 ATGM, 8x CH-901 Loitering Launch Pods, 6x FN-6 MANPADS",
+        "equipment": [
+          {
+            "system": "CSK-181 4×4 Protected Assault",
+            "qty": 42
+          },
+          {
+            "system": "ZTQ-15 Mountain Light Tank (≤32°)",
+            "qty": 14
+          },
+          {
+            "system": "PCL-181 155mm Truck SPH (DS)",
+            "qty": 12
+          },
+          {
+            "system": "HJ-12 Top-Attack ATGM",
+            "qty": 12
+          },
+          {
+            "system": "PLL-05 120mm 6×6 Gun-Mortar",
+            "qty": 9
+          },
+          {
+            "system": "CH-901 Loitering Swarm Pod",
+            "qty": 8
+          },
+          {
+            "system": "FN-6 MANPADS",
+            "qty": 6
+          },
+          {
+            "system": "HQ-17A / PGZ-09 (BDE AD DS)",
+            "qty": 4
+          },
+          {
+            "system": "CSZ-181 INEW (BDE EW DS)",
+            "qty": 2
+          }
+        ],
+        "tactical_note": "Asymmetric ATP 7-100.3 mountain-seam CAB (1.12x march tempo, 1.15x defile agility, 1.25x multi-seam dispersion): ZTQ-15 light tanks (5.0 km GP105) and CSK-181 HJ-12 squads climb 18°–32° mountain shoulders across K-Bar Cut, Patton Pass, and K18/K21 crag spurs to outflank valley FASCAM while saturating Blue ISV hides with CH-901 loitering swarms under full brigade 18 km CSZ-181 Tier-2 INEW, 15 km HQ-17A SHORAD, and 55s 40 km PCL-181 fires."
+      },
+      "TANK_24": {
+        "id": "TANK_24",
+        "name": "62-4th Assault Armor CAB",
+        "short": "62-4 Asslt CAB",
+        "short_label": "62-4 Assault CAB (ZTZ-99A + PHL-16 70km)",
+        "platform_mix": "ZTZ-99A + ZBD-04A + PHL-16 70km MRL",
+        "mobility_type": "Heavy Armor Shock Exploitation CAB",
+        "speed_mult": 1.15,
+        "defile_speed_mult": 0.95,
+        "dispersion_frontage_mult": 1.28,
+        "slope_cap_deg": 28,
+        "db_road_kmh": 78.0,
+        "db_offroad_kmh": 48.0,
+        "db_df_range_m": 5000.0,
+        "db_if_range_m": 70000.0,
+        "ada_radius_m": 15000.0,
+        "ada_system": "HQ-17A (15 km) / PGZ-09 / HQ-16FE (40 km)",
+        "fa_dwell_sec": 55,
+        "fa_system": "PHL-16 70km MRL & PLZ-05 / PCL-181 (55s scoot)",
+        "ew_tier": 2,
+        "ew_active": true,
+        "ew_system": "CSZ-181 INEW (18 km · Tier-2)",
+        "ew_atak_pct": 0,
+        "ew_fbcb2_pct": 32,
+        "ew_excalibur_locked": true,
+        "ew_arty_cep_m": 52.0,
+        "has_arena_aps_lwr": true,
+        "aps_flat_intercept_pct": 72,
+        "aps_top_attack_bypass_pct": 94,
+        "thermal_range_m": 4000.0,
+        "equipment_summary": "36x ZTZ-99A / ZTZ-96B MBT (JD-3 Laser Dazzler), 14x ZBD-04A Tracked IFV, 12x PLZ-05 155mm SPH, 6x PHL-16 370mm Precision MRL (70 km · 78th GA DS), 4x HQ-17A / PGZ-09, 4x GSL-130 Breacher",
+        "equipment": [
+          {
+            "system": "ZTZ-99A / ZTZ-96B Heavy MBT (JD-3)",
+            "qty": 36
+          },
+          {
+            "system": "ZBD-04A Tracked IFV",
+            "qty": 14
+          },
+          {
+            "system": "PLZ-05 155mm Tracked SPH",
+            "qty": 12
+          },
+          {
+            "system": "PHL-16 370mm Precision MRL (70 km)",
+            "qty": 6
+          },
+          {
+            "system": "ZTQ-15 Flank Light Tank",
+            "qty": 12
+          },
+          {
+            "system": "HQ-17A / PGZ-09 SHORAD",
+            "qty": 7
+          },
+          {
+            "system": "GSL-130 Assault Breacher",
+            "qty": 4
+          },
+          {
+            "system": "CSZ-181 INEW Jammer",
+            "qty": 2
+          }
+        ],
+        "tactical_note": "High-momentum 1.15x heavy shock exploitation CAB (<=28 deg tracked climb, 1.28x assault wedge expansion) backed by 78th Group Army PHL-16 70 km precision MRL interdiction, 55s PLZ-05/PCL-181 salvos, and 15 km HQ-17A / 40 km HQ-16FE air defense; commits through ruptured Frontier passes or executes Depth Defense armored counterattacks under JD-3 laser dazzler protection."
+      }
+    },
+    "sandboxPhysics": {
+      "breach_delay_min": 28,
+      "duration_min": 240,
+      "dpicm_attrition_pct": 22,
+      "ew_kill_c2_drag_factor": 0.74,
+      "fascam_default_radius_m": 900.0,
+      "op_viewshed_max_range_m": 8500.0,
+      "op_observer_height_m": 2.5,
+      "op_target_height_m": 2.5,
+      "cmbs_c2_p_share": {
+        "opfor_ew_intact_p_share": 0.88,
+        "opfor_ew_degraded_t1_p_share": 0.31,
+        "opfor_ew_degraded_t2_p_share": 0.08,
+        "p_share_delta_t0_to_t1": 0.57,
+        "red_c2_delay_ew_alive_min": 8.0,
+        "red_c2_delay_ew_killed_min": 28.0,
+        "red_c2_delay_delta_min": 20.0,
+        "blue_ew_relief": {
+          "atak_pct_tier2_to_tier0": [
+            0,
+            100
+          ],
+          "fbcb2_pct_tier2_to_tier0": [
+            32,
+            100
+          ],
+          "excalibur_locked_tier2_to_tier0": [
+            true,
+            false
+          ],
+          "arty_cep_m_tier2_to_tier0": [
+            52.0,
+            4.0
+          ]
+        },
+        "summary": "Severing 62nd Ops Spt BN CSZ-181 INEW & centralized ICP C2 link (S20) triggers an ATP 7-100.3 Systems-Confrontation paralysis cliff: OPAA 2-hop C2 P_share collapses from 0.88 to 0.31 (delta -0.57) and 0.08 at Tier-2, stretching CAB decision lag from 8.0 to 28.0 min (+20.0 min, 0.74x march tempo drag) while restoring Blue ATAK 0%->100%, FBCB2 32%->100%, and Excalibur 4 m precision fires."
+      }
+    },
+    "ewAdaBubbles": {
+      "ADA_21_SA17_BUK": {
+        "id": "ADA_21_SA17_BUK",
+        "kind": "ADA",
+        "subkind": "MRAD",
+        "system": "HQ-16FE",
+        "label": "62nd AD HQ-16FE Medium SAM (40 km)",
+        "unit_label": "62nd AD BN / 78th GA [DS]",
+        "serial_ids": [
+          "S19"
+        ],
+        "paa_ids": [
+          "HIDE_AD_SIBERIA_N",
+          "HIDE_AD_BITTER_N",
+          "HIDE_AD_GRANITE_E"
+        ],
+        "radius_m": 40000.0,
+        "color": "#ef4444",
+        "dash": "10,6",
+        "shorad_abort_pct": 33.0,
+        "shutoff_on_kill_21_ew": false,
+        "shutoff_variants": [],
+        "effect_summary": "40 km HQ-16FE active-radar medium SAM umbrella; denies high/medium-altitude ISR, Gray Eagle standoff, and fixed-wing CAS across the Five-Space Multi-Zone sector until SEAD completes."
+      },
+      "ADA_21_SA22_PANTSIR": {
+        "id": "ADA_21_SA22_PANTSIR",
+        "kind": "ADA",
+        "subkind": "SHORAD",
+        "system": "HQ-17A",
+        "label": "62nd AD HQ-17A Moving SHORAD (15 km)",
+        "unit_label": "62nd AD BN",
+        "serial_ids": [
+          "S19"
+        ],
+        "paa_ids": [
+          "HIDE_AD_SIBERIA_N",
+          "HIDE_AD_BITTER_N",
+          "HIDE_AD_GRANITE_E"
+        ],
+        "radius_m": 15000.0,
+        "color": "#f97316",
+        "dash": "6,4",
+        "shorad_abort_pct": 33.0,
+        "max_suas_attrition_pct": 68.0,
+        "shutoff_on_kill_21_ew": false,
+        "shutoff_variants": [],
+        "effect_summary": "15 km HQ-17A fire-on-the-move phased-array SHORAD dome; up to 68% sUAS attrition forces Blue tactical UAS behind friendly ridge slant-masks."
+      },
+      "ADA_21_2S6M_TUNGUSKA": {
+        "id": "ADA_21_2S6M_TUNGUSKA",
+        "kind": "ADA",
+        "subkind": "SHORAD",
+        "system": "PGZ-09 35mm AHEAD",
+        "label": "62nd AD PGZ-09 35mm AHEAD (6 km)",
+        "unit_label": "62nd AD BN",
+        "serial_ids": [
+          "S19"
+        ],
+        "paa_ids": [
+          "HIDE_AD_SIBERIA_N",
+          "HIDE_AD_BITTER_N",
+          "HIDE_AD_GRANITE_E"
+        ],
+        "radius_m": 6000.0,
+        "color": "#fb923c",
+        "dash": "4,3",
+        "shorad_abort_pct": 33.0,
+        "max_suas_attrition_pct": 54.0,
+        "shutoff_on_kill_21_ew": false,
+        "shutoff_variants": [],
+        "effect_summary": "6 km PGZ-09 twin-35mm programmable AHEAD C-UAS shield; 54% sUAS/loitering kill rate over CAB columns and dispersed PCL-181 PAAs."
+      },
+      "EW_21_LEER3": {
+        "id": "EW_21_LEER3",
+        "kind": "EW",
+        "subkind": "JAM_DF",
+        "system": "CSZ-181 INEW",
+        "label": "62nd Ops Spt CSZ-181 INEW (18 km · Tier-2)",
+        "unit_label": "62nd Ops Spt / INEW BN",
+        "serial_ids": [
+          "S20"
+        ],
+        "paa_ids": [
+          "HIDE_EW_EAST_RIDGE",
+          "HIDE_EW_BARASU_E"
+        ],
+        "radius_m": 18000.0,
+        "color": "#c084fc",
+        "dash": "8,4",
+        "ew_tier": 2,
+        "shutoff_on_kill_21_ew": true,
+        "shutoff_variants": [],
+        "ew_metrics": {
+          "blue_handheld_atak_pct": 0,
+          "blue_vehicle_fbcb2_pct": 32,
+          "blue_fm_voice_pct": 48,
+          "excalibur_gps_locked": true,
+          "arty_cep_m": 52.0,
+          "cff_delay_mult": 2.05,
+          "radio_df_prob_per_tick_pct": 2.5,
+          "radio_df_30tick_cum_pct": 54.0
+        },
+        "effect_summary": "18 km Tier-2 CSZ-181 INEW paralysis dome: handheld ATAK 0%, vehicle FBCB2 32%, Excalibur GNSS locked out (52 m ballistic CEP, 2.05x CFF lag), and 54% 30-tick VHF emitter DF."
+      },
+      "ADA_24_TOR_TUNGUSKA": {
+        "id": "ADA_24_TOR_TUNGUSKA",
+        "kind": "ADA",
+        "subkind": "SHORAD",
+        "system": "62nd Reserve HQ-17A/PGZ-09",
+        "label": "62nd Reserve HQ-17A / PGZ-09 (15 km)",
+        "unit_label": "62-4 Assault CAB AD / INEW",
+        "serial_ids": [
+          "S43"
+        ],
+        "paa_ids": [
+          "HIDE_24AD_BARASU"
+        ],
+        "radius_m": 15000.0,
+        "color": "#fb7185",
+        "dash": "6,4",
+        "shorad_abort_pct": 33.0,
+        "max_suas_attrition_pct": 68.0,
+        "shutoff_on_kill_21_ew": false,
+        "shutoff_variants": [],
+        "effect_summary": "15 km Rear/Depth Defense HQ-17A & PGZ-09 umbrella shielding 62-4 Assault CAB assembly, CA-BDE ICP, and Barasu dispersed PCL-181/PHL-16 PAAs."
+      }
+    },
+    "dispersedPaaPlaybooks": {
+      "PAA_1": {
+        "paaId": "PAA_1",
+        "code": "PAA-1",
+        "name": "PAA-1 · North Granite Dispersed PCL-181 Complex",
+        "unit": "62nd Arty BN (1st & 2nd PCL-181 Btys)",
+        "systemMix": "9x PCL-181 155mm Truck SPH (40 km) + BL-904 CBR",
+        "primarySystem": "PCL-181 155mm SPH (40 km)",
+        "maxRangeM": 40000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          840,
+          1230
+        ],
+        "subHides": [
+          [
+            330,
+            560,
+            "Plt 1A · 3x PCL-181 (NV 4893 2136)"
+          ],
+          [
+            -520,
+            520,
+            "Plt 1B · 3x PCL-181 (NV 4808 2132)"
+          ],
+          [
+            710,
+            -190,
+            "Plt 1C · 3x PCL-181 (NV 4931 2061)"
+          ]
+        ],
+        "scootNote": "55s digital shoot-and-scoot: 3x 3-gun PCL-181 wadi platoons separated 840–1,230 m fire synchronized 40 km ERFB-BB / GP155 salvos onto K6 Granite & Iron Triangle, bounding 1.1 km before counterfire lands.",
+        "cuasEscortNote": "Escorted by 2x PGZ-09 35mm AHEAD SPAAGs (6 km) in passive EO/IR overwatch on AJ5/AJ6 benches + umbrella HQ-17A (15 km)."
+      },
+      "PAA_2": {
+        "paaId": "PAA_2",
+        "code": "PAA-2",
+        "name": "PAA-2 · 781 Bowl Dispersed PHL-16 / PHL-11 Rocket PAA",
+        "unit": "78th GA PHL-16 Det [DS] & 62nd MRL Bty",
+        "systemMix": "6x PHL-16 370mm MRL (70 km) + 6x PHL-11 122mm MRL (40 km)",
+        "primarySystem": "PHL-16 370mm / PHL-11 122mm MRL (70 km)",
+        "maxRangeM": 70000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          820,
+          1040
+        ],
+        "subHides": [
+          [
+            410,
+            710,
+            "Plt 2A · 2x PHL-16 70km (NV 5621 1251)"
+          ],
+          [
+            -410,
+            710,
+            "Plt 2B · 2x PHL-16 70km (NV 5539 1251)"
+          ],
+          [
+            630,
+            -170,
+            "Plt 2C · 3x PHL-11 40km (NV 5643 1163)"
+          ]
+        ],
+        "scootNote": "55s digital MRL scoot: 2–3 launcher pods dispersed 820–1,040 m across 781 Bowl washes deliver 70 km precision C2/radar strikes and 40 km pass-isolation sheaves, displacing immediately to reload adits.",
+        "cuasEscortNote": "Guarded by dedicated PGZ-09 35mm AHEAD C-UAS section + HQ-17A 15 km TELAR screening against Gray Eagle & loitering munitions."
+      },
+      "PAA_3": {
+        "paaId": "PAA_3",
+        "code": "PAA-3",
+        "name": "PAA-3 · Siberia Rear Dispersed PCL-181 / PLL-05 Hide",
+        "unit": "62nd Arty BN (3rd PCL-181 Bty) & CAB PLL-05",
+        "systemMix": "6x PCL-181 155mm (40 km) + 6x PLL-05 120mm Gun-Mortar",
+        "primarySystem": "PCL-181 155mm / PLL-05 120mm (40 km)",
+        "maxRangeM": 40000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          838,
+          1280
+        ],
+        "subHides": [
+          [
+            -120,
+            460,
+            "Plt 3A · 3x PCL-181 (NV 5208 0966)"
+          ],
+          [
+            -820,
+            0,
+            "Plt 3B · 3x PCL-181 (NV 5138 0920)"
+          ],
+          [
+            460,
+            -460,
+            "Plt 3C · 3x PLL-05 120mm (NV 5266 0874)"
+          ]
+        ],
+        "scootNote": "55s automated digital fire-and-displace across three low-slope (0.5 deg) Siberia micro-wadis spaced 840–1,280 m apart covering Razish, John Wayne, and Tiefort North.",
+        "cuasEscortNote": "Protected by PGZ-09 twin-35mm AHEAD air-burst escort and FN-6 MANPADS teams on flanking 780 m Siberia spurs."
+      },
+      "PAA_4": {
+        "paaId": "PAA_4",
+        "code": "PAA-4",
+        "name": "PAA-4 · Barasu South Exploitation PLZ-05 / PHL-16 Complex",
+        "unit": "62-4 Assault CAB Fires Grp (PLZ-05 + PHL-11/16)",
+        "systemMix": "9x PLZ-05 / PCL-181 155mm (40 km) + 3x PHL-16 MRL (70 km)",
+        "primarySystem": "PLZ-05 155mm / PHL-16 MRL (70 km)",
+        "maxRangeM": 70000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          820,
+          1275
+        ],
+        "subHides": [
+          [
+            540,
+            140,
+            "Plt 4A · 3x PLZ-05 155mm (NV 5774 1494)"
+          ],
+          [
+            -410,
+            -710,
+            "Plt 4B · 3x PLZ-05 155mm (NV 5679 1409)"
+          ],
+          [
+            410,
+            -710,
+            "Plt 4C · 3x PHL-16 70km (NV 5761 1409)"
+          ]
+        ],
+        "scootNote": "55s digital shoot-and-scoot across 820–1,275 m Barasu flats supporting 62-4 Assault CAB shock commitment and deep 70 km counter-reserve interdiction.",
+        "cuasEscortNote": "Covered by 62-4 AD PGZ-09 35mm AHEAD pair & 15 km HQ-17A SHORAD ring anchored in Barasu West."
+      },
+      "PAA_5": {
+        "paaId": "PAA_5",
+        "code": "PAA-5",
+        "name": "PAA-5 · Leach Lake South Deep PHL-16 / PCL-181 Complex",
+        "unit": "78th Group Army Fires Bde [DS]",
+        "systemMix": "6x PHL-16 370mm Precision MRL (70 km) + 6x PCL-181 (40 km)",
+        "primarySystem": "PHL-16 370mm Precision MRL (70 km)",
+        "maxRangeM": 70000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          835,
+          1030
+        ],
+        "subHides": [
+          [
+            0,
+            480,
+            "Plt 5A · 2x PHL-16 70km (NV 4550 2808)"
+          ],
+          [
+            -790,
+            210,
+            "Plt 5B · 2x PHL-16 70km (NV 4471 2781)"
+          ],
+          [
+            240,
+            -420,
+            "Plt 5C · 3x PCL-181 40km (NV 4574 2718)"
+          ]
+        ],
+        "scootNote": "Deep Rear Defense 55s shoot-and-scoot across three 835–1,030 m playa rim hides ranging all of Fort Irwin out to 70 km with Beidou/INS guided 370mm salvos.",
+        "cuasEscortNote": "Shielded beneath 40 km HQ-16FE medium SAM umbrella and dedicated PGZ-09 35mm AHEAD point C-UAS."
+      },
+      "PAA_6": {
+        "paaId": "PAA_6",
+        "code": "PAA-6",
+        "name": "PAA-6 · Bitter Springs Dispersed PCL-181 / PHL-11 Complex",
+        "unit": "62nd Arty BN Southern Firepower Grp (ECOA 2)",
+        "systemMix": "6x PCL-181 155mm (40 km) + 3x PHL-11 122mm MRL (40 km)",
+        "primarySystem": "PCL-181 155mm / PHL-11 MRL (40 km)",
+        "maxRangeM": 40000.0,
+        "scootDwellSec": 55,
+        "dispersionSpacingM": [
+          926,
+          1196
+        ],
+        "subHides": [
+          [
+            140,
+            540,
+            "Plt 6A · 3x PCL-181 40km (NV 5434 0194)"
+          ],
+          [
+            -330,
+            -560,
+            "Plt 6B · 3x PCL-181 40km (NV 5387 0084)"
+          ],
+          [
+            710,
+            -190,
+            "Plt 6C · 3x PHL-11 40km (NV 5491 0121)"
+          ]
+        ],
+        "scootNote": "55s digital MRSI shoot-and-scoot across three 925–1,200 m Bitter Springs East washes isolating K4 Whale Gap, Whale Mountain OPs, and Langford approaches.",
+        "cuasEscortNote": "Escorted by roving PGZ-09 35mm AHEAD SPAAG (6 km) and Bitter North HQ-17A 15 km SHORAD."
+      }
+    },
+    "aft10DefiladePockets": [
+      {
+        "id": "AFT10_GRANITE_ECHO",
+        "label": "AFT-10 Pocket 1 · Echo Reverse-Slope Wadi",
+        "x": 545700.0,
+        "y": 3922200.0,
+        "xy": [
+          545700.0,
+          3922200.0
+        ],
+        "mgrs": "11S NV 4570 2220",
+        "targetSector": "K6 Granite Pass & Wormhole EA (5.3 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 5.34,
+        "elev_m": 972.8,
+        "slope_deg": 0.5,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "100% masked behind Granite North ridge (5.3 km behind K6); fires 10 km TV/IIR fiber-optic top-attack missiles cued by NAI 103/201 crest FOs."
+      },
+      {
+        "id": "AFT10_BARIUM_BARASU",
+        "label": "AFT-10 Pocket 2 · Barium South Defilade Draw",
+        "x": 554200.0,
+        "y": 3916100.0,
+        "xy": [
+          554200.0,
+          3916100.0
+        ],
+        "mgrs": "11S NV 5420 1610",
+        "targetSector": "K-Bar Cut, Alpha/Bravo & Barium Throats (4.5 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 4.52,
+        "elev_m": 816.2,
+        "slope_deg": 1.5,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "Depth Defense reverse-slope wadi 4.5 km south of K-Bar/Barium; unjammable fiber-optic lock covers all three northeastern pass exits."
+      },
+      {
+        "id": "AFT10_RAZISH_780",
+        "label": "AFT-10 Pocket 3 · Hill 780 / Razish East Wash",
+        "x": 547100.0,
+        "y": 3911500.0,
+        "xy": [
+          547100.0,
+          3911500.0
+        ],
+        "mgrs": "11S NV 4710 1150",
+        "targetSector": "K1 Razish Throat & Belt Grizzly EA (3.2 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 3.21,
+        "elev_m": 682.7,
+        "slope_deg": 0.1,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "Zero-LOS defilade pocket 3.2 km behind K1 Razish & Hill 780; defeats Blue breachers in Belt Grizzly from outside direct-fire/Javelin reach."
+      },
+      {
+        "id": "AFT10_SIBERIA_JW",
+        "label": "AFT-10 Pocket 4 · Siberia Hinge Reverse Wadi",
+        "x": 550100.0,
+        "y": 3906000.0,
+        "xy": [
+          550100.0,
+          3906000.0
+        ],
+        "mgrs": "11S NV 5010 0600",
+        "targetSector": "John Wayne Pass, Foothills & Eastwood EA (5.3 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 5.32,
+        "elev_m": 593.9,
+        "slope_deg": 1.0,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "5.3 km behind John Wayne Pass inside Siberia South draw; interlocks 10 km NLOS top-attack across John Wayne, Eastwood, and Crash Hill."
+      },
+      {
+        "id": "AFT10_VOD_781_SOUTH",
+        "label": "AFT-10 Pocket 5 · 781 South / School Bus Wash",
+        "x": 553900.0,
+        "y": 3903600.0,
+        "xy": [
+          553900.0,
+          3903600.0
+        ],
+        "mgrs": "11S NV 5390 0360",
+        "targetSector": "Valley of Death & Tiefort East Flank (4.3 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 4.34,
+        "elev_m": 553.6,
+        "slope_deg": 1.1,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "Tucked 4.3 km east of Valley of Death inside School Bus lower wash; strikes targets entering VOD or Noah DZ without exposing hull thermal signature."
+      },
+      {
+        "id": "AFT10_BITTER_WHALE",
+        "label": "AFT-10 Pocket 6 · Bitter Springs West Pocket",
+        "x": 550600.0,
+        "y": 3899300.0,
+        "xy": [
+          550600.0,
+          3899300.0
+        ],
+        "mgrs": "11S NU 5060 9930",
+        "targetSector": "K4 Whale Gap & Alvord North Approach (3.4 km)",
+        "range_m": 10000.0,
+        "distBehindPassKm": 3.43,
+        "elev_m": 420.7,
+        "slope_deg": 0.0,
+        "system": "AFT-10 (HJ-10) Fiber-Optic NLOS ATGM",
+        "tacticalNote": "3.4 km east of K4 Whale Gap behind Whale Mountain northern spur; seals Belt WOLF and Alvord South Gap with 10 km NLOS top-attack."
+      }
+    ],
+    "decisionPoints": [
+      {
+        "id": "DP-1",
+        "label": "DP-1 H-60 INEW & ASN-301 Paralysis Cue",
+        "xy": [
+          559400.0,
+          3916740.0
+        ],
+        "mgrs": "11S NV 5940 1674",
+        "linked_nais": [
+          "NAI 208",
+          "NAI 203",
+          "NAI 204"
+        ],
+        "trigger_rule": "62nd Ops Spt BN activates 18 km CSZ-181 Tier-2 INEW jamming and launches ASN-301 anti-radiation loiterers at H-60 across Barasu / Barium or Bitter Springs corridors ahead of 62-1/62-2 CAB lead elements.",
+        "s2_action": "Enforce <=30s AN/TPQ-53 radar radiate-and-scoot EMCON, verify fiber-remoted TOC links, confirm OPAA main-effort corridor (Central ECOA 1 vs Whale Southern ECOA 2), and cue MICO TLS DF onto CSZ-181 emitters."
+      },
+      {
+        "id": "DP-2",
+        "label": "DP-2 18°–32° High-Seam 62-3 Mtn CAB Flank",
+        "xy": [
+          549001.0,
+          3919107.0
+        ],
+        "mgrs": "11S NV 4900 1911",
+        "linked_nais": [
+          "NAI 201",
+          "NAI 209",
+          "NAI 210"
+        ],
+        "trigger_rule": "62-3 Light/Mtn CAB commits ZTQ-15 mountain light tanks (<=32 deg) and CSK-181 HJ-12/CH-901 squads along 18°–32° crag shoulders at K-Bar Cut, Patton Pass, or K18/K21 ridges bypassing valley FASCAM.",
+        "s2_action": "Vector flank high-crag Javelin OPs to block 18°–32° shoulders ahead of ZTQ-15 climb, enforce >=2.5 km ISV Dismount Line under cliff thermal masks against CH-901 loitering swarms, and register 120mm mortar screening sheaves."
+      },
+      {
+        "id": "DP-3",
+        "label": "DP-3 <55s BL-904/PCL-181 CF & ICP/INEW HPT",
+        "xy": [
+          557200.0,
+          3914800.0
+        ],
+        "mgrs": "11S NV 5720 1480",
+        "linked_nais": [
+          "NAI 208",
+          "NAI 207",
+          "NAI 204"
+        ],
+        "trigger_rule": "BL-904 counter-battery radar and dispersed 3-platoon PCL-181 (40 km) / PHL-16 (70 km) PAAs initiate <55s digital MRSI prep while 62nd CA-BDE ICP coordinates 62-4 Assault CAB commitment from Barasu.",
+        "s2_action": "Execute System-vs-System HPT strike on 62nd ICP & CSZ-181 INEW node (S20) to trigger OPAA's 8->28 min C2 paralysis cliff (0.74x drag), and target SX2190 ammo transloads / wadi scoot bottlenecks inside the 55s PCL-181 loop."
+      },
+      {
+        "id": "DP-4",
+        "label": "DP-4 GSL-130 28m Breach & AFT-10 10km NLOS",
+        "xy": [
+          549700.0,
+          3901200.0
+        ],
+        "mgrs": "11S NV 4970 0120",
+        "linked_nais": [
+          "NAI 312",
+          "NAI 401",
+          "NAI 404",
+          "NAI 407"
+        ],
+        "trigger_rule": "In offense, GSL-130 assault breachers push to obstacle edges for a 28-min dual 120m line-charge breach under ZTZ-99A JD-3 dazzler overwatch; in defense, reverse-slope AFT-10 pockets fire 10 km fiber-optic NLOS top-attack from 3–6.5 km depth.",
+        "s2_action": "Prioritize passive oblique IIR Javelin kills on lead GSL-130 line-charge decks from >20 deg crags outside JD-3 laser cones; in Blue offense, drop 120mm WP/HC obscuration to blind crest FOs and sever AFT-10 fiber-optic video guidance."
+      }
+    ],
+    "uasOrbits": {
+      "RED_ORLAN10_CENTRAL": {
+        "id": "RED_ORLAN10_CENTRAL",
+        "name": "62nd Recon ASN-209 (Deep/Central ISR-Strike)",
+        "platform": "ASN-209 Medium UAS",
+        "role": "ATP 7-100.3 Deep Area & Frontier Sensor-Fires Loop cueing 40 km PCL-181 & 70 km PHL-16 salvos over Iron Triangle, Granite Bowl & Razish"
+      },
+      "RED_LEER3_EW": {
+        "id": "RED_LEER3_EW",
+        "name": "62nd Ops Spt ASN-301 / INEW Surge (Anti-Rad & DF)",
+        "platform": "ASN-301 Anti-Rad Swarm + INEW Relay",
+        "role": "Deep Area H-60 anti-radiation radar hunt (AN/TPQ-53 / Sentinel) & 18 km Tier-2 CSZ-181 VHF/GNSS paralysis orbit launched from S20"
+      },
+      "RED_ZALA_WHALE": {
+        "id": "RED_ZALA_WHALE",
+        "name": "62-3 Recon CH-901 Loitering Swarm (Whale / Bitter)",
+        "platform": "CH-901 Loitering Munition Swarm",
+        "role": "Frontal Blocking & Southern High-Seam EO/IR loitering hunter-killer screen over Bitter Springs & K4 Whale Gap"
+      }
+    },
+    "firesProfile": {
+      "spHowitzerSystem": "PCL-181 / PLZ-05 155mm SP",
+      "spHowitzerRangeM": 40000.0,
+      "mrlStandardSystem": "PHL-11 122mm Modular MRL",
+      "mrlStandardRangeM": 40000.0,
+      "mrlDeepSystem": "PHL-16 370mm Precision MRL",
+      "mrlDeepRangeM": 70000.0,
+      "cbRadarSystem": "BL-904 Phased-Array CBR",
+      "scootDwellSec": 55,
+      "scootIntervalMin": 4
+    },
+    "envelopeRoleMap": {
+      "DEEP_AREA": {
+        "spaceId": "DEEP_AREA",
+        "spaceOrder": 1,
+        "spaceTitle": "Deep Area",
+        "label": "DEEP AREA · ASN-209/301 ISR-Strike & CSZ-181 INEW",
+        "shortLabel": "DEEP AREA",
+        "groupLabel": "ISR-Strike & INEW Group",
+        "systems": "ASN-209 EO/SAR · ASN-301 Anti-Rad · CSZ-181 (18 km)",
+        "orbits": [
+          {
+            "id": "RED_ORLAN10_CENTRAL",
+            "name": "62nd Recon ASN-209 (Deep/Central ISR-Strike)",
+            "platform": "ASN-209 Medium UAS",
+            "spanLabel": "15–30 km fwd",
+            "role": "Deep Area EO/IR/GMTI sensor-shooter relay cueing 40 km PCL-181 & 70 km PHL-16 strikes"
+          },
+          {
+            "id": "RED_LEER3_EW",
+            "name": "62nd Ops Spt ASN-301 / INEW Surge (Anti-Rad & DF)",
+            "platform": "ASN-301 Loitering Anti-Rad + INEW",
+            "spanLabel": "15–28 km deep",
+            "role": "H-60 anti-radiation loiter hunting AN/TPQ-53 & Sentinel emitters paired with 18 km CSZ-181 jamming"
+          },
+          {
+            "id": "RED_ZALA_WHALE",
+            "name": "62-3 Recon CH-901 Loitering Swarm (Whale / Bitter)",
+            "platform": "CH-901 Loitering Munition Pod",
+            "spanLabel": "7–15 km fwd",
+            "role": "Frontal Blocking & High-Seam loitering swarm hunting Blue scouts and parked M1301 ISVs"
+          }
+        ]
+      },
+      "DISRUPTION": {
+        "spaceId": "FRONTAL_BLOCKING",
+        "spaceOrder": 2,
+        "spaceTitle": "Frontal Blocking Zone",
+        "label": "FRONTAL BLOCKING · 62nd Recon & CH-901",
+        "shortLabel": "FRONTAL BLOCKING",
+        "groupLabel": "Recon / Screen & Loitering Group",
+        "systems": "CSK-181 · JRVG-1 · CH-901 Swarms · FN-6"
+      },
+      "MAIN_DEFENSE": {
+        "spaceId": "FRONTIER_DEFENSE",
+        "spaceOrder": 3,
+        "spaceTitle": "Frontier Defense Zone",
+        "label": "FRONTIER DEFENSE · Frontier Def Grp & GBL-130",
+        "meLabel": "FRONTIER DEFENSE · Frontier Def Grp & GBL-130",
+        "seLabel": "HIGH-SEAM / FLANK BLOCK · 62-3 Mtn CAB (≤32°)",
+        "shortLabel": "FRONTIER DEFENSE",
+        "groupLabel": "Frontier Defense & High-Seam Blocking Group",
+        "systems": "GBL-130 · ZBD-04A · HJ-12 · ZTQ-15 (≤32°)"
+      },
+      "MAIN_DEFENSE_SE": {
+        "spaceId": "FRONTIER_HIGH_SEAM",
+        "spaceOrder": 3,
+        "spaceTitle": "Frontier High-Seam / Flank Zone",
+        "label": "HIGH-SEAM / FLANK BLOCK · 62-3 Mtn CAB (≤32°)",
+        "shortLabel": "HIGH-SEAM / FLANK BLOCK (≤32°)",
+        "groupLabel": "High-Seam Mountain Flank Blocking Group",
+        "systems": "ZTQ-15 (≤32°) · CSK-181 · HJ-12 · CH-901"
+      },
+      "STRIKING": {
+        "spaceId": "DEPTH_DEFENSE",
+        "spaceOrder": 4,
+        "spaceTitle": "Depth Defense Zone",
+        "label": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-4 CATK",
+        "shortLabel": "DEPTH DEFENSE & AFT-10 NLOS",
+        "groupLabel": "Depth NLOS Defilade & Counterattack Group",
+        "systems": "AFT-10 10km Fiber-Optic NLOS · ZTZ-99A Shock CATK"
+      },
+      "FIRES_SUPPORT": {
+        "spaceId": "REAR_DEFENSE",
+        "spaceOrder": 5,
+        "spaceTitle": "Rear Defense Zone",
+        "label": "REAR DEFENSE · Dispersed PCL-181/PHL-16 (55s) & ICP",
+        "shortLabel": "REAR DEFENSE & DISPERSED FIRES",
+        "groupLabel": "Firepower Strike, Air Defense & ICP C2 Group",
+        "systems": "3-Plt PCL-181 (40km) · PHL-16 (70km) · HQ-16FE/17A · ICP"
+      },
+      "SHIELDING": {
+        "spaceId": "FRONTAL_BLOCKING",
+        "spaceOrder": 2,
+        "spaceTitle": "Frontal Blocking Zone",
+        "label": "FRONTAL BLOCKING & BAIT · 62nd Recon & CH-901",
+        "shortLabel": "FRONTAL BLOCKING",
+        "groupLabel": "Frontal Blocking & Canalizing Group",
+        "systems": "CSK-181 · ZBL-08 Delay · CH-901 Swarms"
+      },
+      "CAR_STRIKE": {
+        "spaceId": "DEPTH_DEFENSE",
+        "spaceOrder": 4,
+        "spaceTitle": "Depth Defense Zone",
+        "label": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-4 CATK",
+        "shortLabel": "DEPTH DEFENSE & AFT-10 NLOS",
+        "groupLabel": "Depth Counterattack & NLOS Kill-Sack Group",
+        "systems": "ZTZ-99A Shock CATK · AFT-10 10km NLOS"
+      },
+      "FIXING_SBF": {
+        "spaceId": "FIX_BREACH_GRP",
+        "spaceOrder": 2,
+        "spaceTitle": "Fixing & Breaching Group",
+        "label": "FIX & BREACH GRP · GSL-130 (28m) & ZTQ-15 SBF",
+        "shortLabel": "FIX & BREACH GRP",
+        "groupLabel": "Fixing, 5km SBF & 120m Line-Charge Breach Group",
+        "systems": "GSL-130 (28m) · ZTZ-99A/ZTQ-15 SBF"
+      },
+      "MAIN_ASSAULT": {
+        "spaceId": "MAIN_ATTACK_GRP",
+        "spaceOrder": 3,
+        "spaceTitle": "Main Attack Group",
+        "label": "MAIN ATTACK GRP · 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)",
+        "shortLabel": "MAIN ATTACK GRP",
+        "groupLabel": "4:1 Armored Shock Rupture Group",
+        "systems": "ZTZ-99A (JD-3) · ZBD-04A (≤28°)"
+      },
+      "FOLLOW_SUPPORT": {
+        "spaceId": "FRONTIER_HIGH_SEAM",
+        "spaceOrder": 3,
+        "spaceTitle": "High-Seam & Follow Group",
+        "label": "HIGH-SEAM / FLANK GRP · 62-3 Mtn CAB (≤32°)",
+        "shortLabel": "HIGH-SEAM / FLANK (≤32°)",
+        "groupLabel": "18°–32° Shoulder & Follow-and-Support Group",
+        "systems": "ZTQ-15 (≤32°) · CSK-181 · CH-901"
+      },
+      "EXPLOIT_FORCE": {
+        "spaceId": "ICP_RESERVE_GRP",
+        "spaceOrder": 5,
+        "spaceTitle": "C2, Reserve & Exploitation Group",
+        "label": "ICP & SHOCK EXPLOIT · 62-4 Assault CAB (+16m)",
+        "shortLabel": "ICP & 62-4 EXPLOIT",
+        "groupLabel": "ICP Synchronization & 2nd-Echelon Shock Reserve",
+        "systems": "62-4 ZTZ-99A · PHL-16 70km · ICP C2"
+      },
+      "FEINT_FIX": {
+        "spaceId": "ISR_INEW_GRP",
+        "spaceOrder": 1,
+        "spaceTitle": "Deep ISR, INEW & Feint Group",
+        "label": "ISR/INEW & FEINT GRP · CSZ-181 & 62-1 Fixing",
+        "shortLabel": "ISR/INEW & FEINT",
+        "groupLabel": "H-60 System Paralysis & Corridor Feint Group",
+        "systems": "CSZ-181 (18km) · ASN-301 · ZBL-08"
+      },
+      "SEAM_INFIL": {
+        "spaceId": "FRONTIER_HIGH_SEAM",
+        "spaceOrder": 2,
+        "spaceTitle": "High-Seam Infiltration Group",
+        "label": "HIGH-SEAM INFIL GRP · 62-3 Mtn CAB (≤32°)",
+        "shortLabel": "HIGH-SEAM INFIL (≤32°)",
+        "groupLabel": "18°–32° Multi-Seam Mountain Infiltration Group",
+        "systems": "ZTQ-15 (≤32°) · CSK-181 · HJ-12 · CH-901"
+      },
+      "BYPASS_FORCE": {
+        "spaceId": "MAIN_ATTACK_GRP",
+        "spaceOrder": 3,
+        "spaceTitle": "Multi-Axis Bypass Group",
+        "label": "MULTI-AXIS BYPASS GRP · 62-1 / 62-2 & CH-901",
+        "shortLabel": "MULTI-AXIS BYPASS",
+        "groupLabel": "High-Tempo Flank Bypass & Loitering Strike Group",
+        "systems": "ZBL-08 / ZBD-04A · CH-901 · HQ-17A"
+      },
+      "byEnvelopeId": {
+        "ENV_DISRUPT": "FRONTAL BLOCKING · 62nd Recon & CH-901",
+        "ENV_MAIN_212": "FRONTIER DEFENSE · Frontier Def Grp & GBL-130",
+        "ENV_FLANK_213": "HIGH-SEAM / FLANK BLOCK · 62-3 Mtn CAB (≤32°)",
+        "ENV_CAR": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-4 CATK",
+        "ENV_FIRES": "REAR DEFENSE · Dispersed PCL-181/PHL-16 (55s) & ICP",
+        "ENV_SHIELD": "FRONTAL BLOCKING & BAIT · 62nd Recon & CH-901",
+        "ENV_STRIKE": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-2 Kill-Sack",
+        "ENV_FIX_BREACH": "FIX & BREACH GRP · GSL-130 (28m) & ZTQ-15 SBF",
+        "ENV_ASSAULT_212": "MAIN ATTACK GRP · 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)",
+        "ENV_FS_213": "HIGH-SEAM / FLANK GRP · 62-3 Mtn CAB (≤32°)",
+        "ENV_EXPLOIT_214": "ICP & SHOCK EXPLOIT · 62-4 Assault CAB (+16m)",
+        "ENV_FEINT_211": "ISR/INEW & FEINT GRP · CSZ-181 & 62-1 Fixing",
+        "ENV_SEAM_212": "HIGH-SEAM INFIL GRP · 62-3 Mtn CAB (≤32°)",
+        "ENV_BYPASS_213": "MULTI-AXIS BYPASS GRP · 62-1 / 62-2 & CH-901"
+      },
+      "byPostureAndId": {
+        "AREA_DEFENSE": {
+          "ENV_DISRUPT": "FRONTAL BLOCKING · 62nd Recon & CH-901",
+          "ENV_MAIN_212": "FRONTIER DEFENSE · Frontier Def Grp & GBL-130",
+          "ENV_FLANK_213": "HIGH-SEAM / FLANK BLOCK · 62-3 Mtn CAB (≤32°)",
+          "ENV_CAR": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-4 CATK",
+          "ENV_FIRES": "REAR DEFENSE · Dispersed PCL-181/PHL-16 (55s) & ICP"
+        },
+        "MOBILE_DEFENSE": {
+          "ENV_SHIELD": "FRONTAL BLOCKING & BAIT · 62nd Recon & CH-901",
+          "ENV_STRIKE": "FRONTIER / DEPTH KILL-SACK · AFT-10 10km NLOS & 62-2",
+          "ENV_CAR": "DEPTH DEFENSE · AFT-10 10km NLOS & 62-4 CATK",
+          "ENV_FIRES": "REAR DEFENSE · Dispersed PCL-181/PHL-16 (55s) & ICP"
+        },
+        "OFFENSE_INTEGRATED": {
+          "ENV_FIX_BREACH": "FIX & BREACH GRP · GSL-130 (28m) & ZTQ-15 SBF",
+          "ENV_ASSAULT_212": "MAIN ATTACK GRP · 62-2 Heavy CAB (ZTZ-99A / ZBD-04A)",
+          "ENV_FS_213": "HIGH-SEAM / FLANK GRP · 62-3 Mtn CAB (≤32°)",
+          "ENV_EXPLOIT_214": "ICP & SHOCK EXPLOIT · 62-4 Assault CAB (+16m)",
+          "ENV_FIRES": "FIREPOWER & AD GRP · Dispersed PCL-181/PHL-16 (55s)"
+        },
+        "OFFENSE_DISPERSED": {
+          "ENV_FEINT_211": "ISR/INEW & FEINT GRP · CSZ-181 & 62-1 Fixing",
+          "ENV_SEAM_212": "HIGH-SEAM INFIL GRP · 62-3 Mtn CAB (≤32°)",
+          "ENV_BYPASS_213": "MULTI-AXIS BYPASS GRP · 62-1 / 62-2 & CH-901",
+          "ENV_EXPLOIT_214": "ICP & DEPTH EXPLOIT · 62-4 Assault CAB (+18m)",
+          "ENV_FIRES": "DISPERSED FIREPOWER GRP · 3-Plt PCL-181/PHL-16 (55s)"
+        }
+      }
     }
   }
 }

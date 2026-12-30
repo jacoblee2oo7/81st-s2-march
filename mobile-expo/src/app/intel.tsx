@@ -31,6 +31,7 @@ import {
   aliasTextForThreatActor,
   dispatchMapCommand,
   getActiveThreatCatalog,
+  resolveActiveWargamePhysics,
   studyFocusState,
   useThreatActor,
   type CallLessonRecord,
@@ -645,19 +646,73 @@ function UnitDossierCard({
   }
 
   if (item.kind === 'DT') {
+    const dtKicker =
+      actor === 'OLVANA'
+        ? r.category === 'DEFENSE'
+          ? 'ATP 7-100.3 FIVE-SPACE DEFENSIVE ARCHITECTURE'
+          : 'ATP 7-100.3 OPERATIONAL SYSTEM FUNCTIONAL GROUPS'
+        : 'TC 7-100.2 THREE-ZONE DOCTRINAL GEOMETRY';
     return (
       <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
         <TacticalBadge label={`${r.category} · ${r.echelon_id}`} tone="emerald" />
         <Text style={styles.detTitle}>{r.name}</Text>
         <Text style={styles.detSub}>{`Citation: ${r.source_ref}`}</Text>
         <View style={styles.sectionBox}>
-          <Text style={styles.boxKicker}>SCALED DOCTRINAL ZONE GEOMETRY</Text>
+          <Text style={styles.boxKicker}>{dtKicker}</Text>
           <NativeDoctempZoneSvg doctemp={r} />
         </View>
         <View style={styles.sectionBox}>
           <Text style={styles.boxKicker}>DOCTRINAL SUMMARY</Text>
           <Text style={styles.bodyTxt}>{r.summary}</Text>
         </View>
+        {Array.isArray(r.spacing_rules) && r.spacing_rules.length > 0 ? (
+          <View style={styles.sectionBox}>
+            <Text style={styles.boxKicker}>OPERATIONAL ELEMENT & ZONE SPACING RULES</Text>
+            <View style={{ gap: 8 }}>
+              {r.spacing_rules.map(
+                (
+                  sr: NonNullable<DoctempRecord['spacing_rules']>[number],
+                  idx: number,
+                ) => {
+                  const fromLbl = String(sr.from_element || '').replace(/_/g, ' ');
+                  const toLbl = String(sr.to_element || '').replace(/_/g, ' ');
+                  const hasMin = typeof sr.min_km === 'number';
+                  const hasMax = typeof sr.max_km === 'number';
+                  const kmLabel =
+                    hasMin && hasMax
+                      ? sr.min_km === sr.max_km
+                        ? `${sr.min_km} km`
+                        : `${sr.min_km}–${sr.max_km} km`
+                      : hasMax
+                        ? `≤${sr.max_km} km`
+                        : hasMin
+                          ? `≥${sr.min_km} km`
+                          : 'DOCTRINAL';
+                  return (
+                    <View
+                      key={`${sr.from_element}-${sr.to_element}-${idx}`}
+                      style={styles.spacingRuleCard}>
+                      <View style={styles.spacingRuleTopRow}>
+                        <Text style={styles.spacingRulePairTxt}>
+                          {`${fromLbl} → ${toLbl}`}
+                        </Text>
+                        <View style={styles.spacingRuleKmBadge}>
+                          <Text style={styles.spacingRuleKmTxt}>{kmLabel}</Text>
+                        </View>
+                      </View>
+                      {sr.notes ? (
+                        <Text style={styles.spacingRuleNotesTxt}>{sr.notes}</Text>
+                      ) : null}
+                      {sr.citation ? (
+                        <Text style={styles.spacingRuleCiteTxt}>{`Ref: ${sr.citation}`}</Text>
+                      ) : null}
+                    </View>
+                  );
+                },
+              )}
+            </View>
+          </View>
+        ) : null}
       </TacticalGlassView>
     );
   }
@@ -705,17 +760,40 @@ function UnitDossierCard({
     );
   }
 
+  const fpPhys =
+    item.kind === 'FP' && r.force_id ? resolveActiveWargamePhysics(actor, r.force_id) : null;
+
   return (
     <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
       <TacticalBadge label={item.badge} tone={item.tone} />
       <Text style={styles.detTitle}>{item.title}</Text>
       <Text style={styles.detSub}>{item.sub}</Text>
+      {fpPhys ? (
+        <View style={styles.kvGrid}>
+          <View style={styles.kvCell}>
+            <Text style={styles.kvK}>Slope Ceiling</Text>
+            <Text style={styles.kvV}>{fpPhys.climbLabel}</Text>
+          </View>
+          <View style={styles.kvCell}>
+            <Text style={styles.kvK}>Fires & Scoot</Text>
+            <Text style={styles.kvV}>{fpPhys.firesLabel}</Text>
+          </View>
+          <View style={styles.kvCell}>
+            <Text style={styles.kvK}>EW / INEW Dome</Text>
+            <Text style={styles.kvV}>{fpPhys.ewLabel}</Text>
+          </View>
+          <View style={styles.kvCell}>
+            <Text style={styles.kvK}>Breach / C2 Cliff</Text>
+            <Text style={styles.kvV}>{`${fpPhys.breachDelayMin}m · ${fpPhys.ewKillDrag.toFixed(2)}×`}</Text>
+          </View>
+        </View>
+      ) : null}
       <View style={styles.sectionBox}>
         <Text style={styles.bodyTxt}>{r.notes || r.summary || ''}</Text>
       </View>
       {r.force_id ? (
         <TacticalPillButton
-          label={`Load ${r.force_id} on Live Map →`}
+          label={`Load ${fpPhys ? fpPhys.shortPill : r.force_id} on Live Map →`}
           ember
           onPress={() => {
             dispatchMapCommand({ type: 'SET_VARIANT', variant: r.force_id });
@@ -875,5 +953,48 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 13.8,
     fontWeight: '800',
+  },
+  spacingRuleCard: {
+    padding: 10,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.25)',
+    gap: 5,
+  },
+  spacingRuleTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  spacingRulePairTxt: {
+    flex: 1,
+    color: '#ffffff',
+    fontSize: 12.6,
+    fontWeight: '800',
+  },
+  spacingRuleKmBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(234, 88, 12, 0.26)',
+    borderWidth: 1,
+    borderColor: '#fdba74',
+  },
+  spacingRuleKmTxt: {
+    color: '#fef3c7',
+    fontSize: 11.8,
+    fontWeight: '800',
+  },
+  spacingRuleNotesTxt: {
+    color: '#f5f0e6',
+    fontSize: 13.2,
+    lineHeight: 18.8,
+  },
+  spacingRuleCiteTxt: {
+    color: '#93c5fd',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });
