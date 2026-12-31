@@ -2891,28 +2891,33 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
       c.fillStyle = "#f87171";
       c.fill();
 
-      // Midpoint swath summary badge
+      // Midpoint swath summary badge (drawn above passive map labels, clamped inside viewport)
       const tr = _cofmState.lastTransect;
       if (tr) {
         const mx = (spA[0] + spB[0]) * 0.5;
         const my = (spA[1] + spB[1]) * 0.5;
         const dzSign = tr.deltaElevM >= 0 ? "+" : "";
-        const sumTxt = `COFM ${tr.distKm}km · ΔZ ${dzSign}${Math.round(tr.deltaElevM)}m · Crag ${tr.cragPct18}% · ${tr.frontageM}m Swath`;
+        const sumTxt =
+          viewW && viewW < 480
+            ? `COFM ${tr.distKm}km · ΔZ ${dzSign}${Math.round(tr.deltaElevM)}m · ${tr.frontageM}m Swath`
+            : `COFM ${tr.distKm}km · ΔZ ${dzSign}${Math.round(tr.deltaElevM)}m · Crag ${tr.cragPct18}% · ${tr.frontageM}m Swath`;
         c.font = "800 11.5px ui-monospace, Menlo, monospace";
         const tw = c.measureText(sumTxt).width + 16;
         const th = 22;
-        c.fillStyle = "rgba(15, 23, 42, 0.94)";
+        const boxX = viewW ? Math.max(8, Math.min(viewW - tw - 8, mx - tw * 0.5)) : mx - tw * 0.5;
+        const boxY = my - th * 0.5;
+        c.fillStyle = "rgba(15, 23, 42, 0.97)";
         c.strokeStyle = "#f59e0b";
         c.lineWidth = 1.6;
         c.beginPath();
-        if (typeof c.roundRect === "function") c.roundRect(mx - tw * 0.5, my - th * 0.5, tw, th, 7);
-        else c.rect(mx - tw * 0.5, my - th * 0.5, tw, th);
+        if (typeof c.roundRect === "function") c.roundRect(boxX, boxY, tw, th, 7);
+        else c.rect(boxX, boxY, tw, th);
         c.fill();
         c.stroke();
         c.fillStyle = "#fef3c7";
         c.textAlign = "center";
         c.textBaseline = "middle";
-        c.fillText(sumTxt, mx, my + 0.5);
+        c.fillText(sumTxt, boxX + tw * 0.5, boxY + th * 0.5 + 0.5);
       }
     }
     if (ptA) {
@@ -4136,15 +4141,14 @@ def patch_mobile_html_for_opaa_engine(mob_src: str) -> str:
           if (state.activeTool === "op") {""",
         ),
         (
-            """          if (extStep4) {
-            extStep4.drawAllRehearsalOverlays(ctx, frameData);
-          }""",
-            """          if (extStep4) {
-            extStep4.drawAllRehearsalOverlays(ctx, frameData);
-          }
-          if (typeof window.__drawCofm2dOverlay === "function") {
-            window.__drawCofm2dOverlay(ctx, worldToScreen, pxPerM(), viewW, viewH);
-          }""",
+            """        // 22. #4 Shift+Drag Caliper / LOS Line
+        let calResult = null;""",
+            """        if (typeof window.__drawCofm2dOverlay === "function") {
+          window.__drawCofm2dOverlay(ctx, worldToScreen, pxPerM(), viewW, viewH);
+        }
+
+        // 22. #4 Shift+Drag Caliper / LOS Line
+        let calResult = null;""",
         ),
         (
             """      }
