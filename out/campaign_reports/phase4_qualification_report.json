@@ -1,0 +1,189 @@
+{
+  "foundation_db_sha256_verified": "8ff99cc32dc4fa87c9aa05f94bab34720b32d91f1b90501525b48a613975617a",
+  "scenarios": [
+    {
+      "scenario_id": "C1_LIVE_PIN_AND_BDA_DELTA",
+      "all_hard_gates_passed": true,
+      "qa_gates": [
+        {
+          "gate_id": "STATE_DB_INTEGRITY",
+          "passed": true,
+          "metric": "fk_err=0, snaps=3"
+        },
+        {
+          "gate_id": "BDA_MONOTONIC_CONSERVATION",
+          "passed": true,
+          "metric": "events=1, destroyed=5"
+        },
+        {
+          "gate_id": "SIGHTING_PIN_EXACT_LOCK",
+          "passed": true,
+          "metric": "pins_verified=1"
+        },
+        {
+          "gate_id": "PHASE_TRANSITION_DOCTRINE",
+          "passed": true,
+          "metric": "phases=[1]"
+        },
+        {
+          "gate_id": "ALL_PHASE_SITTMP_AND_WARGAME_GATES",
+          "passed": true,
+          "metric": "checked=1"
+        },
+        {
+          "gate_id": "LIVE_RECOMPILE_LATENCY_AND_DIFF",
+          "passed": true,
+          "metric": "max_ms=583.6, diffs=2"
+        },
+        {
+          "gate_id": "MULTI_ECHELON_PARITY_AND_CARRYOVER",
+          "passed": true,
+          "metric": "days=1, bn_slices=5, 1ME_disjoint=100%, parity=0_btg_mismatch"
+        }
+      ],
+      "diffs": [
+        "PIN_SIGHTING(BN_211_APC@H+28): Red=77.1%->77.1%, Blue=100.0%->100.0%, RCP=0.84->0.84, FrontDF=58.1%->57.8%",
+        "LOG_BDA(BN_211_APC@H+30): Red=77.1%->65.1%, Blue=100.0%->100.0%, RCP=0.84->0.95, FrontDF=57.8%->57.8%"
+      ],
+      "final_blue_slant_pct": 100.0,
+      "final_red_slant_pct": 65.1,
+      "multi_echelon_summary": {
+        "day_codes": [
+          "D+1"
+        ],
+        "total_days": 1,
+        "echelon_parity_verified": true,
+        "bda_carryover_monotonic": true,
+        "unity_of_effort_verified": true,
+        "disjoint_red_partition_verified": true,
+        "multi_echelon_json": "out/campaign_reports/C1_LIVE_PIN_AND_BDA_DELTA_multi_echelon.json"
+      }
+    },
+    {
+      "scenario_id": "C2_48HR_SEC_ZONE_TO_MAIN_DEF_ADAPTATION",
+      "all_hard_gates_passed": true,
+      "qa_gates": [
+        {
+          "gate_id": "STATE_DB_INTEGRITY",
+          "passed": true,
+          "metric": "fk_err=0, snaps=5"
+        },
+        {
+          "gate_id": "BDA_MONOTONIC_CONSERVATION",
+          "passed": true,
+          "metric": "events=6, destroyed=12"
+        },
+        {
+          "gate_id": "SIGHTING_PIN_EXACT_LOCK",
+          "passed": true,
+          "metric": "pins_verified=1"
+        },
+        {
+          "gate_id": "PHASE_TRANSITION_DOCTRINE",
+          "passed": true,
+          "metric": "phases=[0, 1]"
+        },
+        {
+          "gate_id": "ALL_PHASE_SITTMP_AND_WARGAME_GATES",
+          "passed": true,
+          "metric": "checked=2"
+        },
+        {
+          "gate_id": "LIVE_RECOMPILE_LATENCY_AND_DIFF",
+          "passed": true,
+          "metric": "max_ms=602.8, diffs=3"
+        },
+        {
+          "gate_id": "MULTI_ECHELON_PARITY_AND_CARRYOVER",
+          "passed": true,
+          "metric": "days=2, bn_slices=10, 1ME_disjoint=100%, parity=0_btg_mismatch"
+        }
+      ],
+      "diffs": [
+        "PIN_SIGHTING(BN_211_APC@H+12): Red=77.1%->77.1%, Blue=100.0%->100.0%, RCP=0.84->0.84, FrontDF=80.3%->30.4%",
+        "LOG_BDA(BN_211_APC@H+16): Red=77.1%->73.3%, Blue=100.0%->98.9%, RCP=0.84->0.87, FrontDF=30.4%->30.4%",
+        "LOG_BDA(BN_213_APC@H+38): Red=73.3%->41.1%, Blue=98.9%->98.9%, RCP=0.87->1.52, FrontDF=58.1%->58.1%"
+      ],
+      "final_blue_slant_pct": 98.9,
+      "final_red_slant_pct": 41.1,
+      "multi_echelon_summary": {
+        "day_codes": [
+          "D+0",
+          "D+1"
+        ],
+        "total_days": 2,
+        "echelon_parity_verified": true,
+        "bda_carryover_monotonic": true,
+        "unity_of_effort_verified": true,
+        "disjoint_red_partition_verified": true,
+        "multi_echelon_json": "out/campaign_reports/C2_48HR_SEC_ZONE_TO_MAIN_DEF_ADAPTATION_multi_echelon.json"
+      }
+    },
+    {
+      "scenario_id": "C3_FULL_96HR_NTC_CAMPAIGN_ARC",
+      "all_hard_gates_passed": true,
+      "qa_gates": [
+        {
+          "gate_id": "STATE_DB_INTEGRITY",
+          "passed": true,
+          "metric": "fk_err=0, snaps=11"
+        },
+        {
+          "gate_id": "BDA_MONOTONIC_CONSERVATION",
+          "passed": true,
+          "metric": "events=24, destroyed=19"
+        },
+        {
+          "gate_id": "SIGHTING_PIN_EXACT_LOCK",
+          "passed": true,
+          "metric": "pins_verified=3"
+        },
+        {
+          "gate_id": "PHASE_TRANSITION_DOCTRINE",
+          "passed": true,
+          "metric": "phases=[0, 1, 2, 3]"
+        },
+        {
+          "gate_id": "ALL_PHASE_SITTMP_AND_WARGAME_GATES",
+          "passed": true,
+          "metric": "checked=4"
+        },
+        {
+          "gate_id": "LIVE_RECOMPILE_LATENCY_AND_DIFF",
+          "passed": true,
+          "metric": "max_ms=584.8, diffs=7"
+        },
+        {
+          "gate_id": "MULTI_ECHELON_PARITY_AND_CARRYOVER",
+          "passed": true,
+          "metric": "days=4, bn_slices=20, 1ME_disjoint=100%, parity=0_btg_mismatch"
+        }
+      ],
+      "diffs": [
+        "PIN_SIGHTING(BN_211_APC@H+10): Red=77.1%->77.1%, Blue=100.0%->100.0%, RCP=0.84->0.84, FrontDF=80.3%->30.4%",
+        "LOG_BDA(BN_211_APC@H+18): Red=77.1%->73.3%, Blue=100.0%->98.2%, RCP=0.84->0.86, FrontDF=30.4%->30.4%",
+        "LOG_BDA(BN_213_APC@H+38): Red=73.3%->25.1%, Blue=98.2%->94.1%, RCP=0.86->2.34, FrontDF=58.1%->51.2%",
+        "PIN_SIGHTING(BN_241_TK@H+54): Red=69.7%->69.7%, Blue=94.1%->94.1%, RCP=1.28->1.28, FrontDF=46.7%->53.4%",
+        "LOG_BDA(BN_242_TK@H+64): Red=69.7%->28.9%, Blue=94.1%->89.5%, RCP=1.28->3.50, FrontDF=53.4%->53.4%",
+        "PIN_SIGHTING(BN_121_MTZD@H+80): Red=71.9%->71.9%, Blue=89.5%->89.5%, RCP=1.29->1.29, FrontDF=15.2%->6.2%",
+        "LOG_BDA(BN_125_FA@H+86): Red=71.9%->50.2%, Blue=89.5%->87.7%, RCP=1.29->1.88, FrontDF=6.2%->6.2%"
+      ],
+      "final_blue_slant_pct": 87.7,
+      "final_red_slant_pct": 50.2,
+      "multi_echelon_summary": {
+        "day_codes": [
+          "D+0",
+          "D+1",
+          "D+2",
+          "D+3"
+        ],
+        "total_days": 4,
+        "echelon_parity_verified": true,
+        "bda_carryover_monotonic": true,
+        "unity_of_effort_verified": true,
+        "disjoint_red_partition_verified": true,
+        "multi_echelon_json": "out/campaign_reports/C3_FULL_96HR_NTC_CAMPAIGN_ARC_multi_echelon.json"
+      }
+    }
+  ]
+}

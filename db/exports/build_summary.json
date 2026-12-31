@@ -1,0 +1,45 @@
+{
+  "db_path": "db/ntc_ipb_foundation.sqlite",
+  "fk_check_errors": 0,
+  "db1_counts": {
+    "echelon_geometry_norms": 13,
+    "doctemp_templates": 8,
+    "doctemp_spacing_rules": 34,
+    "doctemp_contact_layers": 17,
+    "doctemp_dsm_rules": 7
+  },
+  "db2_counts": {
+    "vehicles": 40,
+    "force_profiles": 6,
+    "force_profile_equipment": 40
+  },
+  "db2b_counts": {
+    "orbat_units": 154,
+    "orbat_unit_equipment": 216
+  },
+  "db3_counts": {
+    "key_terrain": 16,
+    "msr_routes": 13,
+    "air_corridors": 14,
+    "mobility_corridors": 32,
+    "mc_vehicle_trafficability": 224,
+    "mc_graph_edges": 33
+  },
+  "db4_counts": {
+    "avenues_of_approach": 8,
+    "aa_corridor_sequence": 42,
+    "call_lessons": 16,
+    "aa_call_mappings": 24,
+    "mbct_isv_deltas": 18,
+    "quadrant_nais": 60
+  },
+  "exports": {
+    "db1_doctemps.json": "db/exports/db1_doctemps.json",
+    "db2_vehicles.json": "db/exports/db2_vehicles.json",
+    "db2b_orbat.json": "db/exports/db2b_orbat.json",
+    "db3_mobility_corridors.json": "db/exports/db3_mobility_corridors.json",
+    "db4_avenues_call.json": "db/exports/db4_avenues_call.json",
+    "db3_db4_theater_corridors.geojson": "db/exports/db3_db4_theater_corridors.geojson"
+  },
+  "theater_atlas_png": "out/ntc_theater_mc_aa_atlas.png"
+}

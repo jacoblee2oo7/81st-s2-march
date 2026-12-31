@@ -1,0 +1,316 @@
+{
+  "type": "FeatureCollection",
+  "name": "NTC_Numbered_Key_Terrain_K1_K16",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::6340"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K1",
+        "Name": "Razish",
+        "MGRS": "11S NV 440 101",
+        "Description": "DECISIVE KEY TERRAIN. Primary urban training complex, provincial capital & government center.",
+        "Decisive_Terrain": "YES",
+        "Lidar_Elev_m": 635.2,
+        "Lidar_Elev_ft": 2084.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          544000.0,
+          3910100.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K2",
+        "Name": "Crash Hill OP Peak",
+        "MGRS": "11S NV 369 067",
+        "Description": "Dominant high ground observation post controlling Central Corridor western ingress.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 754.87,
+        "Lidar_Elev_ft": 2476.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          536900.0,
+          3906682.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K3",
+        "Name": "TV Hill Peak (Retrans)",
+        "MGRS": "11S NV 308 040",
+        "Description": "Primary brigade communications relay & observation node controlling western passes.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 763.0,
+        "Lidar_Elev_ft": 2503.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          530792.0,
+          3903965.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K4",
+        "Name": "Whale Gap Chokepoint",
+        "MGRS": "11S NV 471 988",
+        "Description": "DECISIVE KEY TERRAIN. Critical maneuver chokepoint between Whale Mountain and Tiefort Ridge.",
+        "Decisive_Terrain": "YES",
+        "Lidar_Elev_m": 885.4,
+        "Lidar_Elev_ft": 2904.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          547139.0,
+          3898792.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K5",
+        "Name": "Debnam Pass",
+        "MGRS": "11S NV 323 058",
+        "Description": "Key mountain pass controlling armor entry from Bicycle Lake into Central Corridor.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 735.76,
+        "Lidar_Elev_ft": 2413.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          532300.0,
+          3905877.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K6",
+        "Name": "Granite Pass",
+        "MGRS": "11S NV 472 183",
+        "Description": "Northern Corridor 220m defile controlling entry into Drinkwater Basin.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 1001.83,
+        "Lidar_Elev_ft": 3286.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          547202.0,
+          3918298.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K7",
+        "Name": "Pioneer Pass",
+        "MGRS": "11S NU 195 920",
+        "Description": "Southwestern pass controlling flank access to MSR Nelson and Goldstone.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 968.83,
+        "Lidar_Elev_ft": 3178.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          519540.0,
+          3892004.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K8",
+        "Name": "CHOD Hill Peak",
+        "MGRS": "11S NV 414 107",
+        "Description": "Central Corridor dominant high ground directly overlooking Razish northwest approaches.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 990.7,
+        "Lidar_Elev_ft": 3250.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          541378.0,
+          3910666.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K9",
+        "Name": "Iron Triangle Ridge System",
+        "MGRS": "11S NV 428 162",
+        "Description": "Tactical tri-corridor ridge system controlling northern maneuver axes.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 820.0,
+        "Lidar_Elev_ft": 2690.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          542801.0,
+          3916185.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K10",
+        "Name": "FOB Denver",
+        "MGRS": "11S NV 316 081",
+        "Description": "Forward Operating Base Denver & northwest logistics node.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 910.04,
+        "Lidar_Elev_ft": 2985.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          531600.0,
+          3908121.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K11",
+        "Name": "FOB Miami",
+        "MGRS": "11S NV 457 052",
+        "Description": "Forward Operating Base Miami & eastern logistics node.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 907.14,
+        "Lidar_Elev_ft": 2976.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          545700.0,
+          3905232.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K12",
+        "Name": "FOB Santa Fe",
+        "MGRS": "11S NV 243 937",
+        "Description": "Forward Operating Base Santa Fe & southern logistics staging hub.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 960.02,
+        "Lidar_Elev_ft": 3149.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          524345.0,
+          3893737.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K13",
+        "Name": "RUBA (Bivouac Staging Area)",
+        "MGRS": "11S NV 309 006",
+        "Description": "Rotational Unit Bivouac Area & main brigade tactical staging base.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 780.2,
+        "Lidar_Elev_ft": 2559.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          530936.0,
+          3900596.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K14",
+        "Name": "Tiefort Mountain Peak (Elev: 1542m)",
+        "MGRS": "11S NV 4035 0450",
+        "Description": "DECISIVE KEY TERRAIN. True summit peak of Tiefort Mountain (1,542m elevation), dominant terrain mass in AO.",
+        "Decisive_Terrain": "YES",
+        "Lidar_Elev_m": 1543.18,
+        "Lidar_Elev_ft": 5062.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          540348.0,
+          3904505.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K15",
+        "Name": "Bicycle Lake Airfield & Playa",
+        "MGRS": "11S NV 331 042",
+        "Description": "Major dry lakebed, tactical aviation facility (AAF), and mobility hub.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 765.03,
+        "Lidar_Elev_ft": 2509.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          533132.0,
+          3904207.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Designator": "K16",
+        "Name": "Drinkwater Lake Basin",
+        "MGRS": "11S NV 414 284",
+        "Description": "Northern dry lakebed & northern disruption zone staging area.",
+        "Decisive_Terrain": "NO",
+        "Lidar_Elev_m": 1492.21,
+        "Lidar_Elev_ft": 4895.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          541378.0,
+          3928373.0
+        ]
+      }
+    }
+  ]
+}

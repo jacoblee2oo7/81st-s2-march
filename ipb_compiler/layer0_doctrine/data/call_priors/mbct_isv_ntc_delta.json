@@ -1,0 +1,89 @@
+[
+  {
+    "id": "MBCT_DELTA_01",
+    "title": "Retain/Boost EW/DF Hunting of Distributed MBCT VHF & MFRC Nets",
+    "target_call_rule_id": "CALL_NTC_04",
+    "action": "boost",
+    "weight_multiplier": 1.18,
+    "adaptation_phase": "both",
+    "isv_rationale": "First MBCT at NTC depends heavily on distributed VHF/Starshield/MFRC links across dismounted pods; Red EW retention & boosting remains critical from Day 1.",
+    "effect_params": {
+      "ew_mask_priority": 1.18
+    }
+  },
+  {
+    "id": "MBCT_DELTA_02",
+    "title": "Boost 90s Indirect/HE-VT Fires vs Soft-Skinned ISVs & Dismount Pockets",
+    "target_call_rule_id": "CALL_NTC_02",
+    "action": "boost",
+    "weight_multiplier": 1.20,
+    "adaptation_phase": "both",
+    "isv_rationale": "ISVs carry zero armor against 120mm/152mm HE-VT airburst; Red prioritizes rapid fire-on-dismount pockets while remaining defilade-masked.",
+    "effect_params": {
+      "fires_defilade_boost": 0.25
+    }
+  },
+  {
+    "id": "MBCT_DELTA_03",
+    "title": "Attenuate Valley-Floor Breach Assumption (MBCT ISV High-Speed Bypass Divergence)",
+    "target_call_rule_id": "CALL_NTC_06",
+    "action": "attenuate",
+    "weight_multiplier": 0.35,
+    "adaptation_phase": "adapted_mbct",
+    "isv_rationale": "On Day 1 Red still over-indexes on ABCT/SBCT valley MSRs (weight 0.85x); once Adapted, Red drops valley tunnel-vision (0.35x) because ISVs dismount 2.5km short and infiltrate 18-34 deg wadis/saddles.",
+    "effect_params": {
+      "unadapted_multiplier": 0.90,
+      "valley_ea_bias_scale": 0.35
+    }
+  },
+  {
+    "id": "MBCT_DELTA_04",
+    "title": "Attenuate Slow ABCT Breach Timing for CAR Counterattack",
+    "target_call_rule_id": "CALL_NTC_08",
+    "action": "attenuate",
+    "weight_multiplier": 0.30,
+    "adaptation_phase": "adapted_mbct",
+    "isv_rationale": "Unarmored ISVs move 48-80 km/h and avoid frontal mine-roller battles; heavy tracked CAR staged purely for slow valley breaches arrives late unless pushed to flank axes.",
+    "effect_params": {
+      "unadapted_multiplier": 0.92,
+      "prefer_faster_car_dash": true
+    }
+  },
+  {
+    "id": "MBCT_DELTA_05",
+    "title": "Enemy Vote: Widen Lateral Security & Flank Screens Against ISV Turning Basins",
+    "target_call_rule_id": null,
+    "action": "add_counter",
+    "weight_multiplier": 1.15,
+    "adaptation_phase": "adapted_mbct",
+    "isv_rationale": "Once 11th ACR detects ISVs using wide flanking basins (e.g., turning north past Tiefort toward NAI 312 / Siberia instead of funneling into K4), Red pushes screens 12-18% wider laterally.",
+    "effect_params": {
+      "dfs_lateral_expand_frac": 0.14,
+      "flank_coverage_bonus": 0.55
+    }
+  },
+  {
+    "id": "MBCT_DELTA_06",
+    "title": "Enemy Vote: Pivot Scatterable UMZ & Overwatch Toward Wadi Mouths & Dismount Pockets",
+    "target_call_rule_id": null,
+    "action": "add_counter",
+    "weight_multiplier": 1.10,
+    "adaptation_phase": "adapted_mbct",
+    "isv_rationale": "Adapting to 2.5km ISV dismount standoffs, Red shifts obstacles, mortars, and ATR overwatch to cover wadi exits and ridge-shoulder approach seams.",
+    "effect_params": {
+      "dismount_pocket_interdict_bonus": 0.45
+    }
+  },
+  {
+    "id": "MBCT_DELTA_07",
+    "title": "Enemy Vote: Prioritize Thermal UAS/EW Cueing Along Secondary Mountain Trails",
+    "target_call_rule_id": null,
+    "action": "add_counter",
+    "weight_multiplier": 1.05,
+    "adaptation_phase": "adapted_mbct",
+    "isv_rationale": "Red reallocates Orlan-10/ZALA GCS coverage north/flank to catch quiet dismounted Javelin/MFRC foot trails crossing saddles.",
+    "effect_params": {
+      "flank_ew_uas_bonus": 0.35
+    }
+  }
+]

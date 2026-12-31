@@ -1,0 +1,580 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:26911"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          544100.0,
+          3907400.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_211_APC",
+        "short_label": "211th APC BN",
+        "doctrinal_slot": "MDF_1ST_ECH",
+        "bda_pct": 6.3,
+        "status": "confirmed",
+        "mgrs": "11S NV 4410 0740",
+        "hvt_score": 4.1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          547050.0,
+          3906050.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_212_APC",
+        "short_label": "212th APC BN",
+        "doctrinal_slot": "MDF_1ST_ECH",
+        "bda_pct": 83.9,
+        "status": "templated",
+        "mgrs": "11S NV 4705 0605",
+        "hvt_score": 56.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          547650.0,
+          3910050.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_213_APC",
+        "short_label": "213th APC BN",
+        "doctrinal_slot": "MDF_DEPTH",
+        "bda_pct": 87.1,
+        "status": "templated",
+        "mgrs": "11S NV 4765 1005",
+        "hvt_score": 57.2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          544250.0,
+          3909850.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "CO_21_EN",
+        "short_label": "21st Engr Co",
+        "doctrinal_slot": "ENGR_OBSTACLE",
+        "bda_pct": 100.0,
+        "status": "templated",
+        "mgrs": "11S NV 4425 0985",
+        "hvt_score": 71.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          539750.0,
+          3909850.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "CO_21_REC",
+        "short_label": "21st Recon Co",
+        "doctrinal_slot": "BTG_RECON",
+        "bda_pct": 67.9,
+        "status": "templated",
+        "mgrs": "11S NV 3975 0985",
+        "hvt_score": 60.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          531450.0,
+          3905250.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_2_REC",
+        "short_label": "2nd REC BN (DTG)",
+        "doctrinal_slot": "DTG_RECON",
+        "bda_pct": 77.3,
+        "status": "templated",
+        "mgrs": "11S NV 3145 0525",
+        "hvt_score": 71.7
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          547950.0,
+          3912050.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_21_AT",
+        "short_label": "21st AT BN (ATR)",
+        "doctrinal_slot": "ATR_OVERWATCH",
+        "bda_pct": 75.0,
+        "status": "templated",
+        "mgrs": "11S NV 4795 1205",
+        "hvt_score": 64.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          551050.0,
+          3911250.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_214_TK",
+        "short_label": "214th Tank BN (+)",
+        "doctrinal_slot": "CAR",
+        "bda_pct": 80.5,
+        "status": "templated",
+        "mgrs": "11S NV 5105 1125",
+        "hvt_score": 74.2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          549650.0,
+          3912750.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_21_AD",
+        "short_label": "21st AD BN (+)",
+        "doctrinal_slot": "SHORAD",
+        "bda_pct": 52.5,
+        "status": "templated",
+        "mgrs": "11S NV 4965 1275",
+        "hvt_score": 63.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          549950.0,
+          3908050.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BN_21_FA",
+        "short_label": "21st FA BN (+)",
+        "doctrinal_slot": "DS_ARTY",
+        "bda_pct": 72.5,
+        "status": "templated",
+        "mgrs": "11S NV 4995 0805",
+        "hvt_score": 76.8
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          550750.0,
+          3907150.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "DET_21_EW",
+        "short_label": "21st EW/UAS [Att]",
+        "doctrinal_slot": "EW_UAS",
+        "bda_pct": 100.0,
+        "status": "templated",
+        "mgrs": "11S NV 5075 0715",
+        "hvt_score": 86.0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          551650.0,
+          3909550.0
+        ]
+      },
+      "properties": {
+        "feature_kind": "OPFOR_UNIT",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "hour_h": 30.0,
+        "unit_id": "BTG_21_MECH_APC_TOC",
+        "short_label": "21st MECH APC BTG TOC",
+        "doctrinal_slot": "TOC",
+        "bda_pct": 65.1,
+        "status": "templated",
+        "mgrs": "11S NV 5165 0955",
+        "hvt_score": 62.5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            530850.0,
+            3901350.0
+          ],
+          [
+            531050.0,
+            3901350.0
+          ],
+          [
+            531250.0,
+            3901350.0
+          ],
+          [
+            531450.0,
+            3901350.0
+          ],
+          [
+            531650.0,
+            3901350.0
+          ],
+          [
+            531850.0,
+            3901350.0
+          ],
+          [
+            532050.0,
+            3901350.0
+          ],
+          [
+            532250.0,
+            3901350.0
+          ],
+          [
+            532450.0,
+            3901350.0
+          ],
+          [
+            532650.0,
+            3901350.0
+          ],
+          [
+            532850.0,
+            3901350.0
+          ],
+          [
+            533050.0,
+            3901150.0
+          ],
+          [
+            533250.0,
+            3900950.0
+          ],
+          [
+            533450.0,
+            3900950.0
+          ],
+          [
+            533650.0,
+            3900950.0
+          ],
+          [
+            533850.0,
+            3900750.0
+          ],
+          [
+            534050.0,
+            3900750.0
+          ],
+          [
+            534250.0,
+            3900750.0
+          ],
+          [
+            534450.0,
+            3900750.0
+          ],
+          [
+            534650.0,
+            3900750.0
+          ],
+          [
+            534850.0,
+            3900750.0
+          ],
+          [
+            535050.0,
+            3900750.0
+          ],
+          [
+            535250.0,
+            3900750.0
+          ],
+          [
+            535450.0,
+            3900750.0
+          ],
+          [
+            535650.0,
+            3900750.0
+          ],
+          [
+            535850.0,
+            3900950.0
+          ],
+          [
+            536050.0,
+            3901150.0
+          ],
+          [
+            536250.0,
+            3901350.0
+          ],
+          [
+            536450.0,
+            3901550.0
+          ],
+          [
+            536650.0,
+            3901750.0
+          ],
+          [
+            536850.0,
+            3901950.0
+          ],
+          [
+            537050.0,
+            3902150.0
+          ],
+          [
+            537250.0,
+            3902350.0
+          ],
+          [
+            537250.0,
+            3902550.0
+          ],
+          [
+            537250.0,
+            3902750.0
+          ],
+          [
+            537250.0,
+            3902950.0
+          ],
+          [
+            537250.0,
+            3903150.0
+          ],
+          [
+            537450.0,
+            3903350.0
+          ],
+          [
+            537450.0,
+            3903550.0
+          ],
+          [
+            537450.0,
+            3903750.0
+          ],
+          [
+            537450.0,
+            3903950.0
+          ],
+          [
+            537450.0,
+            3904150.0
+          ],
+          [
+            537250.0,
+            3904350.0
+          ],
+          [
+            537250.0,
+            3904550.0
+          ],
+          [
+            537250.0,
+            3904750.0
+          ],
+          [
+            537250.0,
+            3904950.0
+          ],
+          [
+            537450.0,
+            3905150.0
+          ],
+          [
+            537650.0,
+            3905350.0
+          ],
+          [
+            537850.0,
+            3905550.0
+          ],
+          [
+            538050.0,
+            3905550.0
+          ],
+          [
+            538250.0,
+            3905750.0
+          ],
+          [
+            538450.0,
+            3905950.0
+          ],
+          [
+            538650.0,
+            3906150.0
+          ],
+          [
+            538850.0,
+            3906350.0
+          ],
+          [
+            539050.0,
+            3906350.0
+          ],
+          [
+            539250.0,
+            3906550.0
+          ],
+          [
+            539450.0,
+            3906750.0
+          ],
+          [
+            539650.0,
+            3906750.0
+          ],
+          [
+            539850.0,
+            3906750.0
+          ],
+          [
+            540050.0,
+            3906950.0
+          ],
+          [
+            540250.0,
+            3906950.0
+          ],
+          [
+            540450.0,
+            3906950.0
+          ],
+          [
+            540650.0,
+            3907150.0
+          ],
+          [
+            540850.0,
+            3907150.0
+          ],
+          [
+            541050.0,
+            3907150.0
+          ],
+          [
+            541250.0,
+            3907350.0
+          ],
+          [
+            541450.0,
+            3907150.0
+          ],
+          [
+            541450.0,
+            3906950.0
+          ],
+          [
+            541650.0,
+            3906950.0
+          ]
+        ]
+      },
+      "properties": {
+        "feature_kind": "ISV_BYPASS_ROUTE",
+        "phase_idx": 1,
+        "phase_code": "P1_D1_MAIN_DEFENSE",
+        "day_code": "D+1",
+        "hour_h": 30.0,
+        "bypass_df_pct": 0.0,
+        "verdict": "CLEAN_BYPASS_FOUND"
+      }
+    }
+  ]
+}

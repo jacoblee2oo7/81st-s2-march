@@ -1,0 +1,219 @@
+{
+  "id": "BTG_ORDER_OF_MARCH_MOVEMENT_TO_MANEUVER",
+  "name": "BTG Order of March: Movement -> Pre-Battle -> Battle Formation",
+  "category": "MOVEMENT_TO_MANEUVER",
+  "subtype": "ORDER_OF_MARCH_3STAGE",
+  "doctrine_ref": "TC 7-100.2 Ch.3-4, ATP 2-01.3 & 11th ACR NTC Baseline",
+  "terrain_free": true,
+  "recon_baseline": "1x DTG Recon Co (~2-3 BRM-3K) [15-20 km fwd; NTC 10-18 km] + 1x BTG Recon Co (~2 BRM-3K) [5-10 km fwd] + BN Recon Plts (Credo-M1) [1-3 km]",
+  "stage_1_march_column": {
+    "title": "STAGE 1 // DOCTRINAL MARCH COLUMN (MOVEMENT) — SINGLE-ROUTE COLUMN WITH SANDWICHED ENABLER CORE",
+    "scale_label": "TRUE-SCALE HORIZONTAL DEPTH: -20 KM FWD TO +40 KM REAR (0 KM = ADVANCE GUARD / FSE HEAD)",
+    "km_min": -20.0,
+    "km_max": 40.0,
+    "elements": [
+      {
+        "id": "dtg_recon",
+        "label": "1x DTG Recon Co",
+        "sublabel": "~2-3 BRM-3K | 15-20 km fwd (NTC 10-18 km)",
+        "branch": "RECON",
+        "echelon": "CO",
+        "color": "#b45309",
+        "s_start_km": -18.5,
+        "s_end_km": -16.2,
+        "track": "top"
+      },
+      {
+        "id": "btg_recon",
+        "label": "1x BTG Recon Co",
+        "sublabel": "~2 BRM-3K | 5-10 km fwd",
+        "branch": "RECON",
+        "echelon": "CO",
+        "color": "#d97706",
+        "s_start_km": -9.5,
+        "s_end_km": -7.2,
+        "track": "bottom"
+      },
+      {
+        "id": "bn_recon",
+        "label": "BN Recon Plts",
+        "sublabel": "Credo-M1 GSR | 1-3 km fwd",
+        "branch": "RECON",
+        "echelon": "PLT",
+        "color": "#c2410c",
+        "s_start_km": -3.0,
+        "s_end_km": -1.2,
+        "track": "top"
+      },
+      {
+        "id": "fse_adv_guard",
+        "label": "Advance Guard / FSE",
+        "sublabel": "211th + Engr + SA-19 + 1x 2S19 Bty (3-10 km fwd)",
+        "branch": "MECH_APC",
+        "echelon": "BN",
+        "color": "#dc2626",
+        "s_start_km": 0.0,
+        "s_end_km": 3.8,
+        "track": "bottom"
+      },
+      {
+        "id": "head_main_body",
+        "label": "Head of Main Body",
+        "sublabel": "BDE Fwd CP [R-149BMR] + Lead BN (212th)",
+        "branch": "HQ_CMD",
+        "echelon": "BN",
+        "color": "#991b1b",
+        "s_start_km": 6.5,
+        "s_end_km": 10.5,
+        "track": "top"
+      },
+      {
+        "id": "enabler_core",
+        "label": "SANDWICHED ENABLER CORE",
+        "sublabel": "21st FA | Zoopark-1M CBR | SA-17 Buk / Snow Drift TAR | Dog Ear AD C2 | Leer-3 / Orlan-10 GCS | BDE Main TOC / IFC",
+        "branch": "ARTILLERY",
+        "echelon": "BDE",
+        "color": "#6d28d9",
+        "s_start_km": 10.7,
+        "s_end_km": 16.5,
+        "track": "core",
+        "components": [
+          {"name": "21st FA (2S19/2A65)", "branch": "ARTILLERY", "color": "#9a3412"},
+          {"name": "Zoopark-1M CBR", "branch": "RADAR", "color": "#0369a1"},
+          {"name": "SA-17 Buk / Snow Drift TAR", "branch": "ADA", "color": "#0284c7"},
+          {"name": "Dog Ear AD C2", "branch": "ADA", "color": "#0e7490"},
+          {"name": "Leer-3 / Orlan-10 GCS", "branch": "EW_IW", "color": "#7c3aed"},
+          {"name": "BDE Main TOC / IFC", "branch": "HQ_CMD", "color": "#1e293b"}
+        ]
+      },
+      {
+        "id": "trail_bn_car",
+        "label": "Trail BN + CAR + CSS",
+        "sublabel": "213th BN + 214th Tank CAR + Sustainment",
+        "branch": "ARMOR",
+        "echelon": "BN",
+        "color": "#b91c1c",
+        "s_start_km": 16.8,
+        "s_end_km": 21.8,
+        "track": "top"
+      },
+      {
+        "id": "inter_btg_gap",
+        "label": "10-15 km INTER-BTG GAP",
+        "sublabel": "Prevents dual-BTG massed fires & defile pile-up",
+        "branch": "GAP",
+        "echelon": "",
+        "color": "#64748b",
+        "s_start_km": 21.8,
+        "s_end_km": 33.8,
+        "track": "gap"
+      },
+      {
+        "id": "second_echelon_24tk",
+        "label": "2nd-Echelon 24th Tank BTG",
+        "sublabel": "T-90M / BMP-3M Follow-On & Exploitation",
+        "branch": "ARMOR",
+        "echelon": "BTG",
+        "color": "#7f1d1d",
+        "s_start_km": 33.8,
+        "s_end_km": 39.2,
+        "track": "bottom"
+      }
+    ],
+    "spacing_brackets": [
+      {"from_km": -17.3, "to_km": 0.0, "label": "15-20 km fwd (NTC 10-18 km)", "level": 0},
+      {"from_km": -8.4, "to_km": 0.0, "label": "5-10 km fwd", "level": 1},
+      {"from_km": 0.0, "to_km": 6.5, "label": "3-10 km fwd", "level": 1},
+      {"from_km": 21.8, "to_km": 33.8, "label": "10-15 km Inter-BTG Gap", "level": 0}
+    ]
+  },
+  "stage_2_pre_battle": {
+    "title": "STAGE 2 // PRE-BATTLE FORMATION (4-6 KM FROM CONTACT) — LATERAL SPLIT INTO 2-3 PARALLEL CO COLUMNS (~3x SHORTER DEPTH)",
+    "scale_label": "TRUE-SCALE TACTICAL ZOOM: 0 KM (PL CONTACT) TO +15 KM REAR — ENABLERS PEEL OFF INTO MASKED HIDES (6-12 KM)",
+    "km_min": 0.0,
+    "km_max": 15.0,
+    "deployment_band_km": [4.0, 6.0],
+    "masked_hide_band_km": [6.0, 12.5],
+    "parallel_columns": [
+      {"id": "co_col_n", "label": "Parallel Co Col 1 (North)", "sublabel": "211th / 212th Flank Co", "km": 4.7, "lat": 0.80, "branch": "MECH_APC", "echelon": "CO"},
+      {"id": "co_col_c", "label": "Parallel Co Col 2 (Center ME)", "sublabel": "212th Main Effort Co (~3x shorter depth)", "km": 5.0, "lat": 0.50, "branch": "MECH_APC", "echelon": "CO"},
+      {"id": "co_col_s", "label": "Parallel Co Col 3 (South)", "sublabel": "213th Trail/Flank Co", "km": 5.3, "lat": 0.20, "branch": "MECH_APC", "echelon": "CO"}
+    ],
+    "forward_elements": [
+      {"id": "s2_recon", "label": "BN Recon (Credo-M1) & BTG Rec", "sublabel": "1-3 km crags + flanks", "km": 1.6, "lat": 0.82, "branch": "RECON", "echelon": "PLT", "color": "#b45309"},
+      {"id": "s2_fse", "label": "FSE (211th) Fixing Contact", "sublabel": "2-4 km opening lanes", "km": 2.4, "lat": 0.44, "branch": "MECH_APC", "echelon": "CO", "color": "#dc2626"},
+      {"id": "s2_sa19", "label": "Fwd Organic SA-19 SHORAD", "sublabel": "2.5-5 km covering columns", "km": 3.4, "lat": 0.16, "branch": "ADA", "echelon": "PLT", "color": "#0369a1"},
+      {"id": "s2_fwd_cp", "label": "BDE Fwd CP (R-149BMR)", "sublabel": "3-6 km behind lead Co", "km": 6.4, "lat": 0.52, "branch": "HQ_CMD", "echelon": "BDE", "color": "#334155"}
+    ],
+    "peel_off_hides": [
+      {"id": "s2_zoopark", "label": "Zoopark-1M CBR", "sublabel": "3-6 km fwd/lat of IFC (sky pad)", "km": 7.6, "lat": 0.84, "branch": "RADAR", "echelon": "PLT", "color": "#0369a1"},
+      {"id": "s2_dog_ear", "label": "Dog Ear AD C2", "sublabel": "4-10 km silent cue to SA-19", "km": 8.0, "lat": 0.16, "branch": "ADA", "echelon": "PLT", "color": "#0e7490"},
+      {"id": "s2_fa", "label": "21st FA PAAs (Masked)", "sublabel": "7-11 km defilade hides", "km": 9.8, "lat": 0.84, "branch": "ARTILLERY", "echelon": "BN", "color": "#9a3412"},
+      {"id": "s2_orlan", "label": "Orlan-10 / Leer-3 GCS", "sublabel": "1-3 km offset from TOC/IFC", "km": 9.8, "lat": 0.48, "branch": "EW_IW", "echelon": "PLT", "color": "#7c3aed"},
+      {"id": "s2_toc", "label": "BDE Main TOC / IFC", "sublabel": "8-12 km masked hide", "km": 12.1, "lat": 0.52, "branch": "HQ_CMD", "echelon": "BDE", "color": "#1e293b"},
+      {"id": "s2_sa17", "label": "SA-17 Buk / Snow Drift TAR", "sublabel": "6-12 km shields TOC & PAAs", "km": 11.7, "lat": 0.16, "branch": "ADA", "echelon": "BTY", "color": "#0284c7"}
+    ]
+  },
+  "stage_3_battle_formation": {
+    "title": "STAGE 3 // BATTLE FORMATION (1-2 KM FROM CONTACT) — ABREAST PLATOON LINES, FORWARD DISMOUNTS (450-750 M), FWD SA-19 & FLANK CAR",
+    "scale_label": "ALIGNED SCALE: 0 KM (PL CONTACT) TO +15 KM REAR — FULL COMBAT DEPLOYMENT & COILED FLANK RESERVE",
+    "km_min": 0.0,
+    "km_max": 15.0,
+    "dismount_band_km": [0.45, 0.75],
+    "battle_line_band_km": [1.0, 2.2],
+    "platoon_lines": [
+      {"id": "plt_n", "label": "Abreast Plt Line (N)", "km": 1.65, "lat": 0.78, "branch": "MECH_APC", "echelon": "PLT"},
+      {"id": "plt_c", "label": "Abreast Plt Line (C)", "km": 1.65, "lat": 0.50, "branch": "MECH_APC", "echelon": "PLT"},
+      {"id": "plt_s", "label": "Abreast Plt Line (S)", "km": 1.65, "lat": 0.22, "branch": "MECH_APC", "echelon": "PLT"}
+    ],
+    "dismounts": [
+      {"km": 0.60, "lat": 0.78},
+      {"km": 0.60, "lat": 0.50},
+      {"km": 0.60, "lat": 0.22}
+    ],
+    "tactical_elements": [
+      {"id": "s3_credo", "label": "Credo-M1 / BRM-3K", "sublabel": "1-3 km flank crags", "km": 2.9, "lat": 0.87, "branch": "RECON", "echelon": "PLT", "color": "#b45309"},
+      {"id": "s3_sa19", "label": "Fwd Organic SA-19 SHORAD", "sublabel": "2-5 km mobile umbrella", "km": 3.6, "lat": 0.20, "branch": "ADA", "echelon": "PLT", "color": "#0369a1"},
+      {"id": "s3_fwd_cp", "label": "BDE Fwd CP (R-149BMR)", "sublabel": "3-5 km battle C2", "km": 4.9, "lat": 0.52, "branch": "HQ_CMD", "echelon": "BDE", "color": "#334155"},
+      {"id": "s3_car", "label": "Coiled Flank 214th CAR", "sublabel": "3-6 km defilade CATK/Exploit", "km": 5.5, "lat": 0.82, "branch": "ARMOR", "echelon": "CO", "color": "#991b1b"},
+      {"id": "s3_zoopark", "label": "Zoopark-1M CBR", "sublabel": "3-6 km fwd/lat of IFC", "km": 7.8, "lat": 0.82, "branch": "RADAR", "echelon": "PLT", "color": "#0369a1"},
+      {"id": "s3_dog_ear", "label": "Dog Ear AD C2", "sublabel": "4-10 km cues SA-19/18/24", "km": 7.8, "lat": 0.18, "branch": "ADA", "echelon": "PLT", "color": "#0e7490"},
+      {"id": "s3_orlan", "label": "Orlan-10 GCS", "sublabel": "1-3 km off TOC/IFC", "km": 9.8, "lat": 0.50, "branch": "EW_IW", "echelon": "PLT", "color": "#7c3aed"},
+      {"id": "s3_fa", "label": "21st FA PAAs", "sublabel": "7-12 km shoot-and-scoot", "km": 10.4, "lat": 0.82, "branch": "ARTILLERY", "echelon": "BN", "color": "#9a3412"},
+      {"id": "s3_toc", "label": "BDE Main TOC / IFC", "sublabel": "8-12 km masked wadi", "km": 12.2, "lat": 0.50, "branch": "HQ_CMD", "echelon": "BDE", "color": "#1e293b"},
+      {"id": "s3_sa17", "label": "SA-17 + Snow Drift TAR", "sublabel": "6-12 km rear shield", "km": 11.8, "lat": 0.18, "branch": "ADA", "echelon": "BTY", "color": "#0284c7"}
+    ]
+  },
+  "proximity_rationale": [
+    {
+      "code": "(a)",
+      "title": "Orlan-10 GCS <-> TOC/IFC (1-3 km offset)",
+      "color": "#7c3aed",
+      "why": "Close enough for fast sensor-to-shooter relay & datalink into IFC, yet offset 1-3 km so Blue DF/counterfire homing on GCS emitters does NOT strike BDE Main TOC."
+    },
+    {
+      "code": "(b)",
+      "title": "Zoopark-1M CBR <-> IFC (3-6 km fwd/lateral)",
+      "color": "#0369a1",
+      "why": "Requires open sky horizon (<=5 deg pad) to acquire incoming rounds; radiates high-power RF (counterfire magnet), so offset 3-6 km fwd/lateral protects IFC & PAAs."
+    },
+    {
+      "code": "(c)",
+      "title": "SA-17 + Snow Drift (6-12 km) vs SA-19 / Credo-M1 (1-5 km)",
+      "color": "#0284c7",
+      "why": "Div/BDE SA-17 Buk & Snow Drift TAR stay 6-12 km rear shielding TOC & FA PAAs, while organic SA-19 SHORAD (2-5 km) & Credo-M1 GSR (1-5 km) push forward with maneuver."
+    },
+    {
+      "code": "(d)",
+      "title": "Dog Ear AD C2 (4-10 km silent cueing)",
+      "color": "#0e7490",
+      "why": "Centralized BDE AD radar/C2 hub acquires air tracks from mid-depth and silently cues forward SA-19 & SA-18/24 MANPADS so forward shooters keep radars dark."
+    },
+    {
+      "code": "(e)",
+      "title": "Standardized Recon Baseline (DTG + BTG + BN)",
+      "color": "#b45309",
+      "why": "1x DTG Recon Co (~2-3 BRM-3K, 15-20 km / NTC 10-18 km) + 1x BTG Recon Co (~2 BRM-3K, 5-10 km) + BN Recon Plts (Credo-M1, 1-3 km crags) cue fires & unmask Blue."
+    }
+  ]
+}

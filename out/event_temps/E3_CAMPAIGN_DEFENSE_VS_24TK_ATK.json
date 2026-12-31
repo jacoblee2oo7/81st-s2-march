@@ -1,0 +1,1292 @@
+{
+  "event_id": "E3_CAMPAIGN_DEFENSE_VS_24TK_ATK",
+  "ecoa1_id": "ECOA2_WHALE_ADAPTED",
+  "ecoa2_id": "ECOA2_24TK_SPOILING",
+  "sector_id": "CAMPAIGN_CORE",
+  "bounds": [
+    522000.0,
+    3890000.0,
+    560000.0,
+    3926000.0
+  ],
+  "ecoa1_main_aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+  "ecoa2_main_aa_id": "AA_BLUE_OPT1_CENTRAL",
+  "tpl_axes_evaluated": [
+    [
+      "AA_BLUE_OPT2_WHALE_HOOK",
+      "M1301_ISV"
+    ],
+    [
+      "AA_BLUE_OPT2_WHALE_HOOK",
+      "BTR_80A"
+    ],
+    [
+      "AA_BLUE_OPT1_CENTRAL",
+      "M1301_ISV"
+    ],
+    [
+      "AA_BLUE_OPT1_CENTRAL",
+      "BTR_80A"
+    ],
+    [
+      "AA_BLUE_MBCT_VOD_NTURN",
+      "M1301_ISV"
+    ],
+    [
+      "AA_BLUE_MBCT_VOD_NTURN",
+      "BTR_80A"
+    ],
+    [
+      "AA_RED_CENTRAL_SPOILING",
+      "T_90M"
+    ],
+    [
+      "AA_RED_SOUTH_WHALE_CATK",
+      "T_90M"
+    ]
+  ],
+  "active_nais": [
+    {
+      "nai_id": 312,
+      "nai_code": "NAI 312",
+      "name": "Valley of Death & Noah DZ",
+      "quadrant": "300s",
+      "bounds_xy": [
+        547800.0,
+        3901000.0,
+        551600.0,
+        3904000.0
+      ],
+      "cx": 549700.0,
+      "cy": 3902500.0,
+      "mgrs": "NV 497 025",
+      "ecoa1_units": [
+        "211th APC BN",
+        "213th APC BN",
+        "21st Engr Co",
+        "214th Tank BN (+)",
+        "21st AD BN (+)"
+      ],
+      "ecoa2_units": [],
+      "ecoa1_indicator": "211th APC BN, 213th APC BN (+3)",
+      "ecoa2_indicator": "Null / Unoccupied",
+      "discrimination_type": "CONFIRM_ECOA1",
+      "priority_score": 185.4,
+      "pir_ref": "PIR 2,3 / HPT 1,3",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "EAB ELINT / SEAD Cue"
+    },
+    {
+      "nai_id": 402,
+      "nai_code": "NAI 402",
+      "name": "Whale Mtn, COP 3 & OPs",
+      "quadrant": "400s",
+      "bounds_xy": [
+        549500.0,
+        3895000.0,
+        553200.0,
+        3900000.0
+      ],
+      "cx": 551350.0,
+      "cy": 3897500.0,
+      "mgrs": "NU 514 975",
+      "ecoa1_units": [
+        "211th APC BN",
+        "212th APC BN",
+        "213th APC BN",
+        "21st AT BN (ATR)"
+      ],
+      "ecoa2_units": [],
+      "ecoa1_indicator": "211th APC BN, 212th APC BN (+2)",
+      "ecoa2_indicator": "Null / Unoccupied",
+      "discrimination_type": "CONFIRM_ECOA1",
+      "priority_score": 157.1,
+      "pir_ref": "PIR 3,4 / HPT 2,5",
+      "collection_window": "H+05m to H+30m",
+      "recommended_asset": "MFRC / sUAS Ghost-X"
+    },
+    {
+      "nai_id": 210,
+      "nai_code": "NAI 210",
+      "name": "Reno Valley & 781 Bowl",
+      "quadrant": "200s",
+      "bounds_xy": [
+        550000.0,
+        3908500.0,
+        554000.0,
+        3911000.0
+      ],
+      "cx": 552000.0,
+      "cy": 3909750.0,
+      "mgrs": "NV 520 098",
+      "ecoa1_units": [],
+      "ecoa2_units": [
+        "242nd Tank BN",
+        "243rd Tank BN",
+        "24th AD BN",
+        "24th FA BN",
+        "24th TANK BTG TOC"
+      ],
+      "ecoa1_indicator": "Null / Screen only",
+      "ecoa2_indicator": "242nd Tank BN, 243rd Tank BN (+3)",
+      "discrimination_type": "CONFIRM_ECOA2",
+      "priority_score": 152.4,
+      "pir_ref": "PIR 2,4 / HPT 2,5",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "EAB ELINT / SEAD Cue"
+    },
+    {
+      "nai_id": 209,
+      "nai_code": "NAI 209",
+      "name": "PAA 1 & Central Well",
+      "quadrant": "200s",
+      "bounds_xy": [
+        547400.0,
+        3911700.0,
+        551200.0,
+        3914100.0
+      ],
+      "cx": 549300.0,
+      "cy": 3912900.0,
+      "mgrs": "NV 493 129",
+      "ecoa1_units": [],
+      "ecoa2_units": [
+        "24th Mech BN",
+        "242nd Tank BN",
+        "24th Engr/EW"
+      ],
+      "ecoa1_indicator": "Null / Screen only",
+      "ecoa2_indicator": "24th Mech BN, 242nd Tank BN (+1)",
+      "discrimination_type": "CONFIRM_ECOA2",
+      "priority_score": 133.2,
+      "pir_ref": "PIR 3 / HPT 1,4",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "EAB GMTI / MFRC"
+    },
+    {
+      "nai_id": 306,
+      "nai_code": "NAI 306",
+      "name": "John Wayne & Foothills",
+      "quadrant": "300s",
+      "bounds_xy": [
+        544600.0,
+        3904900.0,
+        548800.0,
+        3907000.0
+      ],
+      "cx": 546700.0,
+      "cy": 3905950.0,
+      "mgrs": "NV 467 060",
+      "ecoa1_units": [
+        "214th Tank BN (+)"
+      ],
+      "ecoa2_units": [
+        "24th AD BN"
+      ],
+      "ecoa1_indicator": "214th Tank BN (+)",
+      "ecoa2_indicator": "24th AD BN",
+      "discrimination_type": "CONFIRM_ECOA2",
+      "priority_score": 113.4,
+      "pir_ref": "PIR 2 / DP 1",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "EAB ELINT / SEAD Cue"
+    },
+    {
+      "nai_id": 401,
+      "nai_code": "NAI 401",
+      "name": "Whale Gap & Farsab Pad",
+      "quadrant": "400s",
+      "bounds_xy": [
+        546000.0,
+        3897400.0,
+        549000.0,
+        3899600.0
+      ],
+      "cx": 547500.0,
+      "cy": 3898500.0,
+      "mgrs": "NU 475 985",
+      "ecoa1_units": [
+        "21st Engr Co",
+        "21st AT BN (ATR)"
+      ],
+      "ecoa2_units": [],
+      "ecoa1_indicator": "21st Engr Co, 21st AT BN (ATR)",
+      "ecoa2_indicator": "Null / Unoccupied",
+      "discrimination_type": "CONFIRM_ECOA1",
+      "priority_score": 112.0,
+      "pir_ref": "PIR 1,5 / DP 1",
+      "collection_window": "H+05m to H+30m",
+      "recommended_asset": "MFRC / sUAS Ghost-X"
+    },
+    {
+      "nai_id": 211,
+      "nai_code": "NAI 211",
+      "name": "School Bus & Porta Potti",
+      "quadrant": "200s",
+      "bounds_xy": [
+        552200.0,
+        3904000.0,
+        556500.0,
+        3907600.0
+      ],
+      "cx": 554350.0,
+      "cy": 3905800.0,
+      "mgrs": "NV 544 058",
+      "ecoa1_units": [
+        "21st EW/UAS [Att]",
+        "21st MECH APC BTG TOC"
+      ],
+      "ecoa2_units": [
+        "24th TANK BTG TOC"
+      ],
+      "ecoa1_indicator": "21st EW/UAS [Att], 21st MECH APC BTG TOC",
+      "ecoa2_indicator": "24th TANK BTG TOC",
+      "discrimination_type": "CONFIRM_ECOA1",
+      "priority_score": 110.7,
+      "pir_ref": "PIR 2,4 / HPT 1,5",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "TLS EW/DF + sUAS"
+    },
+    {
+      "nai_id": 301,
+      "nai_code": "NAI 301",
+      "name": "Razish MOUT & Sudasht",
+      "quadrant": "300s",
+      "bounds_xy": [
+        542200.0,
+        3909400.0,
+        545000.0,
+        3910700.0
+      ],
+      "cx": 543600.0,
+      "cy": 3910050.0,
+      "mgrs": "NV 436 100",
+      "ecoa1_units": [],
+      "ecoa2_units": [
+        "241st Tank BN",
+        "24th Recon Co"
+      ],
+      "ecoa1_indicator": "Null / Screen only",
+      "ecoa2_indicator": "241st Tank BN, 24th Recon Co",
+      "discrimination_type": "CONFIRM_ECOA2",
+      "priority_score": 107.0,
+      "pir_ref": "PIR 5 / DP 3",
+      "collection_window": "H+05m to H+30m",
+      "recommended_asset": "EAB GMTI / MFRC"
+    },
+    {
+      "nai_id": 304,
+      "nai_code": "NAI 304",
+      "name": "Crash Hill OP & Crusher",
+      "quadrant": "300s",
+      "bounds_xy": [
+        535800.0,
+        3905700.0,
+        538400.0,
+        3908400.0
+      ],
+      "cx": 537100.0,
+      "cy": 3907050.0,
+      "mgrs": "NV 371 070",
+      "ecoa1_units": [],
+      "ecoa2_units": [
+        "2nd REC BN (DTG)"
+      ],
+      "ecoa1_indicator": "Null / Screen only",
+      "ecoa2_indicator": "2nd REC BN (DTG)",
+      "discrimination_type": "CONFIRM_ECOA2",
+      "priority_score": 88.3,
+      "pir_ref": "PIR 2,5 / DP 1",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "MFRC / sUAS Ghost-X"
+    },
+    {
+      "nai_id": 409,
+      "nai_code": "NAI 409",
+      "name": "Guba MOUT & Helipad",
+      "quadrant": "400s",
+      "bounds_xy": [
+        534000.0,
+        3896200.0,
+        536800.0,
+        3898400.0
+      ],
+      "cx": 535400.0,
+      "cy": 3897300.0,
+      "mgrs": "NU 354 973",
+      "ecoa1_units": [
+        "2nd REC BN (DTG)"
+      ],
+      "ecoa2_units": [],
+      "ecoa1_indicator": "2nd REC BN (DTG)",
+      "ecoa2_indicator": "Null / Unoccupied",
+      "discrimination_type": "CONFIRM_ECOA1",
+      "priority_score": 88.3,
+      "pir_ref": "PIR 2,5 / DP 3",
+      "collection_window": "H+20m to H+45m",
+      "recommended_asset": "MFRC / sUAS Ghost-X"
+    }
+  ],
+  "time_phase_lines": [
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_M1301_ISV_H15",
+      "label": "TPL M1301 ISV H+15m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 20.14,
+      "xy": [
+        546481.8,
+        3897500.7
+      ],
+      "mgrs": "NU 465 975",
+      "pts_xy": [
+        [
+          547327.7,
+          3896797.6
+        ],
+        [
+          545635.9,
+          3898203.8
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_WHALE_GAP_PASSAGE_CHANNEL",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 50.9,
+      "defile_compression_min": 10.9
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_M1301_ISV_H30",
+      "label": "TPL M1301 ISV H+30m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 35.75,
+      "xy": [
+        554482.7,
+        3907396.0
+      ],
+      "mgrs": "NV 545 074",
+      "pts_xy": [
+        [
+          555436.0,
+          3906847.1
+        ],
+        [
+          553529.4,
+          3907944.9
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_CENTRAL_SIBERIA",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 88.0,
+      "defile_compression_min": 9.8
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_M1301_ISV_H45",
+      "label": "TPL M1301 ISV H+45m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 45.0,
+      "dist_km_from_start": 56.44,
+      "xy": [
+        555287.1,
+        3920868.6
+      ],
+      "mgrs": "NV 553 209",
+      "pts_xy": [
+        [
+          555252.1,
+          3921968.0
+        ],
+        [
+          555322.1,
+          3919769.2
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BARASU_ALPHA_NE",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 79.6,
+      "defile_compression_min": 17.7
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_BTR_80A_H15",
+      "label": "TPL BTR-80A H+15m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 17.28,
+      "xy": [
+        544296.4,
+        3895711.6
+      ],
+      "mgrs": "NU 443 957",
+      "pts_xy": [
+        [
+          544801.6,
+          3894734.5
+        ],
+        [
+          543791.2,
+          3896688.7
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_TV_HILL_LANGFORD_CHOKE_GAP",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 72.0,
+      "defile_compression_min": 4.3
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_BTR_80A_H30",
+      "label": "TPL BTR-80A H+30m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 28.93,
+      "xy": [
+        550847.2,
+        3902539.0
+      ],
+      "mgrs": "NV 508 025",
+      "pts_xy": [
+        [
+          551829.6,
+          3902044.1
+        ],
+        [
+          549864.8,
+          3903033.9
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BITTER_SPRINGS_NTURN",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 62.8,
+      "defile_compression_min": 10.2
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_BTR_80A_H45",
+      "label": "TPL BTR-80A H+45m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 45.0,
+      "dist_km_from_start": 45.01,
+      "xy": [
+        555747.0,
+        3913272.8
+      ],
+      "mgrs": "NV 557 133",
+      "pts_xy": [
+        [
+          556373.5,
+          3912368.6
+        ],
+        [
+          555120.5,
+          3914177.0
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BARASU_ALPHA_NE",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 63.6,
+      "defile_compression_min": 22.1
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT2_WHALE_HOOK_BTR_80A_H60",
+      "label": "TPL BTR-80A H+60m",
+      "aa_id": "AA_BLUE_OPT2_WHALE_HOOK",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 60.0,
+      "dist_km_from_start": 60.91,
+      "xy": [
+        551384.6,
+        3921615.4
+      ],
+      "mgrs": "NV 514 216",
+      "pts_xy": [
+        [
+          552416.3,
+          3921997.0
+        ],
+        [
+          550352.9,
+          3921233.8
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BARASU_ALPHA_NE",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 63.6,
+      "defile_compression_min": 22.1
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H15",
+      "label": "TPL M1301 ISV H+15m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 21.52,
+      "xy": [
+        544960.5,
+        3908877.2
+      ],
+      "mgrs": "NV 450 089",
+      "pts_xy": [
+        [
+          544152.4,
+          3908130.9
+        ],
+        [
+          545768.6,
+          3909623.5
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_CRASH_RAZISH",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 88.0,
+      "defile_compression_min": 10.1
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H30",
+      "label": "TPL M1301 ISV H+30m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 39.06,
+      "xy": [
+        553738.2,
+        3911573.6
+      ],
+      "mgrs": "NV 537 116",
+      "pts_xy": [
+        [
+          554836.1,
+          3911641.3
+        ],
+        [
+          552640.3,
+          3911505.9
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BARASU_ALPHA_NE",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 79.6,
+      "defile_compression_min": 17.7
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H45",
+      "label": "TPL M1301 ISV H+45m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 45.0,
+      "dist_km_from_start": 58.7,
+      "xy": [
+        551179.6,
+        3922010.0
+      ],
+      "mgrs": "NV 512 220",
+      "pts_xy": [
+        [
+          552122.6,
+          3921443.6
+        ],
+        [
+          550236.6,
+          3922576.4
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_ALPHA_PASS_BREACH_CHANNEL",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 28.6,
+      "defile_compression_min": 16.8
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H15",
+      "label": "TPL BTR-80A H+15m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 17.52,
+      "xy": [
+        541786.0,
+        3911016.0
+      ],
+      "mgrs": "NV 418 110",
+      "pts_xy": [
+        [
+          541642.2,
+          3909925.4
+        ],
+        [
+          541929.8,
+          3912106.6
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_CRASH_RAZISH",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 72.0,
+      "defile_compression_min": 12.4
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H30",
+      "label": "TPL BTR-80A H+30m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 30.45,
+      "xy": [
+        550657.5,
+        3909794.4
+      ],
+      "mgrs": "NV 507 098",
+      "pts_xy": [
+        [
+          550316.5,
+          3908748.6
+        ],
+        [
+          550998.5,
+          3910840.2
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_CENTRAL_SIBERIA",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 72.0,
+      "defile_compression_min": 12.0
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H45",
+      "label": "TPL BTR-80A H+45m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 45.0,
+      "dist_km_from_start": 47.18,
+      "xy": [
+        559033.6,
+        3916684.4
+      ],
+      "mgrs": "NV 590 167",
+      "pts_xy": [
+        [
+          560110.2,
+          3916458.7
+        ],
+        [
+          557957.0,
+          3916910.1
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_BARASU_ALPHA_NE",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 63.6,
+      "defile_compression_min": 22.1
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H60",
+      "label": "TPL BTR-80A H+60m",
+      "aa_id": "AA_BLUE_OPT1_CENTRAL",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 60.0,
+      "dist_km_from_start": 59.85,
+      "xy": [
+        552308.5,
+        3921878.0
+      ],
+      "mgrs": "NV 523 219",
+      "pts_xy": [
+        [
+          552370.6,
+          3920779.8
+        ],
+        [
+          552246.4,
+          3922976.2
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_ALPHA_PASS_BREACH_CHANNEL",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 18.2,
+      "defile_compression_min": 26.4
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_M1301_ISV_H15",
+      "label": "TPL M1301 ISV H+15m",
+      "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 21.07,
+      "xy": [
+        546450.0,
+        3898402.4
+      ],
+      "mgrs": "NU 464 984",
+      "pts_xy": [
+        [
+          547538.6,
+          3898244.1
+        ],
+        [
+          545361.4,
+          3898560.7
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_EAST_TIEFORT_NTURN",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 87.6,
+      "defile_compression_min": 9.6
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_M1301_ISV_H30",
+      "label": "TPL M1301 ISV H+30m",
+      "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+      "faction": "BLUE",
+      "vehicle_id": "M1301_ISV",
+      "vehicle_short": "M1301 ISV",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 30.86,
+      "xy": [
+        549362.2,
+        3906288.0
+      ],
+      "mgrs": "NV 494 063",
+      "pts_xy": [
+        [
+          550260.3,
+          3906923.2
+        ],
+        [
+          548464.1,
+          3905652.8
+        ]
+      ],
+      "corridor_mc_id": "MC_PASS_JOHN_WAYNE_PASS",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 18.0,
+      "defile_compression_min": 38.0
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_BTR_80A_H15",
+      "label": "TPL BTR-80A H+15m",
+      "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 17.31,
+      "xy": [
+        544324.0,
+        3895718.5
+      ],
+      "mgrs": "NU 443 957",
+      "pts_xy": [
+        [
+          544831.8,
+          3894742.7
+        ],
+        [
+          543816.2,
+          3896694.3
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_VALLEY_OF_DEATH_DEFILADE_CUT",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 72.0,
+      "defile_compression_min": 6.3
+    },
+    {
+      "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_BTR_80A_NOGO",
+      "label": "BTR-80A NO-GO (John Wayne Pass)",
+      "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+      "faction": "BLUE",
+      "vehicle_id": "BTR_80A",
+      "vehicle_short": "BTR-80A",
+      "minutes_from_h0": 24.0,
+      "dist_km_from_start": 27.72,
+      "xy": [
+        549700.9,
+        3903751.2
+      ],
+      "mgrs": "NV 497 038",
+      "pts_xy": [
+        [
+          550747.3,
+          3903163.7
+        ],
+        [
+          548654.5,
+          3904338.7
+        ]
+      ],
+      "corridor_mc_id": "MC_PASS_JOHN_WAYNE_PASS",
+      "status": "BLOCKED_NO_GO",
+      "effective_speed_kmh": 0.0,
+      "defile_compression_min": 999.0
+    },
+    {
+      "tpl_id": "TPL_AA_RED_CENTRAL_SPOILING_T_90M_H15",
+      "label": "TPL T-90M H+15m",
+      "aa_id": "AA_RED_CENTRAL_SPOILING",
+      "faction": "OPFOR",
+      "vehicle_id": "T_90M",
+      "vehicle_short": "T-90M",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 13.63,
+      "xy": [
+        544519.2,
+        3909001.3
+      ],
+      "mgrs": "NV 445 090",
+      "pts_xy": [
+        [
+          543442.7,
+          3909227.6
+        ],
+        [
+          545595.7,
+          3908775.0
+        ]
+      ],
+      "corridor_mc_id": "MC_PASS_CLINT_EASTWOOD_PASS",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 26.7,
+      "defile_compression_min": 18.7
+    },
+    {
+      "tpl_id": "TPL_AA_RED_CENTRAL_SPOILING_T_90M_H30",
+      "label": "TPL T-90M H+30m",
+      "aa_id": "AA_RED_CENTRAL_SPOILING",
+      "faction": "OPFOR",
+      "vehicle_id": "T_90M",
+      "vehicle_short": "T-90M",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 21.63,
+      "xy": [
+        539267.8,
+        3910758.9
+      ],
+      "mgrs": "NV 393 108",
+      "pts_xy": [
+        [
+          538971.8,
+          3911818.3
+        ],
+        [
+          539563.8,
+          3909699.5
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_CRASH_RAZISH",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 57.6,
+      "defile_compression_min": 15.5
+    },
+    {
+      "tpl_id": "TPL_AA_RED_SOUTH_WHALE_CATK_T_90M_H15",
+      "label": "TPL T-90M H+15m",
+      "aa_id": "AA_RED_SOUTH_WHALE_CATK",
+      "faction": "OPFOR",
+      "vehicle_id": "T_90M",
+      "vehicle_short": "T-90M",
+      "minutes_from_h0": 15.0,
+      "dist_km_from_start": 10.21,
+      "xy": [
+        547159.7,
+        3898728.9
+      ],
+      "mgrs": "NU 472 987",
+      "pts_xy": [
+        [
+          546608.3,
+          3899680.7
+        ],
+        [
+          547711.1,
+          3897777.1
+        ]
+      ],
+      "corridor_mc_id": "MC_MCOO_WHALE_GAP_PASSAGE_CHANNEL",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 33.2,
+      "defile_compression_min": 16.7
+    },
+    {
+      "tpl_id": "TPL_AA_RED_SOUTH_WHALE_CATK_T_90M_H30",
+      "label": "TPL T-90M H+30m",
+      "aa_id": "AA_RED_SOUTH_WHALE_CATK",
+      "faction": "OPFOR",
+      "vehicle_id": "T_90M",
+      "vehicle_short": "T-90M",
+      "minutes_from_h0": 30.0,
+      "dist_km_from_start": 22.65,
+      "xy": [
+        536569.3,
+        3894443.6
+      ],
+      "mgrs": "NU 366 944",
+      "pts_xy": [
+        [
+          536897.3,
+          3895493.6
+        ],
+        [
+          536241.3,
+          3893393.6
+        ]
+      ],
+      "corridor_mc_id": "MC_BASIN_LANGFORD_SOUTH",
+      "status": "ADVANCING",
+      "effective_speed_kmh": 55.8,
+      "defile_compression_min": 23.7
+    }
+  ],
+  "tais": [
+    {
+      "tai_id": "TAI_1",
+      "label": "TAI 1 (EA / Primary Choke)",
+      "xy": [
+        546750.0,
+        3898750.0
+      ],
+      "mgrs": "11S NU 4675 9875",
+      "radius_m": 1500.0,
+      "linked_nai_codes": [
+        "NAI 401",
+        "NAI 402"
+      ],
+      "linked_dp": "DP 1",
+      "target_units": [
+        "211th APC BN",
+        "212th APC BN",
+        "21st Engr Co"
+      ],
+      "engagement_effect": "DESTROY",
+      "fires_asset": "2-146 FA 155mm HE-VT / FASCAM",
+      "trigger_window": "H+15m to H+45m"
+    },
+    {
+      "tai_id": "TAI_2",
+      "label": "TAI 2 (Divergent AA Choke)",
+      "xy": [
+        543950.0,
+        3910450.0
+      ],
+      "mgrs": "11S NV 4395 1045",
+      "radius_m": 1450.0,
+      "linked_nai_codes": [
+        "NAI 301",
+        "NAI 306"
+      ],
+      "linked_dp": "DP 2",
+      "target_units": [
+        "241st Tank BN",
+        "24th Mech BN"
+      ],
+      "engagement_effect": "DISRUPT",
+      "fires_asset": "M1301 Javelin SBF + BN 120mm",
+      "trigger_window": "H+20m to H+55m"
+    },
+    {
+      "tai_id": "TAI_3",
+      "label": "TAI 3 (CAR / Armor Reserve)",
+      "xy": [
+        550050.0,
+        3905250.0
+      ],
+      "mgrs": "11S NV 5005 0525",
+      "radius_m": 1600.0,
+      "linked_nai_codes": [
+        "NAI 312",
+        "NAI 306"
+      ],
+      "linked_dp": "DP 3",
+      "target_units": [
+        "214th Tank BN (+)"
+      ],
+      "engagement_effect": "INTERDICT",
+      "fires_asset": "DIVARTY HIMARS + 155mm FASCAM",
+      "trigger_window": "H+45m to H+75m"
+    },
+    {
+      "tai_id": "TAI_4",
+      "label": "TAI 4 (21st EW/UAS [Att] HPT)",
+      "xy": [
+        555850.0,
+        3903650.0
+      ],
+      "mgrs": "11S NV 5585 0365",
+      "radius_m": 1400.0,
+      "linked_nai_codes": [
+        "NAI 211",
+        "NAI 312"
+      ],
+      "linked_dp": "DP 4",
+      "target_units": [
+        "21st EW/UAS [Att]"
+      ],
+      "engagement_effect": "NEUTRALIZE",
+      "fires_asset": "AN/TPQ-53 Counterfire + SEAD",
+      "trigger_window": "H-01:00 to H+01:30"
+    }
+  ],
+  "hptl": [
+    {
+      "rank": 1,
+      "unit_id": "DET_21_EW",
+      "short_label": "21st EW/UAS [Att]",
+      "echelon": "PLT",
+      "equipment_summary": "2/2 RB-341V Leer-3, 2/2 Orlan-10",
+      "qty_current": 4,
+      "qty_authorized": 4,
+      "bda_pct": 100.0,
+      "hvt_score": 86.0,
+      "payoff_score": 82.6,
+      "ecoa1_mgrs": "NV 558 036",
+      "ecoa2_mgrs": "N/A",
+      "tss_window": "H-01:00 to H+01:00",
+      "attack_guidance": "DESTROY",
+      "preferred_system": "DIVARTY HIMARS / 155mm Excalibur",
+      "fires_battle_drill": "FBD-02"
+    },
+    {
+      "rank": 2,
+      "unit_id": "BN_2_REC",
+      "short_label": "2nd REC BN (DTG)",
+      "echelon": "DTG_RECON",
+      "equipment_summary": "11/15 BTR-80A, 8/9 BMP-3M, 6/8 BRM-3K, +2",
+      "qty_current": 34,
+      "qty_authorized": 44,
+      "bda_pct": 77.3,
+      "hvt_score": 71.7,
+      "payoff_score": 76.0,
+      "ecoa1_mgrs": "NU 352 964",
+      "ecoa2_mgrs": "NV 372 082",
+      "tss_window": "H-01:00 to H+01:00",
+      "attack_guidance": "SUPPRESS",
+      "preferred_system": "155mm HE-VT + BN 120mm Mortar",
+      "fires_battle_drill": "FBD-03"
+    },
+    {
+      "rank": 3,
+      "unit_id": "BN_21_FA",
+      "short_label": "21st FA BN (+)",
+      "echelon": "MIBN_AGMR",
+      "equipment_summary": "28/36 2S19M1, 4/6 9A51 Prima, 3/6 BM-21 Grad, +1",
+      "qty_current": 37,
+      "qty_authorized": 51,
+      "bda_pct": 72.5,
+      "hvt_score": 76.8,
+      "payoff_score": 73.7,
+      "ecoa1_mgrs": "NV 544 020",
+      "ecoa2_mgrs": "N/A",
+      "tss_window": "H+15m to H+60m",
+      "attack_guidance": "NEUTRALIZE",
+      "preferred_system": "2-146 FA (155mm) + JAAT",
+      "fires_battle_drill": "FBD-07"
+    },
+    {
+      "rank": 4,
+      "unit_id": "BN_214_TK",
+      "short_label": "214th Tank BN (+)",
+      "echelon": "MIBN_AGMR",
+      "equipment_summary": "33/41 T-90A",
+      "qty_current": 33,
+      "qty_authorized": 41,
+      "bda_pct": 80.5,
+      "hvt_score": 74.2,
+      "payoff_score": 71.2,
+      "ecoa1_mgrs": "NV 500 052",
+      "ecoa2_mgrs": "N/A",
+      "tss_window": "H+15m to H+60m",
+      "attack_guidance": "NEUTRALIZE",
+      "preferred_system": "2-146 FA (155mm) + JAAT",
+      "fires_battle_drill": "FBD-07"
+    },
+    {
+      "rank": 5,
+      "unit_id": "BN_24_FA",
+      "short_label": "24th FA BN",
+      "echelon": "MIBN_AGMR",
+      "equipment_summary": "12/18 2S19M1, 4/6 BM-21 Grad, 0/1 1L219 Zoopark-1",
+      "qty_current": 16,
+      "qty_authorized": 25,
+      "bda_pct": 64.0,
+      "hvt_score": 72.1,
+      "payoff_score": 69.2,
+      "ecoa1_mgrs": "N/A",
+      "ecoa2_mgrs": "NV 544 094",
+      "tss_window": "H+15m to H+60m",
+      "attack_guidance": "SUPPRESS",
+      "preferred_system": "155mm HE-VT + BN 120mm Mortar",
+      "fires_battle_drill": "FBD-03"
+    },
+    {
+      "rank": 6,
+      "unit_id": "CO_21_EN",
+      "short_label": "21st Engr Co",
+      "echelon": "CO",
+      "equipment_summary": "4/4 IMR-3M Breacher, 4/4 UMZ Minelayer",
+      "qty_current": 8,
+      "qty_authorized": 8,
+      "bda_pct": 100.0,
+      "hvt_score": 71.0,
+      "payoff_score": 68.2,
+      "ecoa1_mgrs": "NU 472 000",
+      "ecoa2_mgrs": "N/A",
+      "tss_window": "H+15m to H+60m",
+      "attack_guidance": "SUPPRESS",
+      "preferred_system": "155mm HE-VT + BN 120mm Mortar",
+      "fires_battle_drill": "FBD-03"
+    },
+    {
+      "rank": 7,
+      "unit_id": "BTG_21_MECH_APC",
+      "short_label": "21st MECH APC BTG TOC",
+      "echelon": "BTG",
+      "equipment_summary": "BMP-1KSH / BTR-80 KSH",
+      "qty_current": 2,
+      "qty_authorized": 2,
+      "bda_pct": 77.1,
+      "hvt_score": 68.1,
+      "payoff_score": 65.4,
+      "ecoa1_mgrs": "NV 526 058",
+      "ecoa2_mgrs": "N/A",
+      "tss_window": "H+15m to H+60m",
+      "attack_guidance": "SUPPRESS",
+      "preferred_system": "155mm HE-VT + BN 120mm Mortar",
+      "fires_battle_drill": "FBD-03"
+    }
+  ],
+  "dsm": [
+    {
+      "dp_id": "DP 1",
+      "enemy_decision": "Confirm OPFOR weight of effort: ECOA2_WHALE_ADAPTED vs ECOA2_24TK_SPOILING",
+      "associated_nais": [
+        "NAI 312",
+        "NAI 402",
+        "NAI 210"
+      ],
+      "trigger_window": "H-01:30 to H+15m",
+      "indicators_ecoa1": "Forward recon/obstacles massed along BLUE_OPT2_WHALE_HOOK",
+      "indicators_ecoa2": "Shift to BLUE_OPT1_CENTRAL (K1)",
+      "friendly_action": "Commit MFRC screen & weight Main Effort ISV BN onto exposed flank AA",
+      "linked_tai": "TAI_1",
+      "pir_ref": "PIR 1, PIR 2"
+    },
+    {
+      "dp_id": "DP 2",
+      "enemy_decision": "Determine whether OPFOR has adapted to 81st MBCT ISV >18 deg flank saddles",
+      "associated_nais": [
+        "NAI 210",
+        "NAI 209"
+      ],
+      "trigger_window": "H+15m to H+45m",
+      "indicators_ecoa1": "CSOPs/BTRs clustered <=1.2km off MSR valley floors; saddles open",
+      "indicators_ecoa2": "Kornet/UMZ teams pushed into asymmetric wadis & high saddles",
+      "friendly_action": "If unadapted -> execute VOD/John Wayne bypass; if adapted -> 155mm suppression",
+      "linked_tai": "TAI_2",
+      "pir_ref": "PIR 2, PIR 5"
+    },
+    {
+      "dp_id": "DP 3",
+      "enemy_decision": "Commit Armor Counterattack Reserve (CAR) or Exploitation BTG",
+      "associated_nais": [
+        "NAI 312",
+        "NAI 306"
+      ],
+      "trigger_window": "H+45m to H+75m",
+      "indicators_ecoa1": "T-90A/M columns depart Support Zone >15km/h toward EA",
+      "indicators_ecoa2": "Reserve stages laterally behind PL Handover for blocking maneuver",
+      "friendly_action": "Emplace 155mm FASCAM across CAR outlet + cue Javelin SBF ambush",
+      "linked_tai": "TAI_3",
+      "pir_ref": "PIR 3, DP 3"
+    },
+    {
+      "dp_id": "DP 4",
+      "enemy_decision": "Unmask 152mm RFC Artillery, SA-15/22 IADS & Zhitel EW emitters",
+      "associated_nais": [
+        "NAI 211",
+        "NAI 312"
+      ],
+      "trigger_window": "H+00m to H+60m",
+      "indicators_ecoa1": "AN/TPQ-53 radar acquisition + TLS DF bearings in Support Zone",
+      "indicators_ecoa2": "90s shoot-and-scoot between masked reverse-slope wadis",
+      "friendly_action": "Execute immediate FBD-02 SEAD & Counterfire before sUAS wave launches",
+      "linked_tai": "TAI_4",
+      "pir_ref": "PIR 4, HPT 1"
+    }
+  ],
+  "qa_gates": [
+    {
+      "gate_id": "NAI_DISCRIMINATION_COVERAGE",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "E1=5, E2=5, Total=10",
+      "detail": "Balanced ECOA1/ECOA2 Quadrant NAIs"
+    },
+    {
+      "gate_id": "TPL_MONOTONICITY",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "tpls=22 axes=8",
+      "detail": "All TPL distances strictly increase with time"
+    },
+    {
+      "gate_id": "TPL_ISV_ASYMMETRY_VERIFIED",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "VOD_ISV=2, APC_NOGO=1",
+      "detail": "ISV bypasses while BTR-80A halts at JW Pass"
+    },
+    {
+      "gate_id": "TAI_NAI_LINKAGE",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "tais=4",
+      "detail": "Every TAI cleanly linked to active Quadrant NAIs"
+    },
+    {
+      "gate_id": "HPTL_ORBAT_GROUNDED",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "hptl=7",
+      "detail": "Sorted ORBAT-backed HPTL with real slants"
+    },
+    {
+      "gate_id": "DSM_COMPLETENESS",
+      "passed": true,
+      "severity": "HARD",
+      "metric": "dps=4",
+      "detail": "Complete NAI->TPL->TAI->Action Decision Matrix"
+    }
+  ],
+  "all_hard_gates_passed": true,
+  "solve_ms": 36.7
+}

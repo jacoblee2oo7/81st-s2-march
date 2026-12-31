@@ -1,0 +1,4417 @@
+import { File, Paths } from 'expo-file-system';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+
+import { sampleCofmOfflineDem } from './s2CofmDemGrid';
+import {
+  getThreatActor,
+  S2_CATALOG,
+  subscribeThreatActor,
+  type ThreatActorId,
+} from './s2Store';
+
+// ============================================================================
+// 1. CANONICAL TYPES — 4-STEP LIDAR & ENVIRONMENT-AWARE COFM WARGAMING ENGINE
+// ============================================================================
+
+export type CofmDomainId = 'ARMOR_AT' | 'INF_MANEUVER' | 'INDIRECT_FIRES' | 'UAS_EW';
+export type CofmEchelonTag = 'BATTALION' | 'COMPANY' | 'BATTERY' | 'PLATOON' | 'SECTION';
+export type CofmAmmoCategory =
+  | 'ATGM_MISSILE'
+  | 'LOITERING_MUNITION'
+  | 'MORTAR_ROUND'
+  | 'ARTILLERY_ROUND'
+  | 'SMALL_ARMS'
+  | 'TANK_MAIN_GUN';
+
+export interface CofmSubElementSpec {
+  id: string;
+  label: string;
+  shortLabel: string;
+  authQty: number;
+  /** CAA WEI/WUV point contribution per surviving item (100 WUV = 1.00 FE Baseline Mech Bn). */
+  wuvPerItem: number;
+  domain: CofmDomainId;
+  maxRangeKm: number;
+  /** Armored hull count per item (for Red Hull vs Blue Anti-Armor Kill-Budget audit). */
+  armoredHullPerItem?: number;
+  /** Unarmored ISV count per item (for Mounted vs Dismounted ISV vulnerability audit). */
+  isvHullPerItem?: number;
+  /** Towed artillery flag (210s limber exposure to CALL NTC counterfire loop). */
+  isTowedArtillery?: boolean;
+  /** Max climb slope deg for terrain mobility matching (e.g., 18° 8x8, 25° MBT, 32° ZTQ-15, 45° dismount). */
+  maxSlopeDeg?: number;
+  /** Basic-load Class V rounds per item & single-shot Pk against armor where applicable. */
+  ammoCategory?: CofmAmmoCategory;
+  ublRoundsPerItem?: number;
+  antiArmorPk?: number;
+}
+
+export interface CofmUnitTemplate {
+  id: string;
+  faction: 'BLUE' | 'OLVANA' | 'DONOVIA';
+  name: string;
+  shortName: string;
+  echelon: CofmEchelonTag;
+  categoryGroup: 'BATTALIONS' | 'COMPANIES' | 'BATTERIES' | 'PLATOONS_SLICES';
+  doctrinalFrontageM: number;
+  notes: string;
+  subElements: CofmSubElementSpec[];
+}
+
+export interface CofmForceRow {
+  rowId: string;
+  templateId: string;
+  customTitle?: string;
+  count: number; // 1..6
+  strengthPct: number; // 10..100 independent starting strength / prior BDA slider
+  subElementOverrides?: Record<string, number>; // exact surviving count for 1x row total
+  expanded?: boolean;
+}
+
+export interface CofmPoint {
+  x: number;
+  y: number;
+  mgrs: string;
+  elevM: number;
+  slopeDeg: number;
+  label: string;
+  refId?: string;
+}
+
+/** [distKm, centerElevM, centerSlopeDeg, minSwathElevM, maxSwathElevM, losClearFrac] */
+export type CofmProfileStation = [number, number, number, number, number, number];
+
+export interface CofmSwathTransect {
+  origin: CofmPoint;
+  objective: CofmPoint;
+  frontageM: number;
+  distKm: number;
+  elevOriginM: number;
+  elevObjM: number;
+  deltaElevM: number;
+  meanSlopeDeg: number;
+  p90SlopeDeg: number;
+  cragPct18: number;
+  openBasinPct: number;
+  wadiMicroDefiladePct: number;
+  msrPct: number;
+  losClearPct: number;
+  profilePts: CofmProfileStation[];
+  source: 'offline_200m_swath' | 'live_map_lidar';
+}
+
+export interface CofmTerrainAssociation {
+  kind: 'PASS_CHOKEPOINT' | 'KEY_TERRAIN_BLUE' | 'KEY_TERRAIN_RED' | 'MSR_CORRIDOR' | 'URBAN_MOUT';
+  id: string;
+  badge: string;
+  detail: string;
+  tone: 'cyan' | 'amber' | 'crimson' | 'emerald' | 'purple';
+  throatWidth18M?: number;
+  isMout?: boolean;
+}
+
+export type CofmIlluminationId =
+  | 'DAY_CLEAR'
+  | 'MIDDAY_SHIMMER'
+  | 'THERMAL_CROSSOVER'
+  | 'NIGHT_HIGH_ILLUM'
+  | 'NIGHT_ZERO_ILLUM';
+
+export type CofmWeatherId =
+  | 'AUG_SEP_HEAT_DA'
+  | 'CLEAR_MILD'
+  | 'HIGH_WINDS'
+  | 'BLOWING_DUST'
+  | 'MONSOON_WADI_SILT';
+
+export type CofmMissionId =
+  | 'PREPARED_DEFENSE'
+  | 'HASTY_DEFENSE'
+  | 'MOVEMENT_TO_CONTACT'
+  | 'HASTY_ATTACK'
+  | 'DELIBERATE_ATTACK'
+  | 'BREACH_FORTIFIED';
+
+export type CofmIsvPostureId = 'DISMOUNTED_CRAG_DEFILADE' | 'MOUNTED_EXPOSED_ISV';
+
+export type CofmReconStateId =
+  | 'SEEING_FIRST'
+  | 'CONTESTED'
+  | 'BLIND_STRIPPED'
+  | 'NIGHT_UNSYNC_FRATRICIDE';
+
+export type CofmObstacleId = 'NONE' | 'WIRE_DISRUPT' | 'FASCAM_4HR' | 'MINE_FASCAM_48HR';
+
+export interface CofmEnvironmentConfig {
+  illumination: CofmIlluminationId;
+  weather: CofmWeatherId;
+  mission: CofmMissionId;
+  isvPosture: CofmIsvPostureId;
+  reconState: CofmReconStateId;
+  obstacles: CofmObstacleId;
+  obstacleDirectFireOverwatch: boolean;
+  obstaclePreRegIndirectTrp: boolean;
+  redJammingBlue: boolean;
+  blueJammingRed: boolean;
+  redIcpKineticKilled: boolean;
+}
+
+export interface CofmClassVLedgerState {
+  /** Remaining % of computed starting basic load carried across turns (default 100 across all 5 categories). */
+  atgmPct: number;
+  loiteringPct: number;
+  mortarPct: number;
+  artilleryPct: number;
+  smallArmsPct: number;
+}
+
+export interface CofmScenarioState {
+  turnNumber: number;
+  assessmentTitle: string;
+  threatActor: ThreatActorId;
+  selectedPresetId: string | null;
+  origin: CofmPoint;
+  objective: CofmPoint;
+  frontageOverrideM: number | null; // null = auto-inferred from force array (350m Plt / 900m Co / 2200m Bn)
+  liveMapTransect: CofmSwathTransect | null;
+  env: CofmEnvironmentConfig;
+  blueForces: CofmForceRow[];
+  redForces: CofmForceRow[];
+  blueCustomLossOverridePct: number | null;
+  redCustomLossOverridePct: number | null;
+  classVCarryover: CofmClassVLedgerState;
+}
+
+export interface CofmVectorPreset {
+  id: string;
+  title: string;
+  shortPill: string;
+  corridorBadge: string;
+  recommendedMission: CofmMissionId;
+  recommendedObstacles: CofmObstacleId;
+  origin: CofmPoint;
+  objective: CofmPoint;
+  tacticalSummary: string;
+}
+
+export interface CofmCatalogLandmark {
+  id: string;
+  group: 'KEY_TERRAIN' | 'PASS' | 'OFFICIAL_OP' | 'NAI' | 'RED_PAA';
+  label: string;
+  point: CofmPoint;
+}
+
+// ============================================================================
+// 2. MGRS HELPER & CATALOG LANDMARK / VECTOR PRESET RESOLVER
+// ============================================================================
+
+export function utm11sToMgrs8(wx: number, wy: number): string {
+  const sqE = Math.floor(wx / 100000);
+  const sqN = Math.floor(wy / 100000);
+  const colL = sqE === 5 ? 'N' : 'M';
+  const rowL = sqN === 39 ? 'V' : sqN === 38 ? 'U' : 'W';
+  const e4 = Math.round((wx % 100000) / 10) % 10000;
+  const n4 = Math.round((wy % 100000) / 10) % 10000;
+  return `11S ${colL}${rowL} ${String(e4).padStart(4, '0')} ${String(n4).padStart(4, '0')}`;
+}
+
+export function makeCofmPointFromUtm(
+  x: number,
+  y: number,
+  label: string,
+  refId?: string,
+  knownMgrs?: string,
+  knownElevM?: number,
+): CofmPoint {
+  const smp = sampleCofmOfflineDem(x, y);
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    mgrs: knownMgrs || utm11sToMgrs8(x, y),
+    elevM: Number((knownElevM !== undefined ? knownElevM : smp.elevM).toFixed(1)),
+    slopeDeg: Number(smp.slopeDeg.toFixed(1)),
+    label,
+    refId,
+  };
+}
+
+function findKtPoint(ktId: string, fallbackX: number, fallbackY: number, fallbackLbl: string): CofmPoint {
+  const hit = S2_CATALOG.keyTerrain.find((k) => k.kt_id === ktId);
+  if (hit) {
+    return makeCofmPointFromUtm(
+      hit.x,
+      hit.y,
+      `${hit.kt_id} ${hit.short_name || hit.name}`,
+      `KT:${hit.kt_id}`,
+      hit.mgrs,
+      hit.elev_m,
+    );
+  }
+  return makeCofmPointFromUtm(fallbackX, fallbackY, fallbackLbl, `KT:${ktId}`);
+}
+
+function findPassPoint(passId: string, fallbackX: number, fallbackY: number, fallbackLbl: string): CofmPoint {
+  const hit = S2_CATALOG.passes.find((p) => p.id === passId);
+  if (hit) {
+    return makeCofmPointFromUtm(
+      hit.true_saddle_xy[0],
+      hit.true_saddle_xy[1],
+      hit.short_name || hit.name,
+      `PASS:${hit.id}`,
+      hit.mgrs_8,
+      hit.saddle_elev_m,
+    );
+  }
+  return makeCofmPointFromUtm(fallbackX, fallbackY, fallbackLbl, `PASS:${passId}`);
+}
+
+export const COFM_VECTOR_PRESETS: CofmVectorPreset[] = [
+  {
+    id: 'PRESET_K2_K1_RAZISH',
+    title: 'K2 Brigade Hill → K1 Razish Throat',
+    shortPill: 'K2 → K1 Razish',
+    corridorBadge: 'CENTRAL CORRIDOR · HIGH-GROUND EA',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K2', 535404, 3908965, 'K2 Brigade Hill'),
+    objective: makeCofmPointFromUtm(538150, 3909340, '781W / Razish West EA Approach', 'EA_RAZISH_W'),
+    tacticalSummary:
+      '81st MBCT occupies K2 Brigade Hill (+50m high-ground shelf) overwatching Red lead armor emerging west from K1 Razish throat.',
+  },
+  {
+    id: 'PRESET_BROWN_BULL_RUN',
+    title: 'Brown / Barium Ridge → MSR Bull Run Spoiling Ambush',
+    shortPill: 'Brown Pass → Bull Run',
+    corridorBadge: 'NORTH-EAST DEBOUCH · CRAG FLANK',
+    recommendedMission: 'HASTY_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K19', 555122, 3919354, 'K19 Salt & Pepper / Brown Shoulders'),
+    objective: findPassPoint('PASS_BARIUM', 554387, 3919568, 'Barium / Brown Pass Throat'),
+    tacticalSummary:
+      'Dismounted 81st ISV Javelin & LUS teams exploit >18° Salt & Pepper crags (+81m ΔZ) into the 204m Barium/Brown Pass defile throat.',
+  },
+  {
+    id: 'PRESET_K4_WHALE_GAP',
+    title: 'K4 Whale Shoulders → Whale Gap EA',
+    shortPill: 'K4 → Whale Gap EA',
+    corridorBadge: 'SOUTHERN CORRIDOR · FIXING BELT',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'MINE_FASCAM_48HR',
+    origin: findKtPoint('K4', 547169, 3898485, 'K4 Whale Mountain Shoulders'),
+    objective: makeCofmPointFromUtm(548820, 3898120, 'Whale Gap Southern Kill-Sack', 'EA_WHALE_GAP'),
+    tacticalSummary:
+      'Classic CALL NTC combined-arms EA: Whale crag shoulders overwatch an integrated mine/FASCAM belt fixing Red mechanized columns.',
+  },
+  {
+    id: 'PRESET_GRANITE_PASS_SADDLE',
+    title: 'K6 Granite Shoulders → Granite Pass Saddle Defense',
+    shortPill: 'Granite Pass Defense',
+    corridorBadge: 'NORTHERN CORRIDOR · 272m THROAT',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K6', 540164, 3920583, 'K6 Granite–Sawtooth Shoulders'),
+    objective: findPassPoint('PASS_GRANITE_K6', 540719, 3920267, 'Granite Pass (MSR Bull Run)'),
+    tacticalSummary:
+      '1,303m Granite crag shoulders (+100m ΔZ, 43% >18° crag) dominate the 272m MSR Bull Run saddle throat against canalized Red armor.',
+  },
+  {
+    id: 'PRESET_K5_DEBNAM_SIBERIA',
+    title: 'K5 Debnam Pass Shoulders → Siberia / Nelson Approach',
+    shortPill: 'K5 Debnam → Bowl',
+    corridorBadge: 'NW CORRIDOR · REVERSE-SLOPE',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'WIRE_DISRUPT',
+    origin: findKtPoint('K5', 531411, 3916018, 'K5 Debnam Pass Shoulders'),
+    objective: makeCofmPointFromUtm(533620, 3917240, 'Debnam NE Approach Fan', 'EA_DEBNAM_NE'),
+    tacticalSummary:
+      'Reverse-slope Javelin & 81mm mortar keyhole ambush from Matterhorn–Prey shoulders into the northern Debnam approach fan.',
+  },
+  {
+    id: 'PRESET_SIBERIA_K9_IRON_TRIANGLE',
+    title: 'K9 Iron Triangle Ridge → Siberia Hinge Counter-Penetration',
+    shortPill: 'K9 → Siberia Ridge',
+    corridorBadge: 'CENTRAL-NORTH SEAM · 48% CRAG',
+    recommendedMission: 'HASTY_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K9', 543244, 3916508, 'K9 Iron Triangle Ridge'),
+    objective: makeCofmPointFromUtm(545480, 3915120, 'Iron Triangle East Bajada', 'EA_IRON_TRI_E'),
+    tacticalSummary:
+      'High-relief Iron Triangle crags (+48% >18° terrain) anchor an 81st MPC + Rifle Co flank defense against Red seam infiltration.',
+  },
+  {
+    id: 'PRESET_OPEN_CENTRAL_BASIN',
+    title: 'Open Central Basin Meeting Engagement (>4.2 km Standoff)',
+    shortPill: 'Open Basin Meeting',
+    corridorBadge: 'OPEN DESERT · <4° STANDOFF DANGER',
+    recommendedMission: 'MOVEMENT_TO_CONTACT',
+    recommendedObstacles: 'NONE',
+    origin: findKtPoint('K15', 533450, 3904210, 'K15 Bicycle Lake Basin Edge'),
+    objective: makeCofmPointFromUtm(537850, 3905120, 'Central Valley Open Playa (4.5 km)', 'OPEN_BASIN_E'),
+    tacticalSummary:
+      'Cautionary Foil: <4° open desert basin at 4.5 km exposes unarmored ISVs to 5–10 km ZTZ-99A / T-90M / AFT-10 standoff unless masked by <1.5 km dust!',
+  },
+  {
+    id: 'PRESET_RED_PASS_EAST_DEFILE',
+    title: 'Red Pass (11S NV 6415 0904) Eastern Defile Chokepoint',
+    shortPill: 'Red Pass 6415 0904',
+    corridorBadge: 'EASTERN CORRIDOR · 316m DEFILE',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: makeCofmPointFromUtm(563180, 3908520, 'Red Pass West Ridge Overwatch', 'OP_RED_PASS_W'),
+    objective: findPassPoint('PASS_RED_NW', 564158, 3909042, 'Red Pass (11S NV 6415 0904)'),
+    tacticalSummary:
+      'Eastern ASR Khe San approach at Red Pass (11S NV 6415 0904, 316m ≤18° throat): canalizes wheeled/tracked columns into an overwatched defile.',
+  },
+  {
+    id: 'PRESET_K8_CHOD_K1_MOUT',
+    title: 'K8 CHOD Hill → K1 Razish Urban Complex (MOUT Assault)',
+    shortPill: 'K8 CHOD → Razish MOUT',
+    corridorBadge: 'CENTRAL MOUT · DELIBERATE ATTACK',
+    recommendedMission: 'DELIBERATE_ATTACK',
+    recommendedObstacles: 'WIRE_DISRUPT',
+    origin: findKtPoint('K8', 541687, 3910061, 'K8 CHOD Hill Overwatch'),
+    objective: findKtPoint('K1', 543990, 3910079, 'K1 Razish Urban Complex'),
+    tacticalSummary:
+      '81st MBCT deliberate attack from K8 CHOD Hill (+92m ΔZ SBF) into K1 Razish MOUT against dug-in Red urban defenders.',
+  },
+  {
+    id: 'PRESET_K18_PEAK1075_GOLD_PASS',
+    title: 'K18 Peak 1075 (Thurman’s Perch) → Gold & Alpha Pass Doors',
+    shortPill: 'K18 → Gold Pass',
+    corridorBadge: 'NORTHERN DOORS · +133m OVERWATCH',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K18', 553072, 3921360, 'K18 Peak 1075 Divide'),
+    objective: findPassPoint('PASS_GOLD', 553921, 3921319, 'Gold Pass Throat'),
+    tacticalSummary:
+      'Commanding +133m high-ground perch on Peak 1075 splits Alpha and Gold Passes with intersecting Javelin & M777A2 TRP fires.',
+  },
+  {
+    id: 'PRESET_K21_KBAR_MICRO_CRAG',
+    title: 'K21 East Granite Massif → K-Bar Cut (28m Extreme Micro-Crag)',
+    shortPill: 'K21 → K-Bar Cut (28m)',
+    corridorBadge: 'EXTREME CRAG · 28m SINGLE-FILE',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'WIRE_DISRUPT',
+    origin: findKtPoint('K21', 550178, 3919326, 'K21 East Granite Massif'),
+    objective: findPassPoint('PASS_KBAR_CUT', 551184, 3919471, 'K-Bar Cut (28m Throat)'),
+    tacticalSummary:
+      '28m ≤18° throat at K-Bar Cut forces single-file Red infiltration while 81st dismounts dominate from 1,161m Granite boulders.',
+  },
+  {
+    id: 'PRESET_K20_BARASU_THROAT',
+    title: 'K20 Barasu / Echol’s Spur → Barasu Basin Throat',
+    shortPill: 'K20 → Barasu Basin',
+    corridorBadge: 'NE STAGING BOWL · BROAD THROAT',
+    recommendedMission: 'HASTY_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: findKtPoint('K20', 559350, 3916050, 'K20 Barasu / Echol’s Spur'),
+    objective: findPassPoint('PASS_BARASU_THROAT', 559734, 3916620, 'Barasu Basin Throat'),
+    tacticalSummary:
+      'Wide 3.5 km Barasu reconsolidation bowl requires long-range Fires, LUS loitering munitions, and MFRC EW jamming rather than terrain constriction.',
+  },
+  {
+    id: 'PRESET_K14_TIEFORT_SCHOOL_BUS',
+    title: 'K14 Tiefort Flank Bench → School Bus Wadi Corridor',
+    shortPill: 'Tiefort → School Bus Wadi',
+    corridorBadge: 'HIDDEN VALLEY · INCISED WADI',
+    recommendedMission: 'PREPARED_DEFENSE',
+    recommendedObstacles: 'FASCAM_4HR',
+    origin: makeCofmPointFromUtm(551950, 3906180, 'Tiefort East Shoulder OP', 'OP_TIEFORT_E'),
+    objective: findPassPoint('PASS_SCHOOL_BUS_WADI', 553468, 3905964, 'School Bus Wadi'),
+    tacticalSummary:
+      'Incised wadi micro-defilade & flank shoulders channelize Red Southern-flank serials into pre-registered 155mm & mortar kill zones.',
+  },
+];
+
+let _cachedLandmarks: CofmCatalogLandmark[] | null = null;
+let _cachedLandmarkPassCount = -1;
+
+export function getAllCofmCatalogLandmarks(): CofmCatalogLandmark[] {
+  if (_cachedLandmarks && _cachedLandmarkPassCount === S2_CATALOG.passes.length) {
+    return _cachedLandmarks;
+  }
+  const list: CofmCatalogLandmark[] = [];
+  for (const k of S2_CATALOG.keyTerrain) {
+    list.push({
+      id: `KT:${k.kt_id}`,
+      group: 'KEY_TERRAIN',
+      label: `${k.kt_id} · ${k.short_name || k.name} (${Math.round(k.elev_m)}m)`,
+      point: makeCofmPointFromUtm(k.x, k.y, `${k.kt_id} ${k.short_name || k.name}`, `KT:${k.kt_id}`, k.mgrs, k.elev_m),
+    });
+  }
+  for (const p of S2_CATALOG.passes) {
+    list.push({
+      id: `PASS:${p.id}`,
+      group: 'PASS',
+      label: `${p.name} (${Math.round(p.throat_width_18deg_m)}m whl · ${Math.round(p.saddle_elev_m)}m)`,
+      point: makeCofmPointFromUtm(
+        p.true_saddle_xy[0],
+        p.true_saddle_xy[1],
+        p.short_name || p.name,
+        `PASS:${p.id}`,
+        p.mgrs_8,
+        p.saddle_elev_m,
+      ),
+    });
+  }
+  for (const op of S2_CATALOG.officialOps || []) {
+    list.push({
+      id: `OP:${op.kt_id}`,
+      group: 'OFFICIAL_OP',
+      label: `${op.name} (${Math.round(op.elev_m)}m)`,
+      point: makeCofmPointFromUtm(op.x, op.y, op.short_name || op.name, `OP:${op.kt_id}`, op.mgrs, op.elev_m),
+    });
+  }
+  for (const n of S2_CATALOG.quadrantNais) {
+    list.push({
+      id: `NAI:${n.nai_code}`,
+      group: 'NAI',
+      label: `${n.nai_code} · ${n.name}`,
+      point: makeCofmPointFromUtm(n.cx, n.cy, `${n.nai_code} ${n.name}`, `NAI:${n.nai_code}`, n.mgrs_full),
+    });
+  }
+  for (const paa of S2_CATALOG.redPaas || []) {
+    const xy = paa.xy || paa.center_xy;
+    if (Array.isArray(xy) && xy.length >= 2) {
+      const code = paa.code || paa.id;
+      list.push({
+        id: `PAA:${paa.id}`,
+        group: 'RED_PAA',
+        label: `${code} · ${paa.name}`,
+        point: makeCofmPointFromUtm(Number(xy[0]), Number(xy[1]), `${code} ${paa.name}`, `PAA:${paa.id}`, paa.mgrs),
+      });
+    }
+  }
+  _cachedLandmarks = list;
+  _cachedLandmarkPassCount = S2_CATALOG.passes.length;
+  return list;
+}
+
+// ============================================================================
+// 3. MULTI-LANE 2D SWATH LIDAR SAMPLER (5 LANES x 32 STATIONS, <1ms OFFLINE)
+//    + NAMED FORT IRWIN TERRAIN GEO-JOIN (PASSES, K1-K21, MSRS, URBAN MOUT)
+// ============================================================================
+
+export function computeOfflineSwathTransect(
+  ptA: CofmPoint,
+  ptB: CofmPoint,
+  frontageM: number,
+): CofmSwathTransect {
+  const ax = ptA.x;
+  const ay = ptA.y;
+  const bx = ptB.x;
+  const by = ptB.y;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const distM = Math.max(25, Math.hypot(dx, dy));
+  const distKm = Number((distM / 1000).toFixed(2));
+  const ux = dx / distM;
+  const uy = dy / distM;
+  const px = -uy;
+  const py = ux;
+
+  const wM = Math.max(150, Math.min(4500, Math.round(frontageM || 900)));
+  const laneFracs = [-0.5, -0.25, 0, 0.25, 0.5];
+  const nStations = 32;
+
+  const laneElevs = laneFracs.map(() => new Float32Array(nStations + 1));
+  const laneSlopes = laneFracs.map(() => new Float32Array(nStations + 1));
+  const laneSurfs = laneFracs.map(() => new Uint8Array(nStations + 1));
+
+  const allSlopes: number[] = [];
+  let cragHits = 0;
+  let openHits = 0;
+  let wadiDefiladeHits = 0;
+  let msrHits = 0;
+  let totalSamples = 0;
+
+  for (let li = 0; li < laneFracs.length; li++) {
+    const latOff = laneFracs[li] * wM;
+    for (let si = 0; si <= nStations; si++) {
+      const f = si / nStations;
+      const wx = ax + dx * f + px * latOff;
+      const wy = ay + dy * f + py * latOff;
+      const smp = sampleCofmOfflineDem(wx, wy);
+      laneElevs[li][si] = smp.elevM;
+      laneSlopes[li][si] = smp.slopeDeg;
+      laneSurfs[li][si] = smp.surfIdx;
+      allSlopes.push(smp.slopeDeg);
+      if (smp.slopeDeg >= 18.0) cragHits += 1;
+      if (smp.slopeDeg < 4.0) openHits += 1;
+      if (smp.surfIdx === 6) msrHits += 1;
+      totalSamples += 1;
+    }
+  }
+
+  // Anchor center-lane endpoints to exact audited Pass/KT elevation when known
+  if (Number.isFinite(ptA.elevM) && ptA.elevM > 50) laneElevs[2][0] = ptA.elevM;
+  if (Number.isFinite(ptB.elevM) && ptB.elevM > 50) laneElevs[2][nStations] = ptB.elevM;
+
+  let clearLanes = 0;
+  const stationLosClearCount = new Uint8Array(nStations + 1);
+  for (let li = 0; li < laneFracs.length; li++) {
+    const zStart = laneElevs[li][0] + 2.2;
+    const zEnd = laneElevs[li][nStations] + 2.3;
+    let maxAngleRad = -1e9;
+    let endBlocked = false;
+    for (let si = 0; si <= nStations; si++) {
+      if (si === 0) {
+        stationLosClearCount[0] += 1;
+        continue;
+      }
+      const dHere = (distM * si) / nStations;
+      const curvDrop = 0.000000067 * dHere * dHere;
+      const zTargetTop = laneElevs[li][si] - curvDrop + (si === nStations ? 2.3 : 0.4);
+      const ang = (zTargetTop - zStart) / Math.max(10, dHere);
+      const zGround = laneElevs[li][si] - curvDrop;
+      const groundAng = (zGround - zStart) / Math.max(10, dHere);
+      if (ang >= maxAngleRad - 0.0004) {
+        stationLosClearCount[si] += 1;
+      } else if (si === nStations) {
+        endBlocked = true;
+      }
+      if (groundAng > maxAngleRad) {
+        maxAngleRad = groundAng;
+      }
+      const rayZ =
+        zStart + (zEnd - zStart) * (si / nStations) - 0.000000067 * dHere * (distM - dHere);
+      if (laneSurfs[li][si] === 3 || laneElevs[li][si] < rayZ - 2.2) {
+        wadiDefiladeHits += 1;
+      }
+    }
+    if (!endBlocked) clearLanes += 1;
+  }
+
+  allSlopes.sort((a, b) => a - b);
+  const meanSlope = allSlopes.reduce((s, v) => s + v, 0) / Math.max(1, allSlopes.length);
+  const p90Slope = allSlopes[Math.min(allSlopes.length - 1, Math.floor(allSlopes.length * 0.9))] ?? meanSlope;
+
+  const elevOriginM = Number(laneElevs[2][0].toFixed(1));
+  const elevObjM = Number(laneElevs[2][nStations].toFixed(1));
+  const deltaElevM = Number((elevOriginM - elevObjM).toFixed(1));
+
+  const profilePts: CofmProfileStation[] = [];
+  for (let si = 0; si <= nStations; si++) {
+    let minZ = 1e9;
+    let maxZ = -1e9;
+    for (let li = 0; li < laneFracs.length; li++) {
+      if (laneElevs[li][si] < minZ) minZ = laneElevs[li][si];
+      if (laneElevs[li][si] > maxZ) maxZ = laneElevs[li][si];
+    }
+    profilePts.push([
+      Number(((distKm * si) / nStations).toFixed(3)),
+      Number(laneElevs[2][si].toFixed(1)),
+      Number(laneSlopes[2][si].toFixed(1)),
+      Number(minZ.toFixed(1)),
+      Number(maxZ.toFixed(1)),
+      Number((stationLosClearCount[si] / laneFracs.length).toFixed(2)),
+    ]);
+  }
+
+  const endpointLosPct = Math.round((clearLanes / laneFracs.length) * 100);
+  const swathVisPct = Math.round(
+    (profilePts.reduce((s, p) => s + p[5], 0) / Math.max(1, profilePts.length)) * 100,
+  );
+  const losClearPct = Math.round(endpointLosPct * 0.65 + swathVisPct * 0.35);
+
+  return {
+    origin: { ...ptA, elevM: elevOriginM },
+    objective: { ...ptB, elevM: elevObjM },
+    frontageM: wM,
+    distKm,
+    elevOriginM,
+    elevObjM,
+    deltaElevM,
+    meanSlopeDeg: Number(meanSlope.toFixed(1)),
+    p90SlopeDeg: Number(p90Slope.toFixed(1)),
+    cragPct18: Math.round((cragHits / Math.max(1, totalSamples)) * 100),
+    openBasinPct: Math.round((openHits / Math.max(1, totalSamples)) * 100),
+    wadiMicroDefiladePct: Math.min(100, Math.round((wadiDefiladeHits / Math.max(1, totalSamples)) * 100)),
+    msrPct: Math.round((msrHits / Math.max(1, totalSamples)) * 100),
+    losClearPct,
+    profilePts,
+    source: 'offline_200m_swath',
+  };
+}
+
+function pointToSegmentDistM(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): { distM: number; t: number } {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1) return { distM: Math.hypot(px - ax, py - ay), t: 0 };
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  const projX = ax + t * dx;
+  const projY = ay + t * dy;
+  return { distM: Math.hypot(px - projX, py - projY), t };
+}
+
+const URBAN_MOUT_CENTERS = [
+  { id: 'MOUT_RAZISH', name: 'Razish Urban Complex (MOUT)', x: 543990, y: 3910079, radiusM: 950 },
+  { id: 'MOUT_UJEN_TIEFORT', name: 'Ujen / Tiefort City MOUT', x: 545950, y: 3902850, radiusM: 750 },
+  { id: 'MOUT_RUBA', name: 'RUBA Built-Up Staging Area', x: 530936, y: 3900596, radiusM: 850 },
+];
+
+export function geoJoinNamedTerrainFeatures(
+  ptA: CofmPoint,
+  ptB: CofmPoint,
+  frontageM: number,
+): CofmTerrainAssociation[] {
+  const out: CofmTerrainAssociation[] = [];
+  const swathCaptureM = Math.max(650, frontageM * 0.62);
+
+  // 1. Blue Origin [A] Key Terrain / Official OP Dominance
+  let bestBlueKt: { rec: any; d: number } | null = null;
+  for (const k of [...S2_CATALOG.keyTerrain, ...(S2_CATALOG.officialOps || [])]) {
+    const d = Math.hypot(k.x - ptA.x, k.y - ptA.y);
+    if (d <= 1250 && (!bestBlueKt || d < bestBlueKt.d)) {
+      bestBlueKt = { rec: k, d };
+    }
+  }
+  if (bestBlueKt) {
+    const k = bestBlueKt.rec;
+    const tag = k.op_kind ? k.short_name || k.name : `${k.kt_id} ${k.short_name || k.name}`;
+    out.push({
+      kind: 'KEY_TERRAIN_BLUE',
+      id: k.kt_id,
+      badge: `★ Blue High-Ground: ${tag} (${Math.round(k.elev_m)}m)`,
+      detail: `${tag} anchors Blue Origin [A] (+${Math.round(k.prominence_2km_m || 35)}m local prominence).`,
+      tone: 'cyan',
+    });
+  }
+
+  // 2. Pass Chokepoint Intersection along [A -> B] Swath
+  let bestPass: { rec: any; d: number; t: number } | null = null;
+  for (const p of S2_CATALOG.passes) {
+    const { distM, t } = pointToSegmentDistM(
+      p.true_saddle_xy[0],
+      p.true_saddle_xy[1],
+      ptA.x,
+      ptA.y,
+      ptB.x,
+      ptB.y,
+    );
+    // Prioritize passes near the engagement throat (t >= 0.15) or tightest throat inside swath
+    if (distM <= swathCaptureM && (!bestPass || p.throat_width_18deg_m < bestPass.rec.throat_width_18deg_m)) {
+      if (t >= 0.12 || distM <= 450) {
+        bestPass = { rec: p, d: distM, t };
+      }
+    }
+  }
+  if (bestPass) {
+    const p = bestPass.rec;
+    const w18 = Math.round(p.throat_width_18deg_m || 300);
+    const canalized = w18 < frontageM;
+    out.push({
+      kind: 'PASS_CHOKEPOINT',
+      id: p.id,
+      badge: `◆ ${p.short_name || p.name} (${w18}m ≤18° Throat)`,
+      detail: canalized
+        ? `CALL NTC Defile Compression: ${w18}m pass throat < ${frontageM}m echelon frontage — elongates attacking column 2–3× into piecemeal arrival!`
+        : `${p.name} (${w18}m ≤18° throat) accommodates ${frontageM}m echelon frontage without single-file lock.`,
+      tone: w18 <= 350 ? 'amber' : 'emerald',
+      throatWidth18M: w18,
+    });
+  }
+
+  // 3. Urban / MOUT Proximity
+  for (const u of URBAN_MOUT_CENTERS) {
+    const dObj = Math.hypot(u.x - ptB.x, u.y - ptB.y);
+    const dSeg = pointToSegmentDistM(u.x, u.y, ptA.x, ptA.y, ptB.x, ptB.y).distM;
+    if (dObj <= u.radiusM || dSeg <= u.radiusM * 0.75) {
+      out.push({
+        kind: 'URBAN_MOUT',
+        id: u.id,
+        badge: `▣ MOUT: ${u.name}`,
+        detail:
+          'Urban rubble & buildings compress direct-fire LOS (<800m street keyholes), stripping long-range tank standoff while boosting dismounted infantry 1.28×.',
+        tone: 'purple',
+        isMout: true,
+      });
+      break;
+    }
+  }
+
+  // 4. Red Objective [B] Key Terrain
+  let bestRedKt: { rec: any; d: number } | null = null;
+  for (const k of S2_CATALOG.keyTerrain) {
+    if (bestBlueKt && k.kt_id === bestBlueKt.rec.kt_id) continue;
+    const d = Math.hypot(k.x - ptB.x, k.y - ptB.y);
+    if (d <= 1150 && (!bestRedKt || d < bestRedKt.d)) {
+      bestRedKt = { rec: k, d };
+    }
+  }
+  if (bestRedKt) {
+    const k = bestRedKt.rec;
+    out.push({
+      kind: 'KEY_TERRAIN_RED',
+      id: k.kt_id,
+      badge: `⬡ Objective KT: ${k.kt_id} ${k.short_name || k.name}`,
+      detail: `Red Objective [B] sits at ${k.kt_id} (${k.name}, ${Math.round(k.elev_m)}m).`,
+      tone: 'crimson',
+    });
+  }
+
+  // 5. MSR / Graded Corridor Geo-Join
+  for (const m of S2_CATALOG.msrs || []) {
+    const cxy = m.crux_xy || m.mid_xy;
+    if (!Array.isArray(cxy)) continue;
+    const { distM } = pointToSegmentDistM(Number(cxy[0]), Number(cxy[1]), ptA.x, ptA.y, ptB.x, ptB.y);
+    if (distM <= 900) {
+      out.push({
+        kind: 'MSR_CORRIDOR',
+        id: m.msr_id,
+        badge: `═ ${m.name}`,
+        detail: `${m.surface || 'Graded Route'} (${m.length_km} km, p90 ${m.slope_p90_deg}°) intersects engagement swath.`,
+        tone: m.route_class === 'MOUNTAIN_TRAIL' ? 'emerald' : 'cyan',
+      });
+      break;
+    }
+  }
+
+  return out;
+}
+
+// ============================================================================
+// 4. CAA WEI/WUV & CGSC FORCE EQUIVALENT (FE) MULTI-ECHELON UNIT TEMPLATES
+//    (100 WUV = 1.00 FE Baseline Mechanized Battalion; ~33 WUV = 0.33 FE Mech Co)
+// ============================================================================
+
+export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- NAMED 81ST MBCT COMPANIES ---
+  ...[
+    ['BLUE_CO_A_3_161', 'A Co, 3-161 IN (ISV Rifle Co)', 'A/3-161 IN (ISV)'],
+    ['BLUE_CO_B_3_161', 'B Co, 3-161 IN (ISV Rifle Co)', 'B/3-161 IN (ISV)'],
+    ['BLUE_CO_C_3_161', 'C Co, 3-161 IN (ISV Rifle Co)', 'C/3-161 IN (ISV)'],
+    ['BLUE_CO_A_1_161', 'A Co, 1-161 IN (ISV Rifle Co)', 'A/1-161 IN (ISV)'],
+    ['BLUE_CO_B_1_161', 'B Co, 1-161 IN (ISV Rifle Co)', 'B/1-161 IN (ISV)'],
+    ['BLUE_CO_C_1_161', 'C Co, 1-161 IN (ISV Rifle Co)', 'C/1-161 IN (ISV)'],
+    ['BLUE_CO_A_1_204', 'A Co, 1-204 IN (ISV Rifle Co)', 'A/1-204 IN (ISV)'],
+    ['BLUE_CO_ISV_GENERIC', 'ISV Rifle Co (81st MBCT TiC MTOE)', 'ISV Rifle Co'],
+  ].map(
+    ([id, name, shortName]): CofmUnitTemplate => ({
+      id,
+      faction: 'BLUE',
+      name,
+      shortName,
+      echelon: 'COMPANY',
+      categoryGroup: 'COMPANIES',
+      doctrinalFrontageM: 900,
+      notes: '9 Rifle Squads, 9 unarmored ISVs, 6 FGM-148 Javelin CLUs (18 missiles), 2 M240B/Carl-G Weapons Squads, 3 Co sUAS.',
+      subElements: [
+        {
+          id: 'rifle_sq',
+          label: 'Rifle Squads (9-man + MAAWS)',
+          shortLabel: 'Rifle Sq',
+          authQty: 9,
+          wuvPerItem: 1.15,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 0.6,
+          maxSlopeDeg: 45,
+          ammoCategory: 'SMALL_ARMS',
+          ublRoundsPerItem: 100,
+        },
+        {
+          id: 'wpn_sq',
+          label: 'Weapons Squads (2× M240L + Carl-G)',
+          shortLabel: 'Wpn Sq',
+          authQty: 3,
+          wuvPerItem: 0.95,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 1.1,
+          maxSlopeDeg: 45,
+          ammoCategory: 'SMALL_ARMS',
+          ublRoundsPerItem: 100,
+        },
+        {
+          id: 'jav_clu',
+          label: 'FGM-148 Javelin CLUs (2.5 km Top-Attack)',
+          shortLabel: 'Javelin CLU',
+          authQty: 6,
+          wuvPerItem: 1.45,
+          domain: 'ARMOR_AT',
+          maxRangeKm: 2.5,
+          maxSlopeDeg: 45,
+          ammoCategory: 'ATGM_MISSILE',
+          ublRoundsPerItem: 3,
+          antiArmorPk: 0.78,
+        },
+        {
+          id: 'isv_truck',
+          label: 'M1301 Infantry Squad Vehicles (ISV)',
+          shortLabel: 'ISVs',
+          authQty: 9,
+          wuvPerItem: 0.28,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 0.4,
+          isvHullPerItem: 1,
+          maxSlopeDeg: 26,
+        },
+        {
+          id: 'co_suas',
+          label: 'Company Short-Range Recon sUAS',
+          shortLabel: 'Co sUAS',
+          authQty: 3,
+          wuvPerItem: 0.45,
+          domain: 'UAS_EW',
+          maxRangeKm: 5.0,
+        },
+      ],
+    }),
+  ),
+
+  // --- NAMED MULTI-PURPOSE COMPANIES (MPC) ---
+  ...[
+    ['BLUE_MPC_3_161', '3-161 Multi-Purpose Co (MPC — Full)', '3-161 MPC'],
+    ['BLUE_MPC_1_161', '1-161 Multi-Purpose Co (MPC — Full)', '1-161 MPC'],
+    ['BLUE_MPC_1_204', '1-204 Multi-Purpose Co (MPC — Full)', '1-204 MPC'],
+  ].map(
+    ([id, name, shortName]): CofmUnitTemplate => ({
+      id,
+      faction: 'BLUE',
+      name,
+      shortName,
+      echelon: 'COMPANY',
+      categoryGroup: 'COMPANIES',
+      doctrinalFrontageM: 1100,
+      notes: 'TiC Battalion Anti-Armor/Fires/LUS engine: 9 Javelin AT Teams, 4× 81mm Mortars, 6× LUS/Switchblade Strike Teams, 3 Recon Squads.',
+      subElements: [
+        {
+          id: 'mpc_jav',
+          label: 'MPC Anti-Tank Teams (FGM-148 Javelin)',
+          shortLabel: 'AT Jav Tm',
+          authQty: 9,
+          wuvPerItem: 1.55,
+          domain: 'ARMOR_AT',
+          maxRangeKm: 2.5,
+          maxSlopeDeg: 45,
+          ammoCategory: 'ATGM_MISSILE',
+          ublRoundsPerItem: 4,
+          antiArmorPk: 0.80,
+        },
+        {
+          id: 'mpc_81mm',
+          label: '81mm M252A2 Mortars (5.6 km)',
+          shortLabel: '81mm Mtr',
+          authQty: 4,
+          wuvPerItem: 1.45,
+          domain: 'INDIRECT_FIRES',
+          maxRangeKm: 5.6,
+          ammoCategory: 'MORTAR_ROUND',
+          ublRoundsPerItem: 35,
+        },
+        {
+          id: 'mpc_lus',
+          label: 'LUS / Switchblade-600 Loitering Teams',
+          shortLabel: 'LUS/SB-600',
+          authQty: 6,
+          wuvPerItem: 1.50,
+          domain: 'UAS_EW',
+          maxRangeKm: 15.0,
+          ammoCategory: 'LOITERING_MUNITION',
+          ublRoundsPerItem: 4,
+          antiArmorPk: 0.68,
+        },
+        {
+          id: 'mpc_recon',
+          label: 'Bn Scout / Recon Squads',
+          shortLabel: 'Recon Sq',
+          authQty: 3,
+          wuvPerItem: 1.10,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 3.5,
+          maxSlopeDeg: 45,
+          ammoCategory: 'SMALL_ARMS',
+          ublRoundsPerItem: 100,
+        },
+        {
+          id: 'mpc_isv',
+          label: 'MPC Prime-Mover ISVs',
+          shortLabel: 'ISVs',
+          authQty: 12,
+          wuvPerItem: 0.25,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 0.4,
+          isvHullPerItem: 1,
+          maxSlopeDeg: 26,
+        },
+      ],
+    }),
+  ),
+
+  {
+    id: 'BLUE_CO_MFRC',
+    faction: 'BLUE',
+    name: '81st Brigade MFRC (Multi-Functional Recon & EW Co)',
+    shortName: '81st MFRC (Full)',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 2200,
+    notes: 'Brigade deep eyes & CEMA: 6 Recon/Sniper Sections, 3 TLS-BCT EW/SIGINT Teams, 4 Medium sUAS, 4 Javelin CLUs.',
+    subElements: [
+      {
+        id: 'mfrc_rec',
+        label: 'Deep Recon & LRAS3/Sniper Sections',
+        shortLabel: 'Recon Sec',
+        authQty: 6,
+        wuvPerItem: 1.25,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 6.0,
+        maxSlopeDeg: 45,
+        ammoCategory: 'SMALL_ARMS',
+        ublRoundsPerItem: 100,
+      },
+      {
+        id: 'mfrc_tls',
+        label: 'TLS-BCT EW / SIGINT Jamming Teams',
+        shortLabel: 'TLS-BCT EW',
+        authQty: 3,
+        wuvPerItem: 2.10,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+      {
+        id: 'mfrc_uas',
+        label: 'Medium Recon / Target-Acq sUAS Orbits',
+        shortLabel: 'Med sUAS',
+        authQty: 4,
+        wuvPerItem: 1.35,
+        domain: 'UAS_EW',
+        maxRangeKm: 20.0,
+      },
+      {
+        id: 'mfrc_jav',
+        label: 'FGM-148 Javelin Self-Protection CLUs',
+        shortLabel: 'Javelin CLU',
+        authQty: 4,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 3,
+        antiArmorPk: 0.78,
+      },
+      {
+        id: 'mfrc_isv',
+        label: 'MFRC Mobility ISVs',
+        shortLabel: 'ISVs',
+        authQty: 10,
+        wuvPerItem: 0.25,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.4,
+        isvHullPerItem: 1,
+        maxSlopeDeg: 26,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_TRP_LIGHT_CAV',
+    faction: 'BLUE',
+    name: 'Light Cavalry Troop (Scouts + TOW-2B + Javelin)',
+    shortName: 'Light Cav Troop',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 1800,
+    notes: 'Mounted/dismounted screen troop: 6 Scout Sections, 4 TOW-2B ITAS (3.75–4.2 km), 6 Javelin CLUs, 2× 120mm Mortars.',
+    subElements: [
+      {
+        id: 'cav_sct',
+        label: 'Cavalry Scout Sections',
+        shortLabel: 'Scout Sec',
+        authQty: 6,
+        wuvPerItem: 1.20,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 4.5,
+        isvHullPerItem: 1,
+        ammoCategory: 'SMALL_ARMS',
+        ublRoundsPerItem: 100,
+      },
+      {
+        id: 'cav_tow',
+        label: 'BGM-71F TOW-2B Aero ITAS (3.75 km Top-Attack)',
+        shortLabel: 'TOW-2B ITAS',
+        authQty: 4,
+        wuvPerItem: 2.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.75,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 6,
+        antiArmorPk: 0.74,
+      },
+      {
+        id: 'cav_jav',
+        label: 'FGM-148 Javelin CLUs',
+        shortLabel: 'Javelin CLU',
+        authQty: 6,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 3,
+        antiArmorPk: 0.78,
+      },
+      {
+        id: 'cav_120',
+        label: '120mm M120 Mortars (7.2 km)',
+        shortLabel: '120mm Mtr',
+        authQty: 2,
+        wuvPerItem: 1.85,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 7.2,
+        ammoCategory: 'MORTAR_ROUND',
+        ublRoundsPerItem: 36,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_CO_M1A2_ATTACHED',
+    faction: 'BLUE',
+    name: 'Attached M1A2 SEPv3 Armor Co (14 Tanks — Div "What-If")',
+    shortName: 'M1A2 SEPv3 Co (14×)',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 1200,
+    notes: 'Division heavy armor attachment: 14× M1A2 SEPv3 Abrams MBTs (4.0 km M829A4 / AMP + Trophy APS).',
+    subElements: [
+      {
+        id: 'm1a2_mbt',
+        label: 'M1A2 SEPv3 Abrams MBTs (120mm + Trophy)',
+        shortLabel: 'M1A2 MBT',
+        authQty: 14,
+        wuvPerItem: 3.65,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+        ammoCategory: 'TANK_MAIN_GUN',
+        ublRoundsPerItem: 28,
+        antiArmorPk: 0.72,
+      },
+    ],
+  },
+
+  // --- WHOLE BLUE BATTALIONS (MULTI-ECHELON SYMMETRY) ---
+  ...[
+    ['BLUE_BN_3_161_IN', '3-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '3-161 IN Bn (Full)'],
+    ['BLUE_BN_1_161_IN', '1-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-161 IN Bn (Full)'],
+    ['BLUE_BN_1_204_IN', '1-204 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-204 IN Bn (Full)'],
+  ].map(
+    ([id, name, shortName]): CofmUnitTemplate => ({
+      id,
+      faction: 'BLUE',
+      name,
+      shortName,
+      echelon: 'BATTALION',
+      categoryGroup: 'BATTALIONS',
+      doctrinalFrontageM: 2200,
+      notes: '3× ISV Rifle Cos + 1× Multi-Purpose Co (MPC) + HHC 120mm Mortar & Scout Platoons.',
+      subElements: [
+        {
+          id: 'bn_rifle_sq',
+          label: 'Rifle & Weapons Squads (3× Rifle Cos)',
+          shortLabel: 'Inf Squads',
+          authQty: 36,
+          wuvPerItem: 1.10,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 0.8,
+          maxSlopeDeg: 45,
+          ammoCategory: 'SMALL_ARMS',
+          ublRoundsPerItem: 100,
+        },
+        {
+          id: 'bn_jav',
+          label: 'FGM-148 Javelin CLUs (Rifle Cos + MPC AT Plt)',
+          shortLabel: 'Javelin CLU',
+          authQty: 27,
+          wuvPerItem: 1.48,
+          domain: 'ARMOR_AT',
+          maxRangeKm: 2.5,
+          maxSlopeDeg: 45,
+          ammoCategory: 'ATGM_MISSILE',
+          ublRoundsPerItem: 3,
+          antiArmorPk: 0.78,
+        },
+        {
+          id: 'bn_mtrs',
+          label: '81mm & 120mm Battalion Mortars',
+          shortLabel: '81/120 Mtr',
+          authQty: 8,
+          wuvPerItem: 1.65,
+          domain: 'INDIRECT_FIRES',
+          maxRangeKm: 7.2,
+          ammoCategory: 'MORTAR_ROUND',
+          ublRoundsPerItem: 36,
+        },
+        {
+          id: 'bn_lus',
+          label: 'MPC LUS / Switchblade-600 Strike Teams',
+          shortLabel: 'LUS/SB-600',
+          authQty: 6,
+          wuvPerItem: 1.50,
+          domain: 'UAS_EW',
+          maxRangeKm: 15.0,
+          ammoCategory: 'LOITERING_MUNITION',
+          ublRoundsPerItem: 4,
+          antiArmorPk: 0.68,
+        },
+        {
+          id: 'bn_isv',
+          label: 'Battalion M1301 ISV Fleet',
+          shortLabel: 'ISVs',
+          authQty: 43,
+          wuvPerItem: 0.24,
+          domain: 'INF_MANEUVER',
+          maxRangeKm: 0.4,
+          isvHullPerItem: 1,
+          maxSlopeDeg: 26,
+        },
+        {
+          id: 'bn_suas',
+          label: 'Bn / Co Recon sUAS Orbits',
+          shortLabel: 'sUAS',
+          authQty: 12,
+          wuvPerItem: 0.45,
+          domain: 'UAS_EW',
+          maxRangeKm: 8.0,
+        },
+      ],
+    }),
+  ),
+
+  {
+    id: 'BLUE_BN_2_146_FA',
+    faction: 'BLUE',
+    name: '2-146 FA Bn (Full DS Artillery Bn — 18× 155mm M777A2)',
+    shortName: '2-146 FA Bn (18 Guns)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× Firing Batteries (A/B/C 2-146 FA, 18× M777A2 155mm towed howitzers + AN/TPQ-53 radar; 210s towed limber exposure).',
+    subElements: [
+      {
+        id: 'fa_bn_m777',
+        label: '155mm M777A2 Towed Howitzers (24–30 km / Excalibur)',
+        shortLabel: 'M777A2 155',
+        authQty: 18,
+        wuvPerItem: 2.65,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 30.0,
+        isTowedArtillery: true,
+        ammoCategory: 'ARTILLERY_ROUND',
+        ublRoundsPerItem: 45,
+        antiArmorPk: 0.14,
+      },
+      {
+        id: 'fa_bn_tpq53',
+        label: 'AN/TPQ-53 Counterfire Radars',
+        shortLabel: 'TPQ-53 CBR',
+        authQty: 2,
+        wuvPerItem: 1.80,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_BN_DIV_HIMARS',
+    faction: 'BLUE',
+    name: 'Div HIMARS / MLRS Rocket Bn (18× M142 Launchers)',
+    shortName: 'Div HIMARS Bn (18×)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: 'Division GMLRS precision deep-strike battalion (70+ km range, <45s shoot-and-scoot).',
+    subElements: [
+      {
+        id: 'himars_bn_lnch',
+        label: 'M142 HIMARS Launchers (6× GMLRS Pod)',
+        shortLabel: 'HIMARS',
+        authQty: 18,
+        wuvPerItem: 4.20,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 70.0,
+        ammoCategory: 'ARTILLERY_ROUND',
+        ublRoundsPerItem: 12,
+        antiArmorPk: 0.42,
+      },
+    ],
+  },
+
+  // --- BLUE FIRING BATTERIES ---
+  {
+    id: 'BLUE_BTRY_105_M119',
+    faction: 'BLUE',
+    name: '2-146 FA Battery (105mm M119A3 — 6 Tubes)',
+    shortName: '105mm M119A3 Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 600,
+    notes: '6× towed M119A3 105mm howitzers (11.5–19.5 km high-rate responsive direct support; 150s towed limber).',
+    subElements: [
+      {
+        id: 'm119_tube',
+        label: '105mm M119A3 Towed Howitzers',
+        shortLabel: 'M119A3 105',
+        authQty: 6,
+        wuvPerItem: 1.95,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 14.0,
+        isTowedArtillery: true,
+        ammoCategory: 'ARTILLERY_ROUND',
+        ublRoundsPerItem: 60,
+        antiArmorPk: 0.06,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_BTRY_155_M777',
+    faction: 'BLUE',
+    name: 'A/2-146 FA Battery (155mm M777A2 — 6 Tubes · Excalibur/FASCAM)',
+    shortName: '155mm M777A2 Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 750,
+    notes: '6× towed M777A2 155mm howitzers firing HE, DPICM, RAAMS/ADAM FASCAM & Excalibur (210s towed limber exposure).',
+    subElements: [
+      {
+        id: 'm777_tube',
+        label: '155mm M777A2 Towed Howitzers',
+        shortLabel: 'M777A2 155',
+        authQty: 6,
+        wuvPerItem: 2.65,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 30.0,
+        isTowedArtillery: true,
+        ammoCategory: 'ARTILLERY_ROUND',
+        ublRoundsPerItem: 45,
+        antiArmorPk: 0.14,
+      },
+    ],
+  },
+
+  // --- PARTIAL SUB-UNIT ATTACHMENTS & SLICES ---
+  {
+    id: 'BLUE_PLT_MPC_JAV',
+    faction: 'BLUE',
+    name: '+ MPC Anti-Tank Platoon (9× Javelin CLUs)',
+    shortName: '+ MPC Javelin Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 350,
+    notes: 'Dedicated battalion anti-armor attachment: 9× FGM-148 Javelin CLUs (36 missiles) + 4 mobility ISVs.',
+    subElements: [
+      {
+        id: 'plt_jav',
+        label: 'FGM-148 Javelin CLUs (2.5 km)',
+        shortLabel: 'Javelin CLU',
+        authQty: 9,
+        wuvPerItem: 1.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        maxSlopeDeg: 45,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 4,
+        antiArmorPk: 0.80,
+      },
+      {
+        id: 'plt_jav_isv',
+        label: 'AT Platoon ISVs',
+        shortLabel: 'ISVs',
+        authQty: 4,
+        wuvPerItem: 0.25,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.4,
+        isvHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_PLT_MPC_81MM',
+    faction: 'BLUE',
+    name: '+ MPC 81mm Mortar Platoon (4× M252 Tubes)',
+    shortName: '+ 81mm Mortar Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 350,
+    notes: '4× 81mm M252A2 mortars (5.6 km responsive high-angle suppression & smoke).',
+    subElements: [
+      {
+        id: 'plt_81mm',
+        label: '81mm M252A2 Mortars (5.6 km)',
+        shortLabel: '81mm Mtr',
+        authQty: 4,
+        wuvPerItem: 1.45,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 5.6,
+        ammoCategory: 'MORTAR_ROUND',
+        ublRoundsPerItem: 35,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SEC_120MM_MTR',
+    faction: 'BLUE',
+    name: '+ HHC 120mm Mortar Section (2× M120 Tubes)',
+    shortName: '+ 120mm Mortar Sec',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 350,
+    notes: '2× 120mm M120 heavy mortars (7.2 km HE/WP/Illum).',
+    subElements: [
+      {
+        id: 'sec_120mm',
+        label: '120mm M120 Mortars (7.2 km)',
+        shortLabel: '120mm Mtr',
+        authQty: 2,
+        wuvPerItem: 1.85,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 7.2,
+        ammoCategory: 'MORTAR_ROUND',
+        ublRoundsPerItem: 38,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_PLT_MPC_LUS',
+    faction: 'BLUE',
+    name: '+ MPC Lethal Uncrewed Systems (LUS / Switchblade) Plt',
+    shortName: '+ MPC LUS/FPV Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 350,
+    notes: '6× Switchblade-600 / FPV NLOS top-attack strike teams (15 km reach behind reverse-slope defilade).',
+    subElements: [
+      {
+        id: 'plt_lus',
+        label: 'Switchblade-600 / FPV Strike Teams',
+        shortLabel: 'LUS/SB-600',
+        authQty: 6,
+        wuvPerItem: 1.55,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+        ammoCategory: 'LOITERING_MUNITION',
+        ublRoundsPerItem: 4,
+        antiArmorPk: 0.68,
+      },
+      {
+        id: 'plt_lus_suas',
+        label: 'Hunter-Spotter Recon sUAS',
+        shortLabel: 'Spot sUAS',
+        authQty: 3,
+        wuvPerItem: 0.60,
+        domain: 'UAS_EW',
+        maxRangeKm: 12.0,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_PLT_SCOUT',
+    faction: 'BLUE',
+    name: '+ Battalion Scout Platoon (3× Recon Squads + Javelin)',
+    shortName: '+ Bn Scout Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 600,
+    notes: 'Forward counter-recon screen unlocking RAND Arroyo NTC "Seeing First" advantage.',
+    subElements: [
+      {
+        id: 'sct_sq',
+        label: 'Bn Scout Squads (LRAS3 / Thermal)',
+        shortLabel: 'Scout Sq',
+        authQty: 3,
+        wuvPerItem: 1.25,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 4.5,
+        maxSlopeDeg: 45,
+        ammoCategory: 'SMALL_ARMS',
+        ublRoundsPerItem: 100,
+      },
+      {
+        id: 'sct_jav',
+        label: 'Scout FGM-148 Javelin CLUs',
+        shortLabel: 'Javelin CLU',
+        authQty: 3,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 3,
+        antiArmorPk: 0.78,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SLICE_MFRC_EW',
+    faction: 'BLUE',
+    name: '+ MFRC EW / TLS-BCT & Puma Recon Slice',
+    shortName: '+ MFRC EW/UAS Slice',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 500,
+    notes: '2× TLS-BCT CEMA jamming teams + 2× Puma slant EO/IR orbits.',
+    subElements: [
+      {
+        id: 'sl_tls',
+        label: 'TLS-BCT EW / SIGINT Jamming Teams',
+        shortLabel: 'TLS-BCT EW',
+        authQty: 2,
+        wuvPerItem: 2.10,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+      {
+        id: 'sl_puma',
+        label: 'RQ-20 Puma Slant EO/IR Orbits',
+        shortLabel: 'Puma sUAS',
+        authQty: 2,
+        wuvPerItem: 1.35,
+        domain: 'UAS_EW',
+        maxRangeKm: 20.0,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_PLT_898_SAPPER',
+    faction: 'BLUE',
+    name: '+ 898th BEB Sapper / Obstacle Platoon',
+    shortName: '+ 898th BEB Sappers',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 400,
+    notes: '3× Combat Engineer Sapper Squads (obstacle emplacement, MICLIC/breach & cratering demo).',
+    subElements: [
+      {
+        id: 'beb_sap',
+        label: '898th BEB Sapper Squads (Demo / Breach / Wire)',
+        shortLabel: 'Sapper Sq',
+        authQty: 3,
+        wuvPerItem: 1.65,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.8,
+        maxSlopeDeg: 45,
+        ammoCategory: 'SMALL_ARMS',
+        ublRoundsPerItem: 100,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SLICE_1_229_AWT',
+    faction: 'BLUE',
+    name: '+ 1-229 AVN Attack Weapons Team (2× AH-64E Apache)',
+    shortName: '+ 1-229 AVN AWT (2×)',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 1200,
+    notes: '2× AH-64E Guardian Apaches firing AGM-179 JAGM / Hellfire (8.0 km standoff; vulnerable if Red HQ-17A/SA-22 SHORAD unjammed).',
+    subElements: [
+      {
+        id: 'ah64_awt',
+        label: 'AH-64E Apache Helicopters (8× JAGM/Hellfire + 30mm)',
+        shortLabel: 'AH-64E',
+        authQty: 2,
+        wuvPerItem: 6.20,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 8.0,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 8,
+        antiArmorPk: 0.82,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_PLT_M1A2_SLICE',
+    faction: 'BLUE',
+    name: '+ Attached M1A2 SEPv3 Tank Platoon (4× Abrams)',
+    shortName: '+ M1A2 Tank Plt (4×)',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 500,
+    notes: '4× M1A2 SEPv3 Abrams MBTs attached as mobile counterattack reserve.',
+    subElements: [
+      {
+        id: 'plt_m1a2',
+        label: 'M1A2 SEPv3 Abrams MBTs',
+        shortLabel: 'M1A2 MBT',
+        authQty: 4,
+        wuvPerItem: 3.65,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+        ammoCategory: 'TANK_MAIN_GUN',
+        ublRoundsPerItem: 28,
+        antiArmorPk: 0.72,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SLICE_HIMARS',
+    faction: 'BLUE',
+    name: '+ Div HIMARS GMLRS Slice (2× M142 Launchers)',
+    shortName: '+ Div HIMARS Slice',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 600,
+    notes: '2× M142 HIMARS launchers dedicated for counter-battery / ICP/INEW high-payoff targets.',
+    subElements: [
+      {
+        id: 'sl_himars',
+        label: 'M142 HIMARS Launchers (6× GMLRS Rockets)',
+        shortLabel: 'HIMARS',
+        authQty: 2,
+        wuvPerItem: 4.20,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 70.0,
+        ammoCategory: 'ARTILLERY_ROUND',
+        ublRoundsPerItem: 12,
+        antiArmorPk: 0.42,
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// RED OLVANA · OPAA (ATP 7-100.3) MULTI-ECHELON UNIT TEMPLATES
+// ============================================================================
+
+export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- OPAA BATTALIONS ---
+  {
+    id: 'OLV_BN_62_1_MED_CAB',
+    faction: 'OLVANA',
+    name: '62-1 Medium CAB (Full ZBL-08 8×8 Maneuver Bn)',
+    shortName: '62-1 Med CAB (Bn)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '4× ZBL-08 8×8 Med Mech Cos (40× ZBL-08, ≤18° wheeled slope cap) + Firepower Co (6× PLL-05 120mm + HJ-12).',
+    subElements: [
+      {
+        id: 'olv_m_zbl08',
+        label: 'ZBL-08 8×8 Wheeled IFVs (30mm + HJ-73D · ≤18°)',
+        shortLabel: 'ZBL-08 8×8',
+        authQty: 40,
+        wuvPerItem: 2.05,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'olv_m_sq',
+        label: 'OPAA Mechanized Rifle Squads',
+        shortLabel: 'Mech Sq',
+        authQty: 36,
+        wuvPerItem: 0.90,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'olv_m_hj12',
+        label: 'HJ-12 Fire-and-Forget Top-Attack ATGMs (2.5–4 km)',
+        shortLabel: 'HJ-12 ATGM',
+        authQty: 18,
+        wuvPerItem: 1.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.5,
+      },
+      {
+        id: 'olv_m_pll05',
+        label: 'PLL-05 120mm Gun-Mortar Carriers (9.0 km)',
+        shortLabel: 'PLL-05 120',
+        authQty: 6,
+        wuvPerItem: 1.95,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 9.0,
+        armoredHullPerItem: 1,
+      },
+      {
+        id: 'olv_m_uas',
+        label: 'CAB Recon / CH-901 Loitering Section',
+        shortLabel: 'CH-901/UAS',
+        authQty: 6,
+        wuvPerItem: 1.15,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BN_62_2_HVY_CAB',
+    faction: 'OLVANA',
+    name: '62-2 Heavy CAB (Full ZTZ-99A + ZBD-04A Maneuver Bn)',
+    shortName: '62-2 Hvy CAB (Bn)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '2× ZTZ-99A Heavy Tank Cos (20× MBTs, 5.0 km GLATGM) + 2× ZBD-04A Heavy IFV Cos (20× IFVs) + PLZ-07/PLL-05 Fires.',
+    subElements: [
+      {
+        id: 'olv_h_ztz99a',
+        label: 'ZTZ-99A Heavy MBTs (125mm + 5km GLATGM + JD-3)',
+        shortLabel: 'ZTZ-99A MBT',
+        authQty: 20,
+        wuvPerItem: 3.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+      {
+        id: 'olv_h_zbd04a',
+        label: 'ZBD-04A Heavy Tracked IFVs (100mm/30mm + ATGM)',
+        shortLabel: 'ZBD-04A IFV',
+        authQty: 20,
+        wuvPerItem: 2.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+      {
+        id: 'olv_h_sq',
+        label: 'Armored Infantry Squads + HJ-12',
+        shortLabel: 'Mech Sq',
+        authQty: 18,
+        wuvPerItem: 1.05,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 2.5,
+      },
+      {
+        id: 'olv_h_fires',
+        label: 'PLZ-07 / PLL-05 120/122mm SP Battery',
+        shortLabel: 'SP 120/122',
+        authQty: 6,
+        wuvPerItem: 2.15,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 18.0,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BN_62_3_MTN_CAB',
+    faction: 'OLVANA',
+    name: '62-3 Light / Mountain CAB (ZTQ-15 ≤32° + CSK-181 Bn)',
+    shortName: '62-3 Light/Mtn CAB',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: 'High-crag infiltration CAB: 20× ZTQ-15 Mountain Light Tanks (climbs ≤32° shoulders!) + 24× CSK-181 4×4 + HJ-12.',
+    subElements: [
+      {
+        id: 'olv_l_ztq15',
+        label: 'ZTQ-15 Mountain Light Tanks (105mm · ≤32° Climb!)',
+        shortLabel: 'ZTQ-15 Mtn',
+        authQty: 20,
+        wuvPerItem: 2.85,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.2,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 32,
+      },
+      {
+        id: 'olv_l_csk',
+        label: 'CSK-181 4×4 Assault Tactical Vehicles',
+        shortLabel: 'CSK-181',
+        authQty: 24,
+        wuvPerItem: 0.95,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 30,
+      },
+      {
+        id: 'olv_l_sq',
+        label: 'Mountain Assault Rifle Squads + HJ-12',
+        shortLabel: 'Mtn Squads',
+        authQty: 18,
+        wuvPerItem: 1.15,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 2.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'olv_l_mtr',
+        label: 'PCP-001 82mm / 120mm Rapid Mortars',
+        shortLabel: '82/120 Mtr',
+        authQty: 6,
+        wuvPerItem: 1.65,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 8.5,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BN_PCL181_FA',
+    faction: 'OLVANA',
+    name: '62nd Arty PCL-181 155mm SP FA Bn (18 Tubes · <55s Scoot)',
+    shortName: 'PCL-181 FA Bn (18×)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× dispersed 3-platoon wadi batteries (18× PCL-181 155mm truck SPH, 40 km range, <55s digital scoot + BL-904 CBR).',
+    subElements: [
+      {
+        id: 'olv_fa_pcl181',
+        label: 'PCL-181 155mm SP Howitzers (40 km · <55s Scoot)',
+        shortLabel: 'PCL-181 155',
+        authQty: 18,
+        wuvPerItem: 2.85,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 40.0,
+      },
+      {
+        id: 'olv_fa_bl904',
+        label: 'BL-904 Phased-Array Counter-Battery Radar + ASN-209',
+        shortLabel: 'BL-904 CBR',
+        authQty: 3,
+        wuvPerItem: 1.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BN_PHL11_MRL',
+    faction: 'OLVANA',
+    name: '62nd Arty PHL-11 / PHL-16 MRL Rocket Bn (18 Launchers)',
+    shortName: 'PHL-11/16 MRL Bn',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: 'Massed saturation & precision rocket battalion (18× PHL-11 122mm / PHL-16 370mm launchers, 40–70 km).',
+    subElements: [
+      {
+        id: 'olv_mrl_bn',
+        label: 'PHL-11 122mm / PHL-16 Modular MRL Launchers',
+        shortLabel: 'PHL-11/16',
+        authQty: 18,
+        wuvPerItem: 3.35,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 40.0,
+      },
+    ],
+  },
+
+  // --- NAMED OPAA COMPANIES ---
+  {
+    id: 'OLV_CO_ZTZ99A',
+    faction: 'OLVANA',
+    name: '2/62-2 Heavy Tank Co (10× ZTZ-99A MBTs)',
+    shortName: 'ZTZ-99A Tank Co (10×)',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× ZTZ-99A Heavy MBTs (125mm APFSDS + 5.0 km GP125 GLATGM + JD-3 laser dazzler).',
+    subElements: [
+      {
+        id: 'ztz99a',
+        label: 'ZTZ-99A Heavy MBTs (5.0 km Gun/GLATGM)',
+        shortLabel: 'ZTZ-99A',
+        authQty: 10,
+        wuvPerItem: 3.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_CO_ZBD04A',
+    faction: 'OLVANA',
+    name: '1/62-2 Heavy Mech Co (10× ZBD-04A IFVs + HJ-12)',
+    shortName: 'ZBD-04A Hvy Mech Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× ZBD-04A tracked IFVs (100mm gun/4km ATGM + 30mm), 9 Mech Squads, 6 HJ-12 top-attack ATGMs.',
+    subElements: [
+      {
+        id: 'zbd04a',
+        label: 'ZBD-04A Tracked IFVs (100mm/30mm + 4km ATGM)',
+        shortLabel: 'ZBD-04A',
+        authQty: 10,
+        wuvPerItem: 2.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+      {
+        id: 'zbd_sq',
+        label: 'OPAA Armored Rifle Squads',
+        shortLabel: 'Mech Sq',
+        authQty: 9,
+        wuvPerItem: 0.92,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'zbd_hj12',
+        label: 'HJ-12 Top-Attack ATGM Teams',
+        shortLabel: 'HJ-12 ATGM',
+        authQty: 6,
+        wuvPerItem: 1.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.5,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_CO_ZBL08',
+    faction: 'OLVANA',
+    name: '1/62-1 Medium 8×8 Co (10× ZBL-08 + HJ-12)',
+    shortName: '1/62-1 ZBL-08 Med Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× ZBL-08 8×8 wheeled IFVs (restricted to ≤18° slopes!), 9 Rifle Squads, 6 HJ-12 ATGMs.',
+    subElements: [
+      {
+        id: 'zbl08',
+        label: 'ZBL-08 8×8 Wheeled IFVs (30mm · ≤18° Slope Cap)',
+        shortLabel: 'ZBL-08 8×8',
+        authQty: 10,
+        wuvPerItem: 2.05,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'zbl_sq',
+        label: 'Medium Mechanized Squads',
+        shortLabel: 'Rifle Sq',
+        authQty: 9,
+        wuvPerItem: 0.90,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'zbl_hj12',
+        label: 'HJ-12 Top-Attack ATGMs',
+        shortLabel: 'HJ-12 ATGM',
+        authQty: 6,
+        wuvPerItem: 1.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.5,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_CO_ZTQ15',
+    faction: 'OLVANA',
+    name: '1/62-3 Light / Mountain Tank Co (10× ZTQ-15 · ≤32°)',
+    shortName: '1/62-3 ZTQ-15 Mtn Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× ZTQ-15 33-ton hydropneumatic mountain light tanks capable of climbing 18°–32° rocky shoulders!',
+    subElements: [
+      {
+        id: 'ztq15',
+        label: 'ZTQ-15 Light/Mountain Tanks (105mm · ≤32° Climb)',
+        shortLabel: 'ZTQ-15 Mtn',
+        authQty: 10,
+        wuvPerItem: 2.85,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.2,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 32,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_CO_CSK181',
+    faction: 'OLVANA',
+    name: '2/62-3 CSK-181 Assault Inf Co (12× CSK-181 + HJ-12)',
+    shortName: 'CSK-181 Assault Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '12× CSK-181 4×4 light tactical vehicles, 9 Light Assault Squads, 6 HJ-12 ATGMs, 3 CH-901/sUAS.',
+    subElements: [
+      {
+        id: 'csk181',
+        label: 'CSK-181 4×4 Armored Tactical Vehicles (12.7mm/AGL)',
+        shortLabel: 'CSK-181',
+        authQty: 12,
+        wuvPerItem: 0.95,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 30,
+      },
+      {
+        id: 'csk_sq',
+        label: 'Light Mountain Assault Squads',
+        shortLabel: 'Assault Sq',
+        authQty: 9,
+        wuvPerItem: 0.95,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'csk_hj12',
+        label: 'HJ-12 Portable Top-Attack ATGMs',
+        shortLabel: 'HJ-12 ATGM',
+        authQty: 6,
+        wuvPerItem: 1.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.5,
+      },
+      {
+        id: 'csk_uas',
+        label: 'Company Recon / FPV sUAS',
+        shortLabel: 'FPV/sUAS',
+        authQty: 3,
+        wuvPerItem: 0.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 10.0,
+      },
+    ],
+  },
+
+  // --- OPAA BATTERIES & PLATOON ATTACHMENTS ---
+  {
+    id: 'OLV_BTRY_PCL181',
+    faction: 'OLVANA',
+    name: '+ PCL-181 155mm SP Battery (6 Tubes · <55s Scoot)',
+    shortName: '+ PCL-181 155mm Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 900,
+    notes: '3-platoon dispersed wadi battery (6× PCL-181 155mm SPH, 40 km range, <55s digital shoot-and-scoot).',
+    subElements: [
+      {
+        id: 'pcl181',
+        label: 'PCL-181 155mm Truck SPH (40 km · <55s Scoot)',
+        shortLabel: 'PCL-181 155',
+        authQty: 6,
+        wuvPerItem: 2.85,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 40.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BTRY_PHL11',
+    faction: 'OLVANA',
+    name: '+ PHL-11 122mm MRL Battery (6 Launchers)',
+    shortName: '+ PHL-11 MRL Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 900,
+    notes: '6× PHL-11 122mm modular rocket launchers (40 km area saturation).',
+    subElements: [
+      {
+        id: 'phl11',
+        label: 'PHL-11 122mm Modular MRL Launchers',
+        shortLabel: 'PHL-11 MRL',
+        authQty: 6,
+        wuvPerItem: 3.25,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 40.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_PLT_AFT10',
+    faction: 'OLVANA',
+    name: '+ AFT-10 10km Fiber-Optic NLOS ATGM Plt (4× Carriers)',
+    shortName: '+ AFT-10 10km NLOS Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 450,
+    notes: '4× AFT-10 (ZBD-04A chassis, 8× 10 km unjammable fiber-optic NLOS missiles each) firing from reverse-slope wadis.',
+    subElements: [
+      {
+        id: 'aft10',
+        label: 'AFT-10 10km Fiber-Optic NLOS ATGM Carriers',
+        shortLabel: 'AFT-10 NLOS',
+        authQty: 4,
+        wuvPerItem: 3.40,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 10.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_PLT_ZTZ99A_SLICE',
+    faction: 'OLVANA',
+    name: '+ ZTZ-99A Heavy Tank Platoon Slice (4× Tanks)',
+    shortName: '+ ZTZ-99A Tank Plt (4×)',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 400,
+    notes: '4× ZTZ-99A MBTs attached to reinforce a medium/mechanized company team.',
+    subElements: [
+      {
+        id: 'plt_ztz99a',
+        label: 'ZTZ-99A Heavy MBTs (5.0 km)',
+        shortLabel: 'ZTZ-99A',
+        authQty: 4,
+        wuvPerItem: 3.55,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_PLT_SHORAD',
+    faction: 'OLVANA',
+    name: '+ PGZ-09 / HQ-17A SHORAD & C-UAS Plt (4× Vehicles)',
+    shortName: '+ PGZ-09 / HQ-17A Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 600,
+    notes: '2× PGZ-09 dual-35mm AHEAD SPAAG + 2× HQ-17A 15 km SAMs contesting Blue sUAS & AH-64E.',
+    subElements: [
+      {
+        id: 'pgz_hq17',
+        label: 'PGZ-09 35mm SPAAG & HQ-17A SHORAD Vehicles',
+        shortLabel: 'PGZ/HQ-17A',
+        authQty: 4,
+        wuvPerItem: 2.15,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// RED DONOVIA · DGF (TC 7-100.2) MULTI-ECHELON UNIT TEMPLATES
+// ============================================================================
+
+export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- DGF BATTALIONS ---
+  {
+    id: 'DON_BN_211_BTR_MRB',
+    faction: 'DONOVIA',
+    name: '211th Motorized Rifle Bn (Full BTR-82A BTG Maneuver Core)',
+    shortName: '211th BTR-82A MRB (Bn)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× BTR-82A Cos (31× BTR-82A 8×8, ≤18° wheeled cap) + Kornet ATGM Plt + 2S12 120mm Mortar Btry.',
+    subElements: [
+      {
+        id: 'don_btr_bn',
+        label: 'BTR-82A 8×8 Wheeled APCs (30mm 2A72 · ≤18°)',
+        shortLabel: 'BTR-82A',
+        authQty: 31,
+        wuvPerItem: 1.90,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'don_btr_sq',
+        label: 'DGF Motorized Rifle Squads',
+        shortLabel: 'Rifle Sq',
+        authQty: 27,
+        wuvPerItem: 0.88,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'don_btr_kor',
+        label: '9K135 Kornet ATGM Teams (5.5 km)',
+        shortLabel: 'Kornet',
+        authQty: 9,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.5,
+      },
+      {
+        id: 'don_btr_2s12',
+        label: '2S12 Sani 120mm Mortars (7.1 km)',
+        shortLabel: '2S12 120mm',
+        authQty: 6,
+        wuvPerItem: 1.75,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 7.1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_BN_111_BMP3_MRB',
+    faction: 'DONOVIA',
+    name: '111th Mechanized Rifle Bn (Full BMP-3M IFV + T-90M BTG Core)',
+    shortName: '111th BMP-3M BTG Core',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× BMP-3M IFV Cos (31× BMP-3M) + Attached T-90M Tank Co (10× T-90M) + 2S12 120mm Mortars.',
+    subElements: [
+      {
+        id: 'don_btg_t90',
+        label: 'T-90M Proryv MBTs (125mm + 5km AT-11 Sniper)',
+        shortLabel: 'T-90M MBT',
+        authQty: 10,
+        wuvPerItem: 3.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_btg_bmp3',
+        label: 'BMP-3M Tracked IFVs (100mm/30mm + 4km Bastion)',
+        shortLabel: 'BMP-3M IFV',
+        authQty: 31,
+        wuvPerItem: 2.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_btg_sq',
+        label: 'DGF Mechanized Rifle Squads',
+        shortLabel: 'Mech Sq',
+        authQty: 27,
+        wuvPerItem: 0.90,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'don_btg_mtr',
+        label: '2S12 / 2S9 120mm Mortars',
+        shortLabel: '120mm Mtr',
+        authQty: 6,
+        wuvPerItem: 1.80,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 7.1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_BN_214_TANK',
+    faction: 'DONOVIA',
+    name: '214th / 241st Tank Bn (Full — 31× T-90M MBTs)',
+    shortName: '214th T-90M Tank Bn',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× T-90M Tank Cos + Bn HQ tank (31× T-90M MBTs) + BRM-3K Recon Platoon.',
+    subElements: [
+      {
+        id: 'don_tkbn_t90',
+        label: 'T-90M MBTs (125mm + 5.0 km Refleks GLATGM)',
+        shortLabel: 'T-90M MBT',
+        authQty: 31,
+        wuvPerItem: 3.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_tkbn_rec',
+        label: 'BRM-3K Rys Recon Vehicles (Credo GSR)',
+        shortLabel: 'BRM-3K',
+        authQty: 3,
+        wuvPerItem: 2.10,
+        domain: 'UAS_EW',
+        maxRangeKm: 10.0,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_BN_21_FA',
+    faction: 'DONOVIA',
+    name: '21st FA 2S19M1 152mm SP FA Bn (18 Tubes · 90s Scoot)',
+    shortName: '2S19M1 152mm FA Bn',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '3× 2S19M1 Msta-S 152mm SP batteries (18 tubes, 24.7 km range, 90s scoot + 1L219M Zoopark-1M CBR).',
+    subElements: [
+      {
+        id: 'don_fabn_2s19',
+        label: '2S19M1 Msta-S 152mm SP Howitzers (24.7 km)',
+        shortLabel: '2S19M1 152',
+        authQty: 18,
+        wuvPerItem: 2.65,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 24.7,
+        armoredHullPerItem: 1,
+      },
+      {
+        id: 'don_fabn_zoo',
+        label: '1L219M Zoopark-1M CBR + Orlan-10 Spotters',
+        shortLabel: 'Zoopark/Orlan',
+        authQty: 3,
+        wuvPerItem: 1.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 28.0,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_BN_BM27_MRL',
+    faction: 'DONOVIA',
+    name: '251st BM-27 / BM-21 MRL Rocket Bn (18 Launchers)',
+    shortName: 'BM-27/21 MRL Bn (18×)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    doctrinalFrontageM: 2200,
+    notes: '18× BM-27 Uragan 220mm / BM-21 Grad 122mm rocket launchers (20–35 km massed area fires).',
+    subElements: [
+      {
+        id: 'don_mrlbn',
+        label: 'BM-27 Uragan / BM-21 MRL Launchers',
+        shortLabel: 'BM-27/21',
+        authQty: 18,
+        wuvPerItem: 3.10,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
+
+  // --- NAMED DGF COMPANIES ---
+  {
+    id: 'DON_CO_T90M',
+    faction: 'DONOVIA',
+    name: '1/214th Tank Co (10× T-90M MBTs)',
+    shortName: '1/214th T-90M Co (10×)',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× T-90M MBTs (125mm + 5.0 km 9M119M Refleks GLATGM + Relikt ERA).',
+    subElements: [
+      {
+        id: 't90m',
+        label: 'T-90M MBTs (5.0 km Gun/GLATGM)',
+        shortLabel: 'T-90M MBT',
+        authQty: 10,
+        wuvPerItem: 3.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_CO_BMP3M',
+    faction: 'DONOVIA',
+    name: '1st Co / 111th Mech Rifle Co (10× BMP-3M IFVs)',
+    shortName: 'BMP-3M Mech Co (10×)',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× BMP-3M tracked IFVs (100mm 2A70 / 4.0 km Bastion ATGM + 30mm), 9 Mech Squads, 3 ATGM teams.',
+    subElements: [
+      {
+        id: 'bmp3m',
+        label: 'BMP-3M Tracked IFVs (100mm/30mm + 4km ATGM)',
+        shortLabel: 'BMP-3M',
+        authQty: 10,
+        wuvPerItem: 2.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'bmp_sq',
+        label: 'DGF Mechanized Rifle Squads',
+        shortLabel: 'Mech Sq',
+        authQty: 9,
+        wuvPerItem: 0.90,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'bmp_atgm',
+        label: '9K115 Metis / Kornet ATGM Teams',
+        shortLabel: 'Kornet/Metis',
+        authQty: 3,
+        wuvPerItem: 1.40,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.5,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_CO_BTR82A',
+    faction: 'DONOVIA',
+    name: 'A Co / 211th MRB (10× BTR-82A 8×8 Mtzd Rifle Co)',
+    shortName: 'A/211th BTR-82A Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    doctrinalFrontageM: 900,
+    notes: '10× BTR-82A 8×8 wheeled APCs (≤18° slope cap!), 9 Rifle Squads, 3 Kornet ATGM teams.',
+    subElements: [
+      {
+        id: 'btr82a',
+        label: 'BTR-82A 8×8 Wheeled APCs (30mm · ≤18° Slope Cap)',
+        shortLabel: 'BTR-82A',
+        authQty: 10,
+        wuvPerItem: 1.90,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'btr_sq',
+        label: 'DGF Motorized Rifle Squads',
+        shortLabel: 'Rifle Sq',
+        authQty: 9,
+        wuvPerItem: 0.88,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 0.6,
+        maxSlopeDeg: 40,
+      },
+      {
+        id: 'btr_kor',
+        label: '9K135 Kornet ATGM Teams (5.5 km)',
+        shortLabel: 'Kornet',
+        authQty: 3,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.5,
+      },
+    ],
+  },
+
+  // --- DGF BATTERIES & PLATOONS ---
+  {
+    id: 'DON_BTRY_2S19M1',
+    faction: 'DONOVIA',
+    name: '+ 2S19M1 Msta-S 152mm SP Battery (6 Tubes · 90s Scoot)',
+    shortName: '+ 2S19M1 152mm Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 800,
+    notes: '6× 2S19M1 152mm tracked SP howitzers (24.7 km range, 90s shoot-and-scoot).',
+    subElements: [
+      {
+        id: '2s19m1',
+        label: '2S19M1 Msta-S 152mm SP Howitzers',
+        shortLabel: '2S19M1 152',
+        authQty: 6,
+        wuvPerItem: 2.65,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 24.7,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_BTRY_BM27',
+    faction: 'DONOVIA',
+    name: '+ BM-27 / BM-21 MRL Battery (6 Launchers)',
+    shortName: '+ BM-27/21 MRL Btry',
+    echelon: 'BATTERY',
+    categoryGroup: 'BATTERIES',
+    doctrinalFrontageM: 900,
+    notes: '6× BM-27 Uragan / BM-21 Grad rocket launchers.',
+    subElements: [
+      {
+        id: 'bm27',
+        label: 'BM-27 / BM-21 MRL Launchers',
+        shortLabel: 'BM-27/21',
+        authQty: 6,
+        wuvPerItem: 3.10,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_PLT_KORNET_D',
+    faction: 'DONOVIA',
+    name: '+ 9P163-3 Kornet-D ATGM Platoon (4× Carriers · 5.5 km)',
+    shortName: '+ Kornet-D ATGM Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 450,
+    notes: '4× 9P163-3 Kornet-D dual-quad ATGM carriers (5.5–8.0 km tandem HEAT standoff).',
+    subElements: [
+      {
+        id: 'kornet_d',
+        label: '9P163-3 Kornet-D ATGM Carriers (5.5 km)',
+        shortLabel: 'Kornet-D',
+        authQty: 4,
+        wuvPerItem: 2.85,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.5,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_PLT_T90M_SLICE',
+    faction: 'DONOVIA',
+    name: '+ T-90M Tank Platoon Slice (3× Tanks)',
+    shortName: '+ T-90M Tank Plt (3×)',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 350,
+    notes: '3× T-90M tanks reinforcing an FSE / Forward Detachment company.',
+    subElements: [
+      {
+        id: 'plt_t90m',
+        label: 'T-90M MBTs (5.0 km)',
+        shortLabel: 'T-90M MBT',
+        authQty: 3,
+        wuvPerItem: 3.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 5.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_PLT_SHORAD',
+    faction: 'DONOVIA',
+    name: '+ SA-22 Pantsir-S1 / Tor-M2 SHORAD Plt (4× Vehicles)',
+    shortName: '+ SA-22 / Tor-M2 Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    doctrinalFrontageM: 600,
+    notes: '2× SA-22 Pantsir-S1 + 2× SA-15 Tor-M2 point air-defense vehicles + Lancet/Orlan section.',
+    subElements: [
+      {
+        id: 'sa22_tor',
+        label: 'SA-22 Pantsir-S1 / Tor-M2 SHORAD Vehicles',
+        shortLabel: 'SA-22/Tor',
+        authQty: 4,
+        wuvPerItem: 2.15,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+        armoredHullPerItem: 1,
+      },
+    ],
+  },
+];
+
+export const ALL_COFM_TEMPLATES: Record<string, CofmUnitTemplate> = (() => {
+  const m: Record<string, CofmUnitTemplate> = {};
+  for (const t of [...BLUE_UNIT_TEMPLATES, ...OLVANA_UNIT_TEMPLATES, ...DONOVIA_UNIT_TEMPLATES]) {
+    m[t.id] = t;
+  }
+  return m;
+})();
+
+export function getTemplatesForSide(
+  side: 'BLUE' | 'RED',
+  actor: ThreatActorId,
+): CofmUnitTemplate[] {
+  if (side === 'BLUE') return BLUE_UNIT_TEMPLATES;
+  return actor === 'OLVANA' ? OLVANA_UNIT_TEMPLATES : DONOVIA_UNIT_TEMPLATES;
+}
+
+// ============================================================================
+// 5. 1-TAP TASK-ORGANIZATION PRESETS (BLUE, OLVANA OPAA, DONOVIA DGF)
+// ============================================================================
+
+let _rowSeq = 1;
+export function createForceRow(
+  templateId: string,
+  count = 1,
+  strengthPct = 100,
+  customTitle?: string,
+): CofmForceRow {
+  _rowSeq += 1;
+  return {
+    rowId: `row_${_rowSeq}_${templateId}`,
+    templateId,
+    customTitle,
+    count,
+    strengthPct,
+    expanded: false,
+  };
+}
+
+export interface CofmTaskOrgPreset {
+  id: string;
+  label: string;
+  subtitle: string;
+  buildRows: () => CofmForceRow[];
+}
+
+export const BLUE_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
+  {
+    id: 'BLUE_PRESET_CO_PASS_DEF',
+    label: 'A/3-161 Co + MPC Slices + 155mm',
+    subtitle: 'Reinforced ISV Co Team (Javelin + 81mm + LUS + DS M777)',
+    buildRows: () => [
+      createForceRow('BLUE_CO_A_3_161', 1, 100),
+      createForceRow('BLUE_PLT_MPC_JAV', 1, 100),
+      createForceRow('BLUE_PLT_MPC_81MM', 1, 100),
+      createForceRow('BLUE_PLT_MPC_LUS', 1, 100),
+      createForceRow('BLUE_BTRY_155_M777', 1, 100),
+    ],
+  },
+  {
+    id: 'BLUE_PRESET_FULL_3_161_BN',
+    label: 'Full 3-161 IN Bn + DS 2-146 Btry + MFRC',
+    subtitle: 'Full TiC ISV Bn (3× Rifle Co + MPC) + MFRC EW + M777 Btry',
+    buildRows: () => [
+      createForceRow('BLUE_BN_3_161_IN', 1, 100),
+      createForceRow('BLUE_SLICE_MFRC_EW', 1, 100),
+      createForceRow('BLUE_PLT_898_SAPPER', 1, 100),
+      createForceRow('BLUE_BTRY_155_M777', 1, 100),
+    ],
+  },
+  {
+    id: 'BLUE_PRESET_BDE_EA_DEF',
+    label: '2× ISV Bns + 2-146 FA Bn + MFRC + HIMARS',
+    subtitle: 'Brigade Pass Defense (1-161 + 3-161 IN + 18× M777 + HIMARS + AWT)',
+    buildRows: () => [
+      createForceRow('BLUE_BN_1_161_IN', 1, 100),
+      createForceRow('BLUE_BN_3_161_IN', 1, 100),
+      createForceRow('BLUE_CO_MFRC', 1, 100),
+      createForceRow('BLUE_BN_2_146_FA', 1, 100),
+      createForceRow('BLUE_SLICE_HIMARS', 1, 100),
+      createForceRow('BLUE_SLICE_1_229_AWT', 1, 100),
+    ],
+  },
+  {
+    id: 'BLUE_PRESET_WHATIF_M1A2',
+    label: '3-161 IN Bn + Attached M1A2 Armor Co',
+    subtitle: 'Division Heavy Armor Attachment "What-If" Counterattack TF',
+    buildRows: () => [
+      createForceRow('BLUE_BN_3_161_IN', 1, 100),
+      createForceRow('BLUE_CO_M1A2_ATTACHED', 1, 100),
+      createForceRow('BLUE_BTRY_155_M777', 1, 100),
+    ],
+  },
+];
+
+export const OLVANA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
+  {
+    id: 'OLV_PRESET_CO_TEAM',
+    label: 'OPAA Forward Co Team',
+    subtitle: '1/62-2 ZBD-04A Mech Co + ZTZ-99A Plt + AFT-10 + PCL-181 Btry',
+    buildRows: () => [
+      createForceRow('OLV_CO_ZBD04A', 1, 100),
+      createForceRow('OLV_PLT_ZTZ99A_SLICE', 1, 100),
+      createForceRow('OLV_PLT_AFT10', 1, 100),
+      createForceRow('OLV_BTRY_PCL181', 1, 100),
+    ],
+  },
+  {
+    id: 'OLV_PRESET_62_1_MED_CAB',
+    label: '62-1 Medium CAB (ZBL-08 8×8)',
+    subtitle: 'Full 62-1 Med CAB + PCL-181 155mm Btry + HQ-17A SHORAD',
+    buildRows: () => [
+      createForceRow('OLV_BN_62_1_MED_CAB', 1, 100),
+      createForceRow('OLV_BTRY_PCL181', 1, 100),
+      createForceRow('OLV_PLT_SHORAD', 1, 100),
+    ],
+  },
+  {
+    id: 'OLV_PRESET_62_2_HVY_CAB',
+    label: '62-2 Heavy CAB (ZTZ-99A + ZBD-04A)',
+    subtitle: 'Full 62-2 Heavy CAB + AFT-10 10km NLOS + PCL-181 + PHL-11',
+    buildRows: () => [
+      createForceRow('OLV_BN_62_2_HVY_CAB', 1, 100),
+      createForceRow('OLV_PLT_AFT10', 1, 100),
+      createForceRow('OLV_BTRY_PCL181', 1, 100),
+      createForceRow('OLV_BTRY_PHL11', 1, 100),
+      createForceRow('OLV_PLT_SHORAD', 1, 100),
+    ],
+  },
+  {
+    id: 'OLV_PRESET_62_3_MTN_CAB',
+    label: '62-3 Light/Mtn CAB (ZTQ-15 ≤32°)',
+    subtitle: 'High-Crag Infiltration CAB (20× ZTQ-15 + CSK-181 + PCL-181)',
+    buildRows: () => [
+      createForceRow('OLV_BN_62_3_MTN_CAB', 1, 100),
+      createForceRow('OLV_BTRY_PCL181', 1, 100),
+      createForceRow('OLV_PLT_SHORAD', 1, 100),
+    ],
+  },
+];
+
+export const DONOVIA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
+  {
+    id: 'DON_PRESET_FWD_DET',
+    label: 'Forward Detachment Co+',
+    subtitle: 'A/211th BTR-82A Co + T-90M Plt + Kornet-D + 2S19M1 Btry',
+    buildRows: () => [
+      createForceRow('DON_CO_BTR82A', 1, 100),
+      createForceRow('DON_PLT_T90M_SLICE', 1, 100),
+      createForceRow('DON_PLT_KORNET_D', 1, 100),
+      createForceRow('DON_BTRY_2S19M1', 1, 100),
+    ],
+  },
+  {
+    id: 'DON_PRESET_21_BTR_BTG',
+    label: '21st BTR-82A Wheeled BTG',
+    subtitle: '211th BTR-82A MRB + 1/214th T-90M Co + 2S19M1 + SA-22',
+    buildRows: () => [
+      createForceRow('DON_BN_211_BTR_MRB', 1, 100),
+      createForceRow('DON_CO_T90M', 1, 100),
+      createForceRow('DON_BTRY_2S19M1', 1, 100),
+      createForceRow('DON_PLT_SHORAD', 1, 100),
+    ],
+  },
+  {
+    id: 'DON_PRESET_FULL_HVY_BTG',
+    label: 'Full Heavy BMP-3M / T-90M BTG',
+    subtitle: '111th BMP-3M/T-90M BTG Core + Kornet-D + 2S19M1 + BM-27 + SA-22',
+    buildRows: () => [
+      createForceRow('DON_BN_111_BMP3_MRB', 1, 100),
+      createForceRow('DON_PLT_KORNET_D', 1, 100),
+      createForceRow('DON_BTRY_2S19M1', 1, 100),
+      createForceRow('DON_BTRY_BM27', 1, 100),
+      createForceRow('DON_PLT_SHORAD', 1, 100),
+    ],
+  },
+];
+
+// ============================================================================
+// 6. STEP 2 OPTION METADATA & DOCTRINAL MULTIPLIER TABLES
+// ============================================================================
+
+export const COFM_ILLUM_OPTIONS: {
+  id: CofmIlluminationId;
+  label: string;
+  shortLabel: string;
+  detail: string;
+}[] = [
+  {
+    id: 'DAY_CLEAR',
+    label: 'Day Clear (1.00× Baseline)',
+    shortLabel: 'Day Clear',
+    detail: 'Unrestricted daytime Mojave electro-optical & laser rangefinder LOS out to 10 km.',
+  },
+  {
+    id: 'MIDDAY_SHIMMER',
+    label: 'Midday Mojave Thermal Shimmer (0.91× >3 km Optics)',
+    shortLabel: 'Thermal Shimmer',
+    detail: '1300–1630 desert floor heat mirage degrades >3.0 km SACLOS/GLATGM tracking (0.91× Red standoff).',
+  },
+  {
+    id: 'THERMAL_CROSSOVER',
+    label: 'Thermal Crossover · BMNT ~0515 / EENT ~1945 (0.84× FLIR)',
+    shortLabel: 'BMNT/EENT Crossover',
+    detail: 'Rock-to-hull ΔT washout degrades long-range FLIR target acquisition (0.84× >2.5 km standoff).',
+  },
+  {
+    id: 'NIGHT_HIGH_ILLUM',
+    label: 'Night High-Illum (>50% Moon · 1.08× Blue NVG/Thermal)',
+    shortLabel: 'Night >50% Moon',
+    detail: 'ENVG-B + Javelin CLU thermal fusion grants 1.08× Blue target-acquisition advantage.',
+  },
+  {
+    id: 'NIGHT_ZERO_ILLUM',
+    label: 'Night Zero-Illum (<15% Moon · 1.15× Blue Dismount Ambush)',
+    shortLabel: 'Night <15% Zero-Illum',
+    detail: 'Buttoned-up Red armor suffers narrow-FOV situational blindness against dismounted ENVG-B/Javelin (1.15× Blue).',
+  },
+];
+
+export const COFM_WEATHER_OPTIONS: {
+  id: CofmWeatherId;
+  label: string;
+  shortLabel: string;
+  visCapKm: number;
+  detail: string;
+}[] = [
+  {
+    id: 'AUG_SEP_HEAT_DA',
+    label: 'Aug–Sep Heat & High DA (106°F · >6,500 ft DA) [DEFAULT]',
+    shortLabel: 'Aug–Sep 106°F / >6.5k DA',
+    visCapKm: 12.0,
+    detail: 'Mojave late-summer rotation default: >6,500 ft density altitude cuts sUAS/LUS battery endurance ×0.72 & dismounted assault tempo ×0.88.',
+  },
+  {
+    id: 'CLEAR_MILD',
+    label: 'Clear Mild Mojave Morning (<12 kt, >10 km Vis)',
+    shortLabel: 'Clear Mild (>10 km)',
+    visCapKm: 12.0,
+    detail: '0530–0930 nominal Mojave conditions: 1.00× air, dismount, and direct-fire performance.',
+  },
+  {
+    id: 'HIGH_WINDS',
+    label: 'High Mojave Winds (>25 kt — Grounds sUAS/FPV ×0.25)',
+    shortLabel: 'High Winds (>25 kt)',
+    visCapKm: 8.0,
+    detail: 'Afternoon pass-venturi gusts >25 kt ground Group-1 sUAS & FPV loitering munitions (×0.25).',
+  },
+  {
+    id: 'BLOWING_DUST',
+    label: 'Blowing Dust / Brownout (<1.5 km Vis — Strips Red 5km Standoff!)',
+    shortLabel: 'Blowing Dust (<1.5 km)',
+    visCapKm: 1.5,
+    detail: 'Caps direct-fire & NLOS optical LOS at 1.5 km — completely stripping Red 5–10 km ZTZ-99A / T-90M / AFT-10 standoff overmatch!',
+  },
+  {
+    id: 'MONSOON_WADI_SILT',
+    label: 'Monsoon Flash-Wadi Silt (Degrades Wadi Mobility ×0.78)',
+    shortLabel: 'Monsoon Wadi Silt',
+    visCapKm: 6.0,
+    detail: 'Late-Aug Mojave flash runoff saturates incised washes & playa edges, slowing wheeled/tracked wadi maneuver ×0.78.',
+  },
+];
+
+export const COFM_MISSION_OPTIONS: {
+  id: CofmMissionId;
+  label: string;
+  shortLabel: string;
+  blueIsDefender: boolean;
+  /** Required Blue : Red Adjusted Combat Power Ratio per FM 6-0 Table 9-2. */
+  reqBlueToRedRatio: number;
+  fm60Display: string;
+  bluePostureMult: number;
+  redPostureMult: number;
+}[] = [
+  {
+    id: 'PREPARED_DEFENSE',
+    label: 'Prepared Defense (Req 1 : 3.0 · Blue Def 2.20×)',
+    shortLabel: 'Prepared Def (1:3)',
+    blueIsDefender: true,
+    reqBlueToRedRatio: 1 / 3.0,
+    fm60Display: '1 : 3.0 (≥0.33 : 1 Blue:Red)',
+    bluePostureMult: 2.20,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'HASTY_DEFENSE',
+    label: 'Hasty Defense / Delay (Req 1 : 2.5 · Blue Def 1.55×)',
+    shortLabel: 'Hasty Def / Delay (1:2.5)',
+    blueIsDefender: true,
+    reqBlueToRedRatio: 1 / 2.5,
+    fm60Display: '1 : 2.5 (≥0.40 : 1 Blue:Red)',
+    bluePostureMult: 1.55,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'MOVEMENT_TO_CONTACT',
+    label: 'Movement to Contact (Req 1.5 : 1)',
+    shortLabel: 'Mvt to Contact (1.5:1)',
+    blueIsDefender: false,
+    reqBlueToRedRatio: 1.5,
+    fm60Display: '1.5 : 1 Blue:Red',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'HASTY_ATTACK',
+    label: 'Hasty Attack (Req 2.5 : 1 · Red Def 1.45×)',
+    shortLabel: 'Hasty Atk (2.5:1)',
+    blueIsDefender: false,
+    reqBlueToRedRatio: 2.5,
+    fm60Display: '2.5 : 1 Blue:Red',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.45,
+  },
+  {
+    id: 'DELIBERATE_ATTACK',
+    label: 'Deliberate Attack (Req 3.0 : 1 · Red Prep Def 2.10×)',
+    shortLabel: 'Deliberate Atk (3.0:1)',
+    blueIsDefender: false,
+    reqBlueToRedRatio: 3.0,
+    fm60Display: '3.0 : 1 Blue:Red',
+    bluePostureMult: 1.00,
+    redPostureMult: 2.10,
+  },
+  {
+    id: 'BREACH_FORTIFIED',
+    label: 'Breach Fortified Belt (Req 5.0 : 1 · Red Belt 2.40×)',
+    shortLabel: 'Breach Belt (5.0:1)',
+    blueIsDefender: false,
+    reqBlueToRedRatio: 5.0,
+    fm60Display: '5.0 : 1 Blue:Red',
+    bluePostureMult: 1.00,
+    redPostureMult: 2.40,
+  },
+];
+
+export const COFM_RECON_OPTIONS: {
+  id: CofmReconStateId;
+  label: string;
+  shortLabel: string;
+  blueMult: number;
+  citation: string;
+}[] = [
+  {
+    id: 'SEEING_FIRST',
+    label: 'Screen Intact & Seeing First (+25% · RAND Arroyo NTC)',
+    shortLabel: 'Seeing First (+25%)',
+    blueMult: 1.25,
+    citation: 'RAND Arroyo Center NTC instrumented studies: Task Forces winning counter-recon & cueing fires early achieve 1.25× combat effectiveness (~80% defensive win rate).',
+  },
+  {
+    id: 'CONTESTED',
+    label: 'Contested Counter-Recon (1.00× Baseline)',
+    shortLabel: 'Contested Recon (1.0×)',
+    blueMult: 1.00,
+    citation: 'Mutual recon contact along security zone; neither force holds asymmetric first-look surprise.',
+  },
+  {
+    id: 'BLIND_STRIPPED',
+    label: 'Blind / Recon Stripped (0.72× · Surprised in EA)',
+    shortLabel: 'Recon Stripped (0.72×)',
+    blueMult: 0.72,
+    citation: 'RAND Arroyo Center NTC finding: TFs losing their forward scout/sUAS screen fail to reposition AT systems in time (0.72× effectiveness).',
+  },
+  {
+    id: 'NIGHT_UNSYNC_FRATRICIDE',
+    label: 'Night Unsynchronized Maneuver / Fratricide Risk (0.78×)',
+    shortLabel: 'Night Unsync (0.78×)',
+    blueMult: 0.78,
+    citation: 'CALL & RAND NTC Night Operations lessons: unsynchronized night convergence without clear phase lines/ENVG rehearsal degrades combat power 0.78×.',
+  },
+];
+
+// ============================================================================
+// 7. GLASS-BOX 4-STEP COFM CALCULATION ENGINE
+// ============================================================================
+
+export interface CofmWaterfallStage {
+  stepNum: number;
+  title: string;
+  shortTitle: string;
+  blueFe: number;
+  redFe: number;
+  blueMult: number;
+  redMult: number;
+  explanation: string;
+}
+
+export interface CofmAmmoLedgerRow {
+  id: CofmAmmoCategory;
+  label: string;
+  unitLabel: string;
+  isPercentageOnly?: boolean;
+  startAvailable: number;
+  burnedThisTurn: number;
+  remainingAfterTurn: number;
+  remainingUblPct: number;
+  status: 'GREEN' | 'AMBER' | 'BLACK';
+}
+
+export interface CofmDomainBreakdownRow {
+  domain: CofmDomainId;
+  label: string;
+  blueAdjFe: number;
+  redAdjFe: number;
+  blueSharePct: number;
+  redSharePct: number;
+}
+
+export interface CofmEvaluationResult {
+  transect: CofmSwathTransect;
+  inferredFrontageM: number;
+  activeFrontageM: number;
+  frontageEchelonLabel: string;
+  terrainAssociations: CofmTerrainAssociation[];
+  visCapKm: number;
+
+  // Stage-by-stage FE
+  blueRawFe: number;
+  redRawFe: number;
+  blueStartFe: number;
+  redStartFe: number;
+  blueFinalFe: number;
+  redFinalFe: number;
+  waterfall: CofmWaterfallStage[];
+  equationText: string;
+
+  // Ratio & FM 6-0 Verdict
+  adjustedRatioBlueToRed: number;
+  requiredRatioBlueToRed: number;
+  ratioDisplay: string;
+  requiredDisplay: string;
+  verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE';
+  verdictDetail: string;
+
+  // 4-Domain Breakdown
+  domains: CofmDomainBreakdownRow[];
+
+  // High-Value Blind-Spot Audits (#597, #598, #601)
+  redSurvivingArmoredHulls: number;
+  blueSurvivingArmoredHulls: number;
+  blueSurvivingIsvs: number;
+  blueEffectiveAtgmLaunchers: number;
+  blueMaxEffDirectRangeKm: number;
+  redMaxEffDirectRangeKm: number;
+  expectedAntiArmorKillsFromBasicLoad: number;
+  killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK';
+  killBudgetHeadline: string;
+  killBudgetDetail: string;
+  isvSurvivabilityNote: string;
+  obstacleTriadNote: string;
+  counterfireExposureWarning: string | null;
+
+  // Battle Duration & Lanchester Attrition & Culmination (#598)
+  estimatedDurationMin: number;
+  durationRangeLabel: string;
+  durationReinforceNote: string;
+  blueLossPct: number;
+  redLossPct: number;
+  blueEndStrengthPct: number;
+  redEndStrengthPct: number;
+  blueCulmination: 'GREEN' | 'AMBER' | 'RED' | 'BLACK';
+  redCulmination: 'GREEN' | 'AMBER' | 'RED' | 'BLACK';
+
+  // Explicit Class V Ammo Ledger (#598)
+  ammoLedger: CofmAmmoLedgerRow[];
+  overallClassVStatus: 'GREEN' | 'AMBER' | 'BLACK';
+
+  // Formatted S3 MDMP Readout
+  s3MdmpReadout: string;
+}
+
+export function getEffectiveSubElementQty(
+  row: CofmForceRow,
+  spec: CofmSubElementSpec,
+): number {
+  const totalAuth = spec.authQty * Math.max(1, row.count);
+  if (row.subElementOverrides && typeof row.subElementOverrides[spec.id] === 'number') {
+    return Math.max(0, Math.min(totalAuth * 2, Math.round(row.subElementOverrides[spec.id])));
+  }
+  return Math.max(0, Math.round((totalAuth * row.strengthPct) / 100));
+}
+
+function inferEchelonFrontageM(blueRows: CofmForceRow[], redRows: CofmForceRow[]): {
+  frontageM: number;
+  label: string;
+} {
+  let maxSideRawWuv = 0;
+  for (const rows of [blueRows, redRows]) {
+    let sideWuv = 0;
+    for (const r of rows) {
+      const tpl = ALL_COFM_TEMPLATES[r.templateId];
+      if (!tpl) continue;
+      if (tpl.domainFrontageHint) {
+        // noop
+      }
+      for (const se of tpl.subElements) {
+        if (se.domain === 'INF_MANEUVER' || se.domain === 'ARMOR_AT') {
+          sideWuv += se.authQty * r.count * (r.strengthPct / 100) * se.wuvPerItem;
+        }
+      }
+    }
+    if (sideWuv > maxSideRawWuv) maxSideRawWuv = sideWuv;
+  }
+  const fe = maxSideRawWuv / 100;
+  if (fe < 0.20) return { frontageM: 350, label: 'Platoon (~350 m)' };
+  if (fe < 0.78) return { frontageM: 900, label: 'Company (~900 m)' };
+  return { frontageM: 2200, label: 'Battalion (~2,200 m)' };
+}
+
+// Keep TS strict happy without unused optional property
+declare module './s2CofmEngine' {
+  interface CofmUnitTemplate {
+    domainFrontageHint?: number;
+  }
+}
+
+function classifyCulmination(endPct: number): 'GREEN' | 'AMBER' | 'RED' | 'BLACK' {
+  if (endPct >= 85) return 'GREEN';
+  if (endPct >= 70) return 'AMBER';
+  if (endPct >= 50) return 'RED';
+  return 'BLACK';
+}
+
+function classifyAmmoStatus(pct: number): 'GREEN' | 'AMBER' | 'BLACK' {
+  if (pct >= 60) return 'GREEN';
+  if (pct >= 30) return 'AMBER';
+  return 'BLACK';
+}
+
+interface AggregatedSideTotals {
+  rawWuv: number;
+  startWuv: number;
+  domainWuv: Record<CofmDomainId, number>;
+  armoredHulls: number;
+  isvHulls: number;
+  wheeled18Wuv: number;
+  mtnTank32Wuv: number;
+  towedArtyWuv: number;
+  atgmLaunchersInEffRange: number;
+  maxDirectRangeKm: number;
+  expectedAtKillsRaw: number;
+  ammoUbl: Record<CofmAmmoCategory, number>;
+}
+
+function aggregateSide(
+  rows: CofmForceRow[],
+  effRangeLimitKm: number,
+  carry: CofmClassVLedgerState | null,
+): AggregatedSideTotals {
+  const out: AggregatedSideTotals = {
+    rawWuv: 0,
+    startWuv: 0,
+    domainWuv: { ARMOR_AT: 0, INF_MANEUVER: 0, INDIRECT_FIRES: 0, UAS_EW: 0 },
+    armoredHulls: 0,
+    isvHulls: 0,
+    wheeled18Wuv: 0,
+    mtnTank32Wuv: 0,
+    towedArtyWuv: 0,
+    atgmLaunchersInEffRange: 0,
+    maxDirectRangeKm: 0.6,
+    expectedAtKillsRaw: 0,
+    ammoUbl: {
+      ATGM_MISSILE: 0,
+      LOITERING_MUNITION: 0,
+      MORTAR_ROUND: 0,
+      ARTILLERY_ROUND: 0,
+      SMALL_ARMS: 0,
+      TANK_MAIN_GUN: 0,
+    },
+  };
+
+  let smallArmsWeightedSum = 0;
+  let smallArmsWeight = 0;
+
+  for (const r of rows) {
+    const tpl = ALL_COFM_TEMPLATES[r.templateId];
+    if (!tpl) continue;
+    for (const se of tpl.subElements) {
+      const authTotal = se.authQty * Math.max(1, r.count);
+      const survQty = getEffectiveSubElementQty(r, se);
+      out.rawWuv += authTotal * se.wuvPerItem;
+      const itemWuv = survQty * se.wuvPerItem;
+      out.startWuv += itemWuv;
+      out.domainWuv[se.domain] += itemWuv;
+
+      if (se.armoredHullPerItem) out.armoredHulls += survQty * se.armoredHullPerItem;
+      if (se.isvHullPerItem) out.isvHulls += survQty * se.isvHullPerItem;
+      if ((se.maxSlopeDeg ?? 25) <= 18.5 && se.armoredHullPerItem) out.wheeled18Wuv += itemWuv;
+      if ((se.maxSlopeDeg ?? 25) >= 31 && se.armoredHullPerItem) out.mtnTank32Wuv += itemWuv;
+      if (se.isTowedArtillery) out.towedArtyWuv += itemWuv;
+
+      if (survQty > 0 && (se.domain === 'ARMOR_AT' || se.domain === 'INF_MANEUVER')) {
+        if (se.maxRangeKm > out.maxDirectRangeKm) out.maxDirectRangeKm = se.maxRangeKm;
+      }
+
+      if (se.ammoCategory && se.ublRoundsPerItem) {
+        if (se.ammoCategory === 'SMALL_ARMS') {
+          smallArmsWeightedSum += survQty * 100;
+          smallArmsWeight += survQty;
+        } else {
+          const carryMult = carry
+            ? se.ammoCategory === 'ATGM_MISSILE' || se.ammoCategory === 'TANK_MAIN_GUN'
+              ? carry.atgmPct / 100
+              : se.ammoCategory === 'LOITERING_MUNITION'
+                ? carry.loiteringPct / 100
+                : se.ammoCategory === 'MORTAR_ROUND'
+                  ? carry.mortarPct / 100
+                  : carry.artilleryPct / 100
+            : 1.0;
+          const availRounds = Math.round(survQty * se.ublRoundsPerItem * carryMult);
+          out.ammoUbl[se.ammoCategory] += availRounds;
+
+          if (se.antiArmorPk && survQty > 0) {
+            const inRange =
+              se.domain === 'INDIRECT_FIRES' ||
+              se.domain === 'UAS_EW' ||
+              se.maxRangeKm >= Math.min(effRangeLimitKm, 2.2);
+            const rangeReachFactor =
+              se.domain === 'ARMOR_AT' && effRangeLimitKm > se.maxRangeKm
+                ? Math.max(0.45, se.maxRangeKm / effRangeLimitKm)
+                : 1.0;
+            if (se.ammoCategory === 'ATGM_MISSILE' || se.ammoCategory === 'TANK_MAIN_GUN') {
+              if (inRange) out.atgmLaunchersInEffRange += survQty;
+            }
+            // Indirect artillery kills only fraction of armor per round; cap artillery contribution realistically
+            const usableShots =
+              se.ammoCategory === 'ARTILLERY_ROUND'
+                ? Math.min(availRounds, survQty * 8)
+                : availRounds;
+            out.expectedAtKillsRaw += usableShots * se.antiArmorPk * rangeReachFactor;
+          }
+        }
+      }
+    }
+  }
+
+  out.ammoUbl.SMALL_ARMS =
+    smallArmsWeight > 0
+      ? Math.round((smallArmsWeightedSum / smallArmsWeight) * ((carry?.smallArmsPct ?? 100) / 100))
+      : carry?.smallArmsPct ?? 100;
+
+  return out;
+}
+
+export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationResult {
+  const inferred = inferEchelonFrontageM(state.blueForces, state.redForces);
+  const activeFrontageM = state.frontageOverrideM ?? inferred.frontageM;
+  const frontageEchelonLabel = state.frontageOverrideM
+    ? `Manual (${activeFrontageM} m)`
+    : inferred.label;
+
+  const liveMatches =
+    state.liveMapTransect &&
+    Math.hypot(state.liveMapTransect.origin.x - state.origin.x, state.liveMapTransect.origin.y - state.origin.y) < 40 &&
+    Math.hypot(
+      state.liveMapTransect.objective.x - state.objective.x,
+      state.liveMapTransect.objective.y - state.objective.y,
+    ) < 40 &&
+    Math.abs(state.liveMapTransect.frontageM - activeFrontageM) < 60;
+
+  const transect = liveMatches
+    ? state.liveMapTransect!
+    : computeOfflineSwathTransect(state.origin, state.objective, activeFrontageM);
+
+  const terrainAssociations = geoJoinNamedTerrainFeatures(
+    transect.origin,
+    transect.objective,
+    activeFrontageM,
+  );
+  const passAssoc = terrainAssociations.find((a) => a.kind === 'PASS_CHOKEPOINT');
+  const isMout = terrainAssociations.some((a) => a.isMout);
+
+  const weatherMeta =
+    COFM_WEATHER_OPTIONS.find((w) => w.id === state.env.weather) || COFM_WEATHER_OPTIONS[0];
+  const missionMeta =
+    COFM_MISSION_OPTIONS.find((m) => m.id === state.env.mission) || COFM_MISSION_OPTIONS[0];
+  const reconMeta =
+    COFM_RECON_OPTIONS.find((r) => r.id === state.env.reconState) || COFM_RECON_OPTIONS[0];
+
+  const visCapKm = isMout ? Math.min(weatherMeta.visCapKm, 1.2) : weatherMeta.visCapKm;
+  const effectiveEngagementRangeKm = Math.min(transect.distKm, visCapKm);
+
+  const blueAgg = aggregateSide(state.blueForces, effectiveEngagementRangeKm, state.classVCarryover);
+  const redAgg = aggregateSide(state.redForces, effectiveEngagementRangeKm, null);
+
+  const blueRawFe = Math.max(0.01, blueAgg.rawWuv / 100);
+  const redRawFe = Math.max(0.01, redAgg.rawWuv / 100);
+  const blueStartFe = Math.max(0.01, blueAgg.startWuv / 100);
+  const redStartFe = Math.max(0.01, redAgg.startWuv / 100);
+
+  // Clone domain WUV pools to apply transparent domain-specific physics across Stages 3..5
+  const bDom = { ...blueAgg.domainWuv };
+  const rDom = { ...redAgg.domainWuv };
+
+  // --- STAGE 3: LiDAR 2D SWATH, HIGH-GROUND ΔZ, STANDOFF, CRAGS & PASS CANALIZATION ---
+  const lidarNotes: string[] = [];
+
+  // 3a. High-Ground ΔZ Bonus (+60m -> +12% to +22% direct-fire/ATGM observation & survivability)
+  let blueHighGroundMult = 1.0;
+  let redHighGroundMult = 1.0;
+  if (transect.deltaElevM >= 60) {
+    const bonus = Math.min(0.22, 0.12 + ((transect.deltaElevM - 60) / 140) * 0.10);
+    blueHighGroundMult = 1 + bonus;
+    lidarNotes.push(`Blue +${Math.round(transect.deltaElevM)}m ΔZ high-ground (+${Math.round(bonus * 100)}% DF/ATGM)`);
+  } else if (transect.deltaElevM >= 25) {
+    const bonus = 0.05 + ((transect.deltaElevM - 25) / 35) * 0.06;
+    blueHighGroundMult = 1 + bonus;
+    lidarNotes.push(`Blue +${Math.round(transect.deltaElevM)}m ΔZ perch (+${Math.round(bonus * 100)}%)`);
+  } else if (transect.deltaElevM <= -60) {
+    const bonus = Math.min(0.22, 0.12 + ((Math.abs(transect.deltaElevM) - 60) / 140) * 0.10);
+    redHighGroundMult = 1 + bonus;
+    lidarNotes.push(`Red +${Math.round(Math.abs(transect.deltaElevM))}m ΔZ high-ground (+${Math.round(bonus * 100)}%)`);
+  }
+
+  // 3b. >18° Crag Terrain vs <4° Open Basin Standoff
+  let blueCragStandoffMult = 1.0;
+  let redCragMobilityMult = 1.0;
+  const cragFrac = transect.cragPct18 / 100;
+  const openFrac = transect.openBasinPct / 100;
+
+  if (transect.cragPct18 >= 18) {
+    const cragIntensity = Math.min(1.0, (transect.cragPct18 - 10) / 32);
+    if (state.env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE') {
+      blueCragStandoffMult *= 1.0 + 0.35 * cragIntensity; // up to 1.35× in >18° crags!
+      lidarNotes.push(`${transect.cragPct18}% >18° crags boost 81st dismounted Javelin defilade ${(1 + 0.35 * cragIntensity).toFixed(2)}×`);
+    }
+    // Red heavy tracked/8x8 penalty (0.62× baseline; mitigated if ZTQ-15 <=32° mtn tanks, worse if 8x8 <=18°!)
+    const wheeledShare = redAgg.wheeled18Wuv / Math.max(1, redAgg.startWuv);
+    const mtnShare = redAgg.mtnTank32Wuv / Math.max(1, redAgg.startWuv);
+    const redBaseCragTarget = 0.62 - 0.08 * wheeledShare + 0.20 * mtnShare;
+    redCragMobilityMult *= 1.0 - (1.0 - redBaseCragTarget) * cragIntensity;
+    lidarNotes.push(`Red armor/8×8 degraded ${redCragMobilityMult.toFixed(2)}× on ${transect.cragPct18}% >18° crags`);
+  }
+
+  // Open <4° basin at >3.0 km effective LOS range penalizes unarmored ISV formations (0.58×!)
+  const blueHasHeavyArmor = blueAgg.armoredHulls >= 4;
+  if (
+    openFrac >= 0.45 &&
+    effectiveEngagementRangeKm > 2.8 &&
+    redAgg.maxDirectRangeKm >= 3.8 &&
+    !blueHasHeavyArmor &&
+    !isMout
+  ) {
+    const isMounted = state.env.isvPosture === 'MOUNTED_EXPOSED_ISV';
+    const wadiRelief = Math.min(0.16, (transect.wadiMicroDefiladePct / 100) * 0.22);
+    const openPenalty = isMounted ? 0.58 + wadiRelief * 0.5 : 0.72 + wadiRelief;
+    blueCragStandoffMult *= openPenalty;
+    lidarNotes.push(
+      `${transect.openBasinPct}% <4° open basin at ${effectiveEngagementRangeKm.toFixed(1)} km exposes unarmored 81st force (${openPenalty.toFixed(2)}×) vs ${redAgg.maxDirectRangeKm.toFixed(1)} km Red standoff`,
+    );
+  } else if (state.env.weather === 'BLOWING_DUST' && transect.distKm > 2.5 && openFrac >= 0.40) {
+    lidarNotes.push(`<1.5 km Blowing Dust strips Red ${redAgg.maxDirectRangeKm.toFixed(1)} km open-basin standoff!`);
+  }
+
+  // 3c. Wadi Micro-Defilade & MOUT Urban Compression
+  if (isMout) {
+    bDom.INF_MANEUVER *= 1.28;
+    rDom.ARMOR_AT *= 0.74;
+    lidarNotes.push('MOUT urban terrain boosts dismounted infantry 1.28× & compresses Red armor 0.74×');
+  } else if (transect.wadiMicroDefiladePct >= 28 && state.env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE') {
+    bDom.INF_MANEUVER *= 1.12;
+    lidarNotes.push(`${transect.wadiMicroDefiladePct}% incised wadi/IV-line micro-defilade (+12% Blue Inf cover)`);
+  }
+
+  // 3d. CALL NTC Pass Chokepoint Aperture / Single-File Canalization Cap (#596 & #601)
+  let blueCanalizationMult = 1.0;
+  let redCanalizationMult = 1.0;
+  if (passAssoc && passAssoc.throatWidth18M && passAssoc.throatWidth18M < activeFrontageM) {
+    const ratio = passAssoc.throatWidth18M / Math.max(200, activeFrontageM);
+    const cap = Math.max(0.50, Math.min(0.95, 0.46 + 0.54 * Math.sqrt(ratio)));
+    if (missionMeta.blueIsDefender) {
+      redCanalizationMult = cap;
+      lidarNotes.push(
+        `CALL NTC Pass Compression (${passAssoc.throatWidth18M}m throat vs ${activeFrontageM}m frontage -> Red maneuver ${cap.toFixed(2)}× piecemeal arrival)`,
+      );
+    } else {
+      blueCanalizationMult = cap;
+      lidarNotes.push(
+        `Pass Chokepoint (${passAssoc.throatWidth18M}m throat caps attacking Blue frontage ${cap.toFixed(2)}×)`,
+      );
+    }
+  }
+
+  bDom.ARMOR_AT *= blueHighGroundMult * blueCragStandoffMult * blueCanalizationMult;
+  bDom.INF_MANEUVER *= (0.5 + 0.5 * blueHighGroundMult) * blueCragStandoffMult * blueCanalizationMult;
+  rDom.ARMOR_AT *= redHighGroundMult * redCragMobilityMult * redCanalizationMult;
+  rDom.INF_MANEUVER *= (0.5 + 0.5 * redHighGroundMult) * (0.35 + 0.65 * redCragMobilityMult) * redCanalizationMult;
+
+  const blueAfterLidarFe = (bDom.ARMOR_AT + bDom.INF_MANEUVER + bDom.INDIRECT_FIRES + bDom.UAS_EW) / 100;
+  const redAfterLidarFe = (rDom.ARMOR_AT + rDom.INF_MANEUVER + rDom.INDIRECT_FIRES + rDom.UAS_EW) / 100;
+
+  // --- STAGE 4: MOJAVE WEATHER, 106°F / >6,500 FT DA & ILLUMINATION ---
+  const envNotes: string[] = [];
+
+  if (state.env.illumination === 'MIDDAY_SHIMMER' && effectiveEngagementRangeKm > 2.6) {
+    rDom.ARMOR_AT *= 0.91;
+    envNotes.push('Midday shimmer 0.91× >3km Red optics');
+  } else if (state.env.illumination === 'THERMAL_CROSSOVER') {
+    if (transect.distKm > 2.2) {
+      rDom.ARMOR_AT *= 0.84;
+      bDom.ARMOR_AT *= 0.92;
+    }
+    envNotes.push('BMNT/EENT Thermal Crossover 0.84× long-range FLIR');
+  } else if (state.env.illumination === 'NIGHT_HIGH_ILLUM') {
+    bDom.ARMOR_AT *= 1.08;
+    bDom.INF_MANEUVER *= 1.08;
+    envNotes.push('Night >50% Moon: 1.08× Blue ENVG-B/CLU edge');
+  } else if (state.env.illumination === 'NIGHT_ZERO_ILLUM') {
+    bDom.ARMOR_AT *= 1.15;
+    bDom.INF_MANEUVER *= 1.15;
+    rDom.ARMOR_AT *= 0.92;
+    envNotes.push('Night <15% Zero-Illum: 1.15× Blue dismounted thermal ambush');
+  }
+
+  if (state.env.weather === 'AUG_SEP_HEAT_DA') {
+    bDom.UAS_EW *= 0.72;
+    rDom.UAS_EW *= 0.76;
+    if (!missionMeta.blueIsDefender) {
+      bDom.INF_MANEUVER *= 0.88;
+    } else {
+      bDom.INF_MANEUVER *= 0.96;
+      rDom.INF_MANEUVER *= 0.88;
+    }
+    envNotes.push('NTC Aug–Sep 106°F / >6,500ft DA: sUAS endurance ×0.72, dismount assault ×0.88');
+  } else if (state.env.weather === 'HIGH_WINDS') {
+    bDom.UAS_EW *= 0.25;
+    rDom.UAS_EW *= 0.25;
+    envNotes.push('High Winds >25 kt ground Group-1 sUAS/FPV ×0.25');
+  } else if (state.env.weather === 'BLOWING_DUST') {
+    bDom.UAS_EW *= 0.35;
+    rDom.UAS_EW *= 0.35;
+    if (transect.distKm > 1.6 && redAgg.maxDirectRangeKm >= 3.5) {
+      rDom.ARMOR_AT *= 0.66; // strips Red 5-10km tank/NLOS standoff!
+      envNotes.push('Blowing Dust <1.5 km Vis strips Red 5–10 km tank/ATGM standoff (0.66× Red armor)');
+    } else {
+      envNotes.push('Blowing Dust <1.5 km Vis degrades aerial ISR ×0.35');
+    }
+  } else if (state.env.weather === 'MONSOON_WADI_SILT') {
+    if (transect.wadiMicroDefiladePct >= 15 || transect.openBasinPct >= 40) {
+      rDom.ARMOR_AT *= 0.78;
+      if (state.env.isvPosture === 'MOUNTED_EXPOSED_ISV') bDom.INF_MANEUVER *= 0.80;
+    }
+    envNotes.push('Monsoon flash-wadi silt degrades wash mobility ×0.78');
+  }
+
+  const blueAfterEnvFe = (bDom.ARMOR_AT + bDom.INF_MANEUVER + bDom.INDIRECT_FIRES + bDom.UAS_EW) / 100;
+  const redAfterEnvFe = (rDom.ARMOR_AT + rDom.INF_MANEUVER + rDom.INDIRECT_FIRES + rDom.UAS_EW) / 100;
+
+  // --- STAGE 5: POSTURE, RAND RECON, ISV STATE, CALL OBSTACLE TRIAD & BI-DIRECTIONAL EW ---
+  const postNotes: string[] = [];
+
+  // 5a. Mission Posture (FM 6-0)
+  if (missionMeta.bluePostureMult !== 1.0) {
+    bDom.ARMOR_AT *= missionMeta.bluePostureMult;
+    bDom.INF_MANEUVER *= missionMeta.bluePostureMult;
+    bDom.INDIRECT_FIRES *= 1 + (missionMeta.bluePostureMult - 1) * 0.35;
+    postNotes.push(`${missionMeta.shortLabel} Blue posture ${missionMeta.bluePostureMult.toFixed(2)}×`);
+  }
+  if (missionMeta.redPostureMult !== 1.0) {
+    rDom.ARMOR_AT *= missionMeta.redPostureMult;
+    rDom.INF_MANEUVER *= missionMeta.redPostureMult;
+    rDom.INDIRECT_FIRES *= 1 + (missionMeta.redPostureMult - 1) * 0.35;
+    postNotes.push(`Red defensive posture ${missionMeta.redPostureMult.toFixed(2)}×`);
+  }
+
+  // 5b. RAND Arroyo Center NTC Reconnaissance ("Seeing First") State (#601)
+  if (reconMeta.blueMult !== 1.0) {
+    bDom.ARMOR_AT *= reconMeta.blueMult;
+    bDom.INF_MANEUVER *= reconMeta.blueMult;
+    bDom.INDIRECT_FIRES *= 1 + (reconMeta.blueMult - 1) * 0.85;
+    postNotes.push(`RAND NTC Recon (${reconMeta.shortLabel})`);
+  }
+
+  // 5c. 81st ISV Survivability State (#597)
+  let isvSurvivabilityNote =
+    'Dismounted in Crag/Wadi Defilade (ISVs hidden 400m rear behind IV lines — zero direct-fire vehicle exposure).';
+  if (state.env.isvPosture === 'MOUNTED_EXPOSED_ISV' && blueAgg.isvHulls > 0) {
+    const isvExposureMult = missionMeta.blueIsDefender ? 0.74 : 0.82;
+    bDom.INF_MANEUVER *= isvExposureMult;
+    postNotes.push(`Mounted Unarmored ISVs exposed (${isvExposureMult.toFixed(2)}× Inf survivability)`);
+    isvSurvivabilityNote = `WARNING — Mounted / Moving on ${blueAgg.isvHulls} Unarmored ISVs: 30mm autocannon & artillery fragments inflict ${isvExposureMult.toFixed(2)}× casualty drag. Dismount 400–800m short of LOS crest!`;
+  }
+
+  // 5d. CALL NTC Combined-Arms Synchronization Triad (Obstacles + DF Overwatch + Pre-Reg TRP Fires) (#597 & #601)
+  let obstacleMult = 1.0;
+  let obstacleTriadNote = 'No tactical obstacle belt emplaced (1.00×).';
+  if (state.env.obstacles !== 'NONE') {
+    const isMineBelt =
+      state.env.obstacles === 'FASCAM_4HR' || state.env.obstacles === 'MINE_FASCAM_48HR';
+    const defenderHasIndirect = missionMeta.blueIsDefender
+      ? blueAgg.domainWuv.INDIRECT_FIRES > 1.0
+      : redAgg.domainWuv.INDIRECT_FIRES > 1.0;
+    const effectiveTrp = state.env.obstaclePreRegIndirectTrp && defenderHasIndirect;
+
+    if (!state.env.obstacleDirectFireOverwatch) {
+      obstacleMult = 1.05; // CALL NTC "Speed Bump Effect"!
+      obstacleTriadNote =
+        'CALL NTC SPEED-BUMP WARNING (1.05×): Obstacle belt lacks Direct-Fire Overwatch! Enemy sappers (GSL-130 / BAT-2) breach unopposed in <18 min.';
+    } else if (isMineBelt) {
+      obstacleMult = effectiveTrp ? 1.60 : 1.35;
+      const durNote =
+        state.env.obstacles === 'FASCAM_4HR'
+          ? '4-Hr Short RAAMS/ADAM FASCAM window preserves future Blue counterattack freedom.'
+          : '48-Hr Long Mine/FASCAM belt fixes Red echelons but denies Blue counterattack avenue for 48 hrs!';
+      obstacleTriadNote = effectiveTrp
+        ? `CALL NTC Full Combined-Arms Triad ACTIVE (1.60× Defender): Obstacles + Direct-Fire Overwatch + Pre-Registered TRP Indirect Fires! ${durNote}`
+        : `Partial Triad (1.35× Defender): Direct-Fire Overwatch active, but missing Pre-Registered TRP Indirect Fires (add Mortars/Howitzers & enable TRP for full 1.60×!). ${durNote}`;
+    } else {
+      obstacleMult = effectiveTrp ? 1.25 : 1.15;
+      obstacleTriadNote = `Tactical Wire / Disrupt Belt (${obstacleMult.toFixed(2)}× Defender with active overwatch).`;
+    }
+
+    if (missionMeta.blueIsDefender) {
+      bDom.ARMOR_AT *= obstacleMult;
+      bDom.INF_MANEUVER *= obstacleMult;
+      postNotes.push(`Defender Obstacle Triad ${obstacleMult.toFixed(2)}× Blue`);
+    } else {
+      rDom.ARMOR_AT *= obstacleMult;
+      rDom.INF_MANEUVER *= obstacleMult;
+      postNotes.push(`Red Obstacle Triad ${obstacleMult.toFixed(2)}× Red`);
+    }
+  }
+
+  // 5e. Bi-Directional EW Jamming & CALL NTC Towed Counterfire Exposure (#600 & #601)
+  const effectiveRedJamming = state.env.redJammingBlue && !state.env.redIcpKineticKilled;
+  if (effectiveRedJamming) {
+    const jamSys = state.threatActor === 'OLVANA' ? '18km CSZ-181 INEW' : '14km R-330Zh/Leer-3';
+    bDom.UAS_EW *= 0.55;
+    bDom.INDIRECT_FIRES *= 0.88;
+    bDom.INF_MANEUVER *= 0.92;
+    postNotes.push(`Red Jamming Blue (${jamSys}: Blue sUAS ×0.55, Fires/C2 ×0.88)`);
+  }
+
+  if (state.env.blueJammingRed) {
+    const redC2Mult = state.threatActor === 'OLVANA' ? 0.78 : 0.85;
+    rDom.INDIRECT_FIRES *= 0.65;
+    rDom.UAS_EW *= 0.58;
+    rDom.ARMOR_AT *= redC2Mult;
+    rDom.INF_MANEUVER *= redC2Mult;
+    postNotes.push(
+      `Blue MFRC/TLS-BCT Jamming Red (Red Fires ×0.65, Red C2/Maneuver ×${redC2Mult.toFixed(2)})`,
+    );
+  }
+
+  if (state.env.redIcpKineticKilled) {
+    const cliffMult = state.threatActor === 'OLVANA' ? 0.74 : 0.85;
+    rDom.ARMOR_AT *= cliffMult;
+    rDom.INF_MANEUVER *= cliffMult;
+    rDom.INDIRECT_FIRES *= 0.76;
+    postNotes.push(
+      state.threatActor === 'OLVANA'
+        ? 'Red S20 ICP/INEW Destroyed (0.74× OPAA Systems Paralysis · 8→28m lag)'
+        : 'Red 21st EW/C2 Destroyed (0.85× DGF C2 lag)',
+    );
+  }
+
+  // CALL NTC Towed Artillery Counterfire Exposure (<55s PCL-181 / <90s 2S19M1 vs 210s Towed M777/M119)
+  let counterfireExposureWarning: string | null = null;
+  if (
+    blueAgg.towedArtyWuv > 0 &&
+    redAgg.domainWuv.INDIRECT_FIRES > 4.0 &&
+    !state.env.blueJammingRed &&
+    !state.env.redIcpKineticKilled
+  ) {
+    bDom.INDIRECT_FIRES *= 0.68;
+    const redCbrName =
+      state.threatActor === 'OLVANA'
+        ? 'BL-904 CBR → <55s PCL-181/PHL-11'
+        : '1L219M Zoopark-1M → <90s 2S19M1/BM-27';
+    counterfireExposureWarning = `CALL NTC COUNTERFIRE WARNING (Blue Towed FA ×0.68): 2-146 FA towed M777A2/M119A3 (210s limber) faces unjammed Red ${redCbrName} counter-battery after >2 salvos! Enable "Blue MFRC/TLS-BCT Jamming Red" or strike Red ICP/CBR.`;
+    postNotes.push('CALL NTC Towed FA Counterfire Exposure ×0.68');
+  }
+
+  const blueFinalFe = Math.max(
+    0.01,
+    (bDom.ARMOR_AT + bDom.INF_MANEUVER + bDom.INDIRECT_FIRES + bDom.UAS_EW) / 100,
+  );
+  const redFinalFe = Math.max(
+    0.01,
+    (rDom.ARMOR_AT + rDom.INF_MANEUVER + rDom.INDIRECT_FIRES + rDom.UAS_EW) / 100,
+  );
+
+  // Build 6-Stage Glass-Box Waterfall
+  const s2BlueMult = blueStartFe / Math.max(0.01, blueRawFe);
+  const s2RedMult = redStartFe / Math.max(0.01, redRawFe);
+  const s3BlueMult = blueAfterLidarFe / Math.max(0.01, blueStartFe);
+  const s3RedMult = redAfterLidarFe / Math.max(0.01, redStartFe);
+  const s4BlueMult = blueAfterEnvFe / Math.max(0.01, blueAfterLidarFe);
+  const s4RedMult = redAfterEnvFe / Math.max(0.01, redAfterLidarFe);
+  const s5BlueMult = blueFinalFe / Math.max(0.01, blueAfterEnvFe);
+  const s5RedMult = redFinalFe / Math.max(0.01, redAfterEnvFe);
+
+  const waterfall: CofmWaterfallStage[] = [
+    {
+      stepNum: 1,
+      title: '1. Raw WEI/WUV Authorized FE',
+      shortTitle: '1. Raw MTOE',
+      blueFe: Number(blueRawFe.toFixed(2)),
+      redFe: Number(redRawFe.toFixed(2)),
+      blueMult: 1.0,
+      redMult: 1.0,
+      explanation: 'FE = Σ(Auth Qty × WEI × WUV) / 100 (1.00 FE = Baseline Mech Bn).',
+    },
+    {
+      stepNum: 2,
+      title: '2. Starting Strength & Sub-Elements',
+      shortTitle: '2. Start Str',
+      blueFe: Number(blueStartFe.toFixed(2)),
+      redFe: Number(redStartFe.toFixed(2)),
+      blueMult: Number(s2BlueMult.toFixed(2)),
+      redMult: Number(s2RedMult.toFixed(2)),
+      explanation: `Surviving tubes, squads & hulls entering Turn ${state.turnNumber}.`,
+    },
+    {
+      stepNum: 3,
+      title: '3. LiDAR 2D Swath, ΔZ & Chokepoint',
+      shortTitle: '3. LiDAR Swath',
+      blueFe: Number(blueAfterLidarFe.toFixed(2)),
+      redFe: Number(redAfterLidarFe.toFixed(2)),
+      blueMult: Number(s3BlueMult.toFixed(2)),
+      redMult: Number(s3RedMult.toFixed(2)),
+      explanation:
+        lidarNotes.join(' · ') ||
+        `5-Lane × 32-Stn LiDAR (${transect.distKm} km, ΔZ ${transect.deltaElevM}m, ${transect.cragPct18}% >18° crag).`,
+    },
+    {
+      stepNum: 4,
+      title: '4. Mojave Heat/DA, Dust & Light',
+      shortTitle: '4. Light & Env',
+      blueFe: Number(blueAfterEnvFe.toFixed(2)),
+      redFe: Number(redAfterEnvFe.toFixed(2)),
+      blueMult: Number(s4BlueMult.toFixed(2)),
+      redMult: Number(s4RedMult.toFixed(2)),
+      explanation: envNotes.join(' · ') || 'Nominal daytime Mojave visibility & density altitude.',
+    },
+    {
+      stepNum: 5,
+      title: '5. Posture, Recon, Triad & Bi-Dir EW',
+      shortTitle: '5. Posture & EW',
+      blueFe: Number(blueFinalFe.toFixed(2)),
+      redFe: Number(redFinalFe.toFixed(2)),
+      blueMult: Number(s5BlueMult.toFixed(2)),
+      redMult: Number(s5RedMult.toFixed(2)),
+      explanation: postNotes.join(' · ') || 'Unmodified meeting engagement & nominal C2.',
+    },
+    {
+      stepNum: 6,
+      title: '6. Final Adjusted Combat Power (FE)',
+      shortTitle: '6. Final FE',
+      blueFe: Number(blueFinalFe.toFixed(2)),
+      redFe: Number(redFinalFe.toFixed(2)),
+      blueMult: Number((blueFinalFe / Math.max(0.01, blueRawFe)).toFixed(2)),
+      redMult: Number((redFinalFe / Math.max(0.01, redRawFe)).toFixed(2)),
+      explanation: `Net Force Ratio compared directly against FM 6-0 Table 9-2 (${missionMeta.fm60Display}).`,
+    },
+  ];
+
+  const adjustedRatioBlueToRed = blueFinalFe / Math.max(0.01, redFinalFe);
+  const requiredRatioBlueToRed = missionMeta.reqBlueToRedRatio;
+
+  const ratioDisplay =
+    adjustedRatioBlueToRed >= 1.0
+      ? `${adjustedRatioBlueToRed.toFixed(2)} : 1 (Blue : Red)`
+      : `1 : ${(1 / adjustedRatioBlueToRed).toFixed(2)} (${adjustedRatioBlueToRed.toFixed(2)} : 1 Blue:Red)`;
+
+  const complianceFactor = adjustedRatioBlueToRed / Math.max(0.05, requiredRatioBlueToRed);
+  const verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE' =
+    complianceFactor >= 1.15
+      ? 'FAVORABLE'
+      : complianceFactor >= 0.82
+        ? 'MARGINAL RISK'
+        : 'UNFAVORABLE';
+
+  const verdictDetail =
+    verdict === 'FAVORABLE'
+      ? `Exceeds FM 6-0 ${missionMeta.shortLabel} requirement (${missionMeta.fm60Display}) by +${Math.round((complianceFactor - 1) * 100)}%.`
+      : verdict === 'MARGINAL RISK'
+        ? `Within commander's risk margin (${Math.round(complianceFactor * 100)}% of FM 6-0 ${missionMeta.fm60Display} threshold) — synchronize Fires, EW & Class V resupply!`
+        : `Below FM 6-0 ${missionMeta.shortLabel} threshold (${Math.round(complianceFactor * 100)}% of required ${missionMeta.fm60Display}) — shift to >18° crag defilade, emplace overwatched FASCAM, or reinforce with MPC/Fires!`;
+
+  const equationText =
+    `Blue Adj FE = ${blueRawFe.toFixed(2)} Raw × ${s2BlueMult.toFixed(2)} Str × ${s3BlueMult.toFixed(2)} LiDAR × ${s4BlueMult.toFixed(2)} Env × ${s5BlueMult.toFixed(2)} Post/EW = ${blueFinalFe.toFixed(2)} FE\n` +
+    `Red Adj FE  = ${redRawFe.toFixed(2)} Raw × ${s2RedMult.toFixed(2)} Str × ${s3RedMult.toFixed(2)} LiDAR × ${s4RedMult.toFixed(2)} Env × ${s5RedMult.toFixed(2)} Post/EW = ${redFinalFe.toFixed(2)} FE`;
+
+  // 4-Domain Breakdown
+  const domainMeta: [CofmDomainId, string][] = [
+    ['ARMOR_AT', 'Armor & Anti-Armor'],
+    ['INF_MANEUVER', 'Infantry & Maneuver'],
+    ['INDIRECT_FIRES', 'Indirect Fires'],
+    ['UAS_EW', 'UAS / Loitering / EW'],
+  ];
+  const domains: CofmDomainBreakdownRow[] = domainMeta.map(([dom, label]) => {
+    const bFe = bDom[dom] / 100;
+    const rFe = rDom[dom] / 100;
+    return {
+      domain: dom,
+      label,
+      blueAdjFe: Number(bFe.toFixed(2)),
+      redAdjFe: Number(rFe.toFixed(2)),
+      blueSharePct: Math.round((bFe / Math.max(0.01, blueFinalFe)) * 100),
+      redSharePct: Math.round((rFe / Math.max(0.01, redFinalFe)) * 100),
+    };
+  });
+
+  // Anti-Armor Standoff & Class V Kill-Budget Audit (#597)
+  const blueMaxEffDirectRangeKm = Number(Math.min(visCapKm, blueAgg.maxDirectRangeKm).toFixed(2));
+  const redMaxEffDirectRangeKm = Number(Math.min(visCapKm, redAgg.maxDirectRangeKm).toFixed(2));
+  const uasKillDamping =
+    state.env.weather === 'HIGH_WINDS'
+      ? 0.30
+      : effectiveRedJamming
+        ? 0.62
+        : state.env.weather === 'AUG_SEP_HEAT_DA'
+          ? 0.82
+          : 1.0;
+  const expectedAntiArmorKills = Number(
+    (blueAgg.expectedAtKillsRaw * (0.78 + 0.22 * uasKillDamping)).toFixed(1),
+  );
+  const redHulls = redAgg.armoredHulls;
+  const killRatio = redHulls > 0 ? expectedAntiArmorKills / redHulls : 3.0;
+  const killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK' =
+    killRatio >= 1.30 ? 'GREEN' : killRatio >= 0.88 ? 'AMBER' : 'BLACK';
+
+  const standoffWarn =
+    redMaxEffDirectRangeKm > blueMaxEffDirectRangeKm + 0.8 && openFrac >= 0.40
+      ? `Red outranges Blue by +${(redMaxEffDirectRangeKm - blueMaxEffDirectRangeKm).toFixed(1)} km (${redMaxEffDirectRangeKm} vs ${blueMaxEffDirectRangeKm} km) across open terrain! `
+      : `Effective Standoff: Blue ${blueMaxEffDirectRangeKm} km vs Red ${redMaxEffDirectRangeKm} km (Vis Cap ${visCapKm} km). `;
+
+  const killBudgetHeadline =
+    killBudgetStatus === 'GREEN'
+      ? `CLASS V GREEN — ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Armored Hulls`
+      : killBudgetStatus === 'AMBER'
+        ? `CLASS V AMBER (RELOAD CLIFF) — ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Hulls`
+        : `CLASS V BLACK (SHOT DEFICIT) — Only ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Hulls`;
+
+  const killBudgetDetail =
+    standoffWarn +
+    (killBudgetStatus === 'GREEN'
+      ? `${blueAgg.atgmLaunchersInEffRange} Blue AT launchers/tanks carry ${blueAgg.ammoUbl.ATGM_MISSILE + blueAgg.ammoUbl.TANK_MAIN_GUN} ATGM/main-gun shots + ${blueAgg.ammoUbl.LOITERING_MUNITION} LUS rounds — sufficient for Contact 1 + follow-on echelon.`
+      : killBudgetStatus === 'AMBER'
+        ? 'Blue can defeat lead echelon but burns >70% of Javelin/LUS basic load — pre-position ISV tailgate Class V resupply before Red Main Body arrives!'
+        : 'Blue runs out of precision anti-armor missiles before defeating Red armor! Stack +MPC Javelin Plt, +MPC LUS Plt, overwatched FASCAM, or Attached M1A2 Co.');
+
+  // Estimated Battle / Engagement Duration in Minutes (#598)
+  const scaleSizeFactor = Math.min(1.65, 0.75 + 0.45 * Math.sqrt(blueStartFe + redStartFe));
+  let baseDurMin = 34 * scaleSizeFactor;
+  if (state.env.mission === 'PREPARED_DEFENSE') baseDurMin += 26;
+  else if (state.env.mission === 'HASTY_DEFENSE') baseDurMin += 14;
+  else if (state.env.mission === 'DELIBERATE_ATTACK') baseDurMin += 22;
+  else if (state.env.mission === 'BREACH_FORTIFIED') baseDurMin += 38;
+
+  if (state.env.obstacles === 'FASCAM_4HR' || state.env.obstacles === 'MINE_FASCAM_48HR') {
+    const breachMin = state.threatActor === 'OLVANA' ? 28 : 40;
+    baseDurMin += state.env.obstacleDirectFireOverwatch ? breachMin : 12;
+  } else if (state.env.obstacles === 'WIRE_DISRUPT') {
+    baseDurMin += state.env.obstacleDirectFireOverwatch ? 14 : 5;
+  }
+
+  if (passAssoc && passAssoc.throatWidth18M && passAssoc.throatWidth18M < activeFrontageM) {
+    baseDurMin *= 1.24; // CALL NTC piecemeal defile elongation
+  }
+  if (transect.cragPct18 >= 22) baseDurMin *= 1.15;
+  else if (openFrac >= 0.55 && state.env.obstacles === 'NONE') baseDurMin *= 0.74;
+
+  // Extreme lopsided ratios reach breakpoint faster
+  const asymmetrySpeedup =
+    adjustedRatioBlueToRed > 3.2 || adjustedRatioBlueToRed < 0.25 ? 0.78 : 1.0;
+  const estimatedDurationMin = Math.max(18, Math.min(185, Math.round(baseDurMin * asymmetrySpeedup)));
+  const durLow = Math.max(15, Math.round(estimatedDurationMin * 0.85));
+  const durHigh = Math.round(estimatedDurationMin * 1.15);
+  const durationRangeLabel = `${estimatedDurationMin} min (${durLow}–${durHigh} min)`;
+
+  const durationReinforceNote =
+    estimatedDurationMin >= 70
+      ? `Holds engagement for ~${estimatedDurationMin} min — provides S3 sufficient time window to commit BDE Reserve (45–60 min) & mass 2-146 FA fires.`
+      : estimatedDurationMin >= 42
+        ? `Moderate ${estimatedDurationMin}-min fight — BN Reserve can reinforce, but BDE Reserve must already be staged forward of Phase Line.`
+        : `Rapid ${estimatedDurationMin}-min high-tempo decision — engagement resolves BEFORE BDE Reserve can reposition; outcome depends strictly on forces currently in sector!`;
+
+  // Dupuy / Lanchester Differential Turn Attrition
+  const intensityFactor = Math.min(1.35, Math.max(0.55, estimatedDurationMin / 65));
+  const blueCoverDamp =
+    (missionMeta.blueIsDefender ? 0.68 : 1.0) *
+    (state.env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE' && transect.cragPct18 >= 15 ? 0.82 : 1.0);
+  const redCoverDamp = !missionMeta.blueIsDefender ? 0.72 : 1.0;
+
+  const autoBlueLoss = Math.round(
+    Math.max(
+      4,
+      Math.min(
+        68,
+        22 * Math.pow(1 / Math.max(0.18, adjustedRatioBlueToRed), 0.68) * intensityFactor * blueCoverDamp,
+      ),
+    ),
+  );
+  const autoRedLoss = Math.round(
+    Math.max(
+      5,
+      Math.min(
+        74,
+        24 * Math.pow(Math.max(0.18, adjustedRatioBlueToRed), 0.68) * intensityFactor * redCoverDamp,
+      ),
+    ),
+  );
+
+  const blueLossPct =
+    state.blueCustomLossOverridePct !== null ? state.blueCustomLossOverridePct : autoBlueLoss;
+  const redLossPct =
+    state.redCustomLossOverridePct !== null ? state.redCustomLossOverridePct : autoRedLoss;
+
+  // Weighted average current starting strength across Blue & Red forces
+  const blueAvgStartPct =
+    state.blueForces.length > 0
+      ? state.blueForces.reduce((s, r) => s + r.strengthPct * r.count, 0) /
+        Math.max(1, state.blueForces.reduce((s, r) => s + r.count, 0))
+      : 100;
+  const redAvgStartPct =
+    state.redForces.length > 0
+      ? state.redForces.reduce((s, r) => s + r.strengthPct * r.count, 0) /
+        Math.max(1, state.redForces.reduce((s, r) => s + r.count, 0))
+      : 100;
+
+  const blueEndStrengthPct = Math.max(5, Math.round(blueAvgStartPct * (1 - blueLossPct / 100)));
+  const redEndStrengthPct = Math.max(5, Math.round(redAvgStartPct * (1 - redLossPct / 100)));
+
+  // Explicit Class V Ammunition Expenditure Ledger (#598)
+  const durHours = estimatedDurationMin / 60;
+  const startAtgm = blueAgg.ammoUbl.ATGM_MISSILE + blueAgg.ammoUbl.TANK_MAIN_GUN;
+  const demandAtgm =
+    redHulls > 0
+      ? Math.round(Math.min(startAtgm, Math.max(redHulls * 1.15, startAtgm * 0.35 * durHours)))
+      : Math.round(startAtgm * 0.15);
+  const remAtgm = Math.max(0, startAtgm - demandAtgm);
+  const pctAtgm = startAtgm > 0 ? Math.round((remAtgm / startAtgm) * 100) : 100;
+
+  const startLus = blueAgg.ammoUbl.LOITERING_MUNITION;
+  const burnLus =
+    state.env.weather === 'HIGH_WINDS'
+      ? Math.min(startLus, Math.round(startLus * 0.15))
+      : Math.min(startLus, Math.round(startLus * Math.min(0.85, 0.48 * durHours + 0.18)));
+  const remLus = Math.max(0, startLus - burnLus);
+  const pctLus = startLus > 0 ? Math.round((remLus / startLus) * 100) : 100;
+
+  const startMtr = blueAgg.ammoUbl.MORTAR_ROUND;
+  const burnMtr = Math.min(startMtr, Math.round(startMtr * Math.min(0.82, 0.38 * durHours + 0.15)));
+  const remMtr = Math.max(0, startMtr - burnMtr);
+  const pctMtr = startMtr > 0 ? Math.round((remMtr / startMtr) * 100) : 100;
+
+  const startArty = blueAgg.ammoUbl.ARTILLERY_ROUND;
+  const burnArty = Math.min(startArty, Math.round(startArty * Math.min(0.78, 0.34 * durHours + 0.16)));
+  const remArty = Math.max(0, startArty - burnArty);
+  const pctArty = startArty > 0 ? Math.round((remArty / startArty) * 100) : 100;
+
+  const startSaPct = blueAgg.ammoUbl.SMALL_ARMS;
+  const burnSaPct = Math.min(startSaPct, Math.round(Math.min(58, 24 * durHours + 10)));
+  const remSaPct = Math.max(0, startSaPct - burnSaPct);
+
+  const ammoLedger: CofmAmmoLedgerRow[] = [
+    {
+      id: 'ATGM_MISSILE',
+      label: 'Javelin / TOW-2B / AT Shots',
+      unitLabel: 'missiles',
+      startAvailable: startAtgm,
+      burnedThisTurn: demandAtgm,
+      remainingAfterTurn: remAtgm,
+      remainingUblPct: pctAtgm,
+      status: startAtgm === 0 && redHulls > 0 ? 'BLACK' : classifyAmmoStatus(pctAtgm),
+    },
+    {
+      id: 'LOITERING_MUNITION',
+      label: 'Switchblade-600 / LUS / FPV',
+      unitLabel: 'munitions',
+      startAvailable: startLus,
+      burnedThisTurn: burnLus,
+      remainingAfterTurn: remLus,
+      remainingUblPct: pctLus,
+      status: classifyAmmoStatus(pctLus),
+    },
+    {
+      id: 'MORTAR_ROUND',
+      label: '81mm / 120mm Mortar HE/Smoke',
+      unitLabel: 'rds',
+      startAvailable: startMtr,
+      burnedThisTurn: burnMtr,
+      remainingAfterTurn: remMtr,
+      remainingUblPct: pctMtr,
+      status: classifyAmmoStatus(pctMtr),
+    },
+    {
+      id: 'ARTILLERY_ROUND',
+      label: '105mm / 155mm / GMLRS Fires',
+      unitLabel: 'rds',
+      startAvailable: startArty,
+      burnedThisTurn: burnArty,
+      remainingAfterTurn: remArty,
+      remainingUblPct: pctArty,
+      status: classifyAmmoStatus(pctArty),
+    },
+    {
+      id: 'SMALL_ARMS',
+      label: '5.56mm / 7.62mm / .50 Cal UBL',
+      unitLabel: '% UBL',
+      isPercentageOnly: true,
+      startAvailable: startSaPct,
+      burnedThisTurn: burnSaPct,
+      remainingAfterTurn: remSaPct,
+      remainingUblPct: remSaPct,
+      status: classifyAmmoStatus(remSaPct),
+    },
+  ];
+
+  const overallClassVStatus: 'GREEN' | 'AMBER' | 'BLACK' = ammoLedger.some(
+    (a) => a.status === 'BLACK' && (a.id === 'ATGM_MISSILE' || a.startAvailable > 0),
+  )
+    ? 'BLACK'
+    : ammoLedger.some((a) => a.status === 'AMBER')
+      ? 'AMBER'
+      : 'GREEN';
+
+  const blueForceSummary = state.blueForces
+    .map((r) => {
+      const t = ALL_COFM_TEMPLATES[r.templateId];
+      return `${r.count > 1 ? `${r.count}× ` : ''}${r.customTitle || t?.shortName || r.templateId} (${r.strengthPct}%)`;
+    })
+    .join(' + ');
+  const redForceSummary = state.redForces
+    .map((r) => {
+      const t = ALL_COFM_TEMPLATES[r.templateId];
+      return `${r.count > 1 ? `${r.count}× ` : ''}${r.customTitle || t?.shortName || r.templateId} (${r.strengthPct}%)`;
+    })
+    .join(' + ');
+
+  const s3MdmpReadout = [
+    `[81ST MBCT (ISV) S2/S3 MDMP STEP 4 COFM WARGAME READOUT — TURN ${state.turnNumber}]`,
+    `Title: ${state.assessmentTitle || `Turn ${state.turnNumber} Engagement`}`,
+    `Opposing Force: ${state.threatActor === 'OLVANA' ? 'OLVANA · OPAA (ATP 7-100.3)' : 'DONOVIA · DGF (TC 7-100.2)'}`,
+    `1. LiDAR 2D Swath [A→B]: ${transect.origin.label} (${transect.origin.mgrs}, ${transect.elevOriginM}m) → ${transect.objective.label} (${transect.objective.mgrs}, ${transect.elevObjM}m)`,
+    `   Range: ${transect.distKm} km | Frontage Swath: ${activeFrontageM}m | ΔZ: ${transect.deltaElevM >= 0 ? '+' : ''}${transect.deltaElevM}m | Slope (Mean/P90): ${transect.meanSlopeDeg}°/${transect.p90SlopeDeg}° | >18° Crag: ${transect.cragPct18}% | <4° Basin: ${transect.openBasinPct}% | LOS Clear: ${transect.losClearPct}%`,
+    terrainAssociations.length
+      ? `   Named Features: ${terrainAssociations.map((a) => a.badge).join(' | ')}`
+      : null,
+    `2. Conditions: ${missionMeta.label} | ${weatherMeta.shortLabel} | ${COFM_ILLUM_OPTIONS.find((i) => i.id === state.env.illumination)?.shortLabel} | Recon: ${reconMeta.shortLabel} | ISVs: ${state.env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE' ? 'Dismounted Crag Defilade' : 'Mounted Exposed'}`,
+    `   Obstacles & EW: ${obstacleTriadNote} | Red Jamming Blue: ${effectiveRedJamming ? 'ON' : 'OFF'} | Blue TLS-BCT Jamming Red: ${state.env.blueJammingRed ? 'ON' : 'OFF'} | Red ICP Killed: ${state.env.redIcpKineticKilled ? 'YES' : 'NO'}`,
+    `3. Forces: BLUE [${blueForceSummary || 'None'}] (${blueRawFe.toFixed(2)} Raw -> ${blueFinalFe.toFixed(2)} Adj FE) vs RED [${redForceSummary || 'None'}] (${redRawFe.toFixed(2)} Raw -> ${redFinalFe.toFixed(2)} Adj FE)`,
+    `4. Verdict: ${verdict} — Adjusted Ratio ${ratioDisplay} vs FM 6-0 Req ${missionMeta.fm60Display}`,
+    `   Est. Battle Duration: ${durationRangeLabel} (${durationReinforceNote})`,
+    `   Turn ${state.turnNumber} Attrition: Blue -${blueLossPct}% (End ${blueEndStrengthPct}% · ${classifyCulmination(blueEndStrengthPct)}) | Red -${redLossPct}% (End ${redEndStrengthPct}% · ${classifyCulmination(redEndStrengthPct)})`,
+    `   Anti-Armor & Class V (${overallClassVStatus}): ${killBudgetHeadline} | ATGM Rem: ${remAtgm}/${startAtgm} (${pctAtgm}% UBL) | LUS Rem: ${remLus}/${startLus} | Mtr Rem: ${remMtr}/${startMtr} | FA Rem: ${remArty}/${startArty} | Small Arms: ${remSaPct}% UBL`,
+    counterfireExposureWarning ? `   Counterfire Alert: ${counterfireExposureWarning}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    transect,
+    inferredFrontageM: inferred.frontageM,
+    activeFrontageM,
+    frontageEchelonLabel,
+    terrainAssociations,
+    visCapKm,
+    blueRawFe: Number(blueRawFe.toFixed(2)),
+    redRawFe: Number(redRawFe.toFixed(2)),
+    blueStartFe: Number(blueStartFe.toFixed(2)),
+    redStartFe: Number(redStartFe.toFixed(2)),
+    blueFinalFe: Number(blueFinalFe.toFixed(2)),
+    redFinalFe: Number(redFinalFe.toFixed(2)),
+    waterfall,
+    equationText,
+    adjustedRatioBlueToRed: Number(adjustedRatioBlueToRed.toFixed(2)),
+    requiredRatioBlueToRed: Number(requiredRatioBlueToRed.toFixed(2)),
+    ratioDisplay,
+    requiredDisplay: missionMeta.fm60Display,
+    verdict,
+    verdictDetail,
+    domains,
+    redSurvivingArmoredHulls: redHulls,
+    blueSurvivingArmoredHulls: blueAgg.armoredHulls,
+    blueSurvivingIsvs: blueAgg.isvHulls,
+    blueEffectiveAtgmLaunchers: blueAgg.atgmLaunchersInEffRange,
+    blueMaxEffDirectRangeKm,
+    redMaxEffDirectRangeKm,
+    expectedAntiArmorKillsFromBasicLoad: expectedAntiArmorKills,
+    killBudgetStatus,
+    killBudgetHeadline,
+    killBudgetDetail,
+    isvSurvivabilityNote,
+    obstacleTriadNote,
+    counterfireExposureWarning,
+    estimatedDurationMin,
+    durationRangeLabel,
+    durationReinforceNote,
+    blueLossPct,
+    redLossPct,
+    blueEndStrengthPct,
+    redEndStrengthPct,
+    blueCulmination: classifyCulmination(blueEndStrengthPct),
+    redCulmination: classifyCulmination(redEndStrengthPct),
+    ammoLedger,
+    overallClassVStatus,
+    s3MdmpReadout,
+  };
+}
+
+// ============================================================================
+// 8. GLOBAL REACTIVE COFM STORE, TURN CARRYOVER & PERSISTENT SAVED WARGAME LOG
+// ============================================================================
+
+export function buildDefaultEnvironment(): CofmEnvironmentConfig {
+  return {
+    illumination: 'DAY_CLEAR',
+    weather: 'AUG_SEP_HEAT_DA', // NTC Aug-Sep Rotation (Mojave Late Summer) DEFAULT (#597)
+    mission: 'PREPARED_DEFENSE',
+    isvPosture: 'DISMOUNTED_CRAG_DEFILADE',
+    reconState: 'SEEING_FIRST',
+    obstacles: 'FASCAM_4HR',
+    obstacleDirectFireOverwatch: true,
+    obstaclePreRegIndirectTrp: true,
+    redJammingBlue: false,
+    blueJammingRed: false,
+    redIcpKineticKilled: false,
+  };
+}
+
+export function buildDefaultCofmState(actor: ThreatActorId = getThreatActor()): CofmScenarioState {
+  const p0 = COFM_VECTOR_PRESETS[0];
+  return {
+    turnNumber: 1,
+    assessmentTitle: `Turn 1 · ${p0.shortPill}`,
+    threatActor: actor,
+    selectedPresetId: p0.id,
+    origin: p0.origin,
+    objective: p0.objective,
+    frontageOverrideM: null,
+    liveMapTransect: null,
+    env: buildDefaultEnvironment(),
+    blueForces: BLUE_TASK_ORG_PRESETS[0].buildRows(),
+    redForces:
+      actor === 'OLVANA'
+        ? OLVANA_TASK_ORG_PRESETS[1].buildRows()
+        : DONOVIA_TASK_ORG_PRESETS[1].buildRows(),
+    blueCustomLossOverridePct: null,
+    redCustomLossOverridePct: null,
+    classVCarryover: {
+      atgmPct: 100,
+      loiteringPct: 100,
+      mortarPct: 100,
+      artilleryPct: 100,
+      smallArmsPct: 100,
+    },
+  };
+}
+
+let _cofmModalOpen = false;
+let _cofmActiveStep: 1 | 2 | 3 | 4 | 'LOG' = 1;
+let _cofmState: CofmScenarioState = buildDefaultCofmState();
+const _cofmListeners = new Set<() => void>();
+
+function emitCofmChange(): void {
+  _cofmListeners.forEach((fn) => fn());
+}
+
+// Keep threatActor & Red task-org synced cleanly when user toggles OLVANA <-> DONOVIA
+subscribeThreatActor((nextActor) => {
+  if (_cofmState.threatActor !== nextActor) {
+    const hasWrongSide = _cofmState.redForces.some((r) => {
+      const tpl = ALL_COFM_TEMPLATES[r.templateId];
+      return !tpl || tpl.faction !== nextActor;
+    });
+    _cofmState = {
+      ..._cofmState,
+      threatActor: nextActor,
+      redForces: hasWrongSide
+        ? nextActor === 'OLVANA'
+          ? OLVANA_TASK_ORG_PRESETS[1].buildRows()
+          : DONOVIA_TASK_ORG_PRESETS[1].buildRows()
+        : _cofmState.redForces,
+    };
+    emitCofmChange();
+  }
+});
+
+export function getCofmState(): CofmScenarioState {
+  return _cofmState;
+}
+
+export function updateCofmState(
+  updater: Partial<CofmScenarioState> | ((prev: CofmScenarioState) => CofmScenarioState),
+): void {
+  _cofmState =
+    typeof updater === 'function' ? updater(_cofmState) : { ..._cofmState, ...updater };
+  emitCofmChange();
+}
+
+export function updateCofmEnv(patch: Partial<CofmEnvironmentConfig>): void {
+  _cofmState = {
+    ..._cofmState,
+    env: { ..._cofmState.env, ...patch },
+  };
+  emitCofmChange();
+}
+
+export function selectCofmVectorPreset(presetId: string): void {
+  const hit = COFM_VECTOR_PRESETS.find((p) => p.id === presetId);
+  if (!hit) return;
+  _cofmState = {
+    ..._cofmState,
+    selectedPresetId: hit.id,
+    origin: hit.origin,
+    objective: hit.objective,
+    liveMapTransect: null,
+    assessmentTitle: `Turn ${_cofmState.turnNumber} · ${hit.shortPill}`,
+    env: {
+      ..._cofmState.env,
+      mission: hit.recommendedMission,
+      obstacles: hit.recommendedObstacles,
+    },
+  };
+  emitCofmChange();
+}
+
+export function ingestLiveMapCofmTransect(
+  raw: Omit<CofmSwathTransect, 'source'>,
+  openModal = false,
+): void {
+  const transect: CofmSwathTransect = {
+    ...raw,
+    source: 'live_map_lidar',
+  };
+  const nextTitle = `Turn ${_cofmState.turnNumber} · ${transect.origin.label} → ${transect.objective.label}`;
+  _cofmState = {
+    ..._cofmState,
+    selectedPresetId: null,
+    origin: transect.origin,
+    objective: transect.objective,
+    liveMapTransect: transect,
+    assessmentTitle: _cofmState.selectedPresetId ? nextTitle : _cofmState.assessmentTitle || nextTitle,
+  };
+  if (openModal) {
+    _cofmModalOpen = true;
+    _cofmActiveStep = 1;
+  }
+  emitCofmChange();
+}
+
+export interface OpenCofmOptions {
+  step?: 1 | 2 | 3 | 4 | 'LOG';
+  presetId?: string;
+  origin?: CofmPoint;
+  objective?: CofmPoint;
+  redTemplateIds?: string[];
+  title?: string;
+}
+
+export function openCofmWargame(opts?: OpenCofmOptions): void {
+  if (opts?.presetId) {
+    selectCofmVectorPreset(opts.presetId);
+  }
+  if (opts?.origin || opts?.objective) {
+    _cofmState = {
+      ..._cofmState,
+      selectedPresetId: null,
+      origin: opts.origin || _cofmState.origin,
+      objective: opts.objective || _cofmState.objective,
+      liveMapTransect: null,
+      ...(opts.title ? { assessmentTitle: opts.title } : {}),
+    };
+  } else if (opts?.title) {
+    _cofmState = { ..._cofmState, assessmentTitle: opts.title };
+  }
+  if (opts?.redTemplateIds && opts.redTemplateIds.length > 0) {
+    _cofmState = {
+      ..._cofmState,
+      redForces: opts.redTemplateIds
+        .filter((id) => Boolean(ALL_COFM_TEMPLATES[id]))
+        .map((id) => createForceRow(id, 1, 100)),
+    };
+  }
+  _cofmActiveStep = opts?.step ?? 1;
+  _cofmModalOpen = true;
+  emitCofmChange();
+}
+
+export function closeCofmWargame(): void {
+  _cofmModalOpen = false;
+  emitCofmChange();
+}
+
+export function setCofmActiveStep(step: 1 | 2 | 3 | 4 | 'LOG'): void {
+  _cofmActiveStep = step;
+  emitCofmChange();
+}
+
+export function applyTurnAttritionAndAdvance(): void {
+  const ev = evaluateCofmScenario(_cofmState);
+  const bSurvFactor = Math.max(0.1, 1 - ev.blueLossPct / 100);
+  const rSurvFactor = Math.max(0.1, 1 - ev.redLossPct / 100);
+
+  const scaleRows = (rows: CofmForceRow[], factor: number): CofmForceRow[] =>
+    rows.map((r) => {
+      const nextPct = Math.max(10, Math.round(r.strengthPct * factor));
+      let nextOverrides: Record<string, number> | undefined = undefined;
+      if (r.subElementOverrides) {
+        nextOverrides = {};
+        for (const [k, v] of Object.entries(r.subElementOverrides)) {
+          nextOverrides[k] = Math.max(0, Math.round(v * factor));
+        }
+      }
+      return {
+        ...r,
+        strengthPct: nextPct,
+        subElementOverrides: nextOverrides,
+      };
+    });
+
+  const findRemPct = (cat: CofmAmmoCategory, curPct: number): number => {
+    const row = ev.ammoLedger.find((a) => a.id === cat);
+    if (!row) return curPct;
+    if (row.isPercentageOnly) return Math.max(5, row.remainingAfterTurn);
+    return Math.max(5, Math.round((curPct * row.remainingUblPct) / 100));
+  };
+
+  const nextTurn = _cofmState.turnNumber + 1;
+  const cleanBaseTitle = (_cofmState.assessmentTitle || '')
+    .replace(/^Turn\s+\d+\s*·\s*/i, '')
+    .trim();
+
+  _cofmState = {
+    ..._cofmState,
+    turnNumber: nextTurn,
+    assessmentTitle: `Turn ${nextTurn} · ${cleanBaseTitle || `${_cofmState.origin.label} → ${_cofmState.objective.label}`}`,
+    blueForces: scaleRows(_cofmState.blueForces, bSurvFactor),
+    redForces: scaleRows(_cofmState.redForces, rSurvFactor),
+    blueCustomLossOverridePct: null,
+    redCustomLossOverridePct: null,
+    classVCarryover: {
+      atgmPct: findRemPct('ATGM_MISSILE', _cofmState.classVCarryover.atgmPct),
+      loiteringPct: findRemPct('LOITERING_MUNITION', _cofmState.classVCarryover.loiteringPct),
+      mortarPct: findRemPct('MORTAR_ROUND', _cofmState.classVCarryover.mortarPct),
+      artilleryPct: findRemPct('ARTILLERY_ROUND', _cofmState.classVCarryover.artilleryPct),
+      smallArmsPct: findRemPct('SMALL_ARMS', _cofmState.classVCarryover.smallArmsPct),
+    },
+  };
+  emitCofmChange();
+}
+
+export function resupplyBlueClassV(restoreToPct = 100): void {
+  const cap = Math.max(25, Math.min(100, restoreToPct));
+  _cofmState = {
+    ..._cofmState,
+    classVCarryover: {
+      atgmPct: Math.max(_cofmState.classVCarryover.atgmPct, cap),
+      loiteringPct: Math.max(_cofmState.classVCarryover.loiteringPct, cap),
+      mortarPct: Math.max(_cofmState.classVCarryover.mortarPct, cap),
+      artilleryPct: Math.max(_cofmState.classVCarryover.artilleryPct, cap),
+      smallArmsPct: Math.max(_cofmState.classVCarryover.smallArmsPct, cap),
+    },
+  };
+  emitCofmChange();
+}
+
+export function resetCofmToTurnOne(): void {
+  _cofmState = buildDefaultCofmState(getThreatActor());
+  emitCofmChange();
+}
+
+// --- PERSISTENT SAVED WARGAME LOG (OFFLINE LOCALSTORAGE / EXPO FILE-SYSTEM) ---
+
+export interface SavedCofmLogEntry {
+  id: string;
+  title: string;
+  savedAtIso: string;
+  turnNumber: number;
+  threatActor: ThreatActorId;
+  vectorSummary: string;
+  forceSummary: string;
+  blueFinalFe: number;
+  redFinalFe: number;
+  ratioDisplay: string;
+  verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE';
+  durationRangeLabel: string;
+  blueEndStrengthPct: number;
+  redEndStrengthPct: number;
+  classVStatus: 'GREEN' | 'AMBER' | 'BLACK';
+  mdmpReadout: string;
+  snapshot: CofmScenarioState;
+}
+
+const SAVED_LOG_STORAGE_KEY = 's2_cofm_saved_log_v1';
+const SAVED_LOG_NATIVE_FILENAME = 's2_cofm_saved_log_v1.json';
+
+let _savedLog: SavedCofmLogEntry[] = [];
+let _savedLogLoaded = false;
+
+function persistSavedLogToDisk(entries: SavedCofmLogEntry[]): void {
+  const json = JSON.stringify(entries);
+  if (Platform.OS === 'web') {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(SAVED_LOG_STORAGE_KEY, json);
+      }
+    } catch {
+      // Ignore restricted web storage errors
+    }
+    return;
+  }
+  try {
+    const f = new File(Paths.document, SAVED_LOG_NATIVE_FILENAME) as any;
+    if (typeof f.write === 'function') {
+      f.write(json);
+    }
+  } catch {
+    // Ignore native FS write errors
+  }
+}
+
+function hydrateSavedLogIfNeeded(): void {
+  if (_savedLogLoaded) return;
+  _savedLogLoaded = true;
+  if (Platform.OS === 'web') {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const raw = window.localStorage.getItem(SAVED_LOG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) _savedLog = parsed;
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    return;
+  }
+  try {
+    const f = new File(Paths.document, SAVED_LOG_NATIVE_FILENAME) as any;
+    if (f.exists && typeof f.text === 'function') {
+      Promise.resolve(f.text())
+        .then((txt: string) => {
+          if (txt) {
+            const parsed = JSON.parse(txt);
+            if (Array.isArray(parsed)) {
+              _savedLog = parsed;
+              emitCofmChange();
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  } catch {
+    // Ignore native FS errors
+  }
+}
+
+export function getSavedCofmLog(): SavedCofmLogEntry[] {
+  hydrateSavedLogIfNeeded();
+  return _savedLog;
+}
+
+export function saveCurrentCofmAssessment(customTitle?: string): SavedCofmLogEntry {
+  hydrateSavedLogIfNeeded();
+  const ev = evaluateCofmScenario(_cofmState);
+  const title =
+    (customTitle ?? _cofmState.assessmentTitle)?.trim() ||
+    `Turn ${_cofmState.turnNumber} · ${ev.transect.origin.label} → ${ev.transect.objective.label}`;
+
+  const blueUnits = _cofmState.blueForces
+    .map((r) => `${r.count > 1 ? `${r.count}×` : ''}${r.customTitle || ALL_COFM_TEMPLATES[r.templateId]?.shortName || r.templateId}`)
+    .join(' + ');
+  const redUnits = _cofmState.redForces
+    .map((r) => `${r.count > 1 ? `${r.count}×` : ''}${r.customTitle || ALL_COFM_TEMPLATES[r.templateId]?.shortName || r.templateId}`)
+    .join(' + ');
+
+  const entry: SavedCofmLogEntry = {
+    id: `cofm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    savedAtIso: new Date().toISOString(),
+    turnNumber: _cofmState.turnNumber,
+    threatActor: _cofmState.threatActor,
+    vectorSummary: `${ev.transect.origin.label} → ${ev.transect.objective.label} (${ev.transect.distKm} km · ΔZ ${ev.transect.deltaElevM >= 0 ? '+' : ''}${ev.transect.deltaElevM}m · Crag ${ev.transect.cragPct18}%)`,
+    forceSummary: `BLUE [${blueUnits}] vs RED [${redUnits}]`,
+    blueFinalFe: ev.blueFinalFe,
+    redFinalFe: ev.redFinalFe,
+    ratioDisplay: ev.ratioDisplay,
+    verdict: ev.verdict,
+    durationRangeLabel: ev.durationRangeLabel,
+    blueEndStrengthPct: ev.blueEndStrengthPct,
+    redEndStrengthPct: ev.redEndStrengthPct,
+    classVStatus: ev.overallClassVStatus,
+    mdmpReadout: ev.s3MdmpReadout,
+    snapshot: JSON.parse(JSON.stringify(_cofmState)),
+  };
+
+  _savedLog = [entry, ..._savedLog].slice(0, 50);
+  persistSavedLogToDisk(_savedLog);
+  emitCofmChange();
+  return entry;
+}
+
+export function loadSavedCofmEntry(entryId: string): boolean {
+  hydrateSavedLogIfNeeded();
+  const hit = _savedLog.find((e) => e.id === entryId);
+  if (!hit) return false;
+  _cofmState = JSON.parse(JSON.stringify(hit.snapshot));
+  _cofmActiveStep = 4;
+  emitCofmChange();
+  return true;
+}
+
+export function deleteSavedCofmEntry(entryId: string): void {
+  hydrateSavedLogIfNeeded();
+  _savedLog = _savedLog.filter((e) => e.id !== entryId);
+  persistSavedLogToDisk(_savedLog);
+  emitCofmChange();
+}
+
+export function clearAllSavedCofmEntries(): void {
+  _savedLogLoaded = true;
+  _savedLog = [];
+  persistSavedLogToDisk(_savedLog);
+  emitCofmChange();
+}
+
+export function exportFullChronologicalCofmLogText(): string {
+  hydrateSavedLogIfNeeded();
+  if (_savedLog.length === 0) return 'No saved COFM wargame assessments in log.';
+  const chronological = [..._savedLog].reverse();
+  return chronological
+    .map(
+      (e, idx) =>
+        `==================== LOG ENTRY #${idx + 1} (${e.savedAtIso.replace('T', ' ').slice(0, 19)}Z) ====================\n${e.mdmpReadout}`,
+    )
+    .join('\n\n');
+}
+
+interface CofmStoreSnapshot {
+  modalOpen: boolean;
+  activeStep: 1 | 2 | 3 | 4 | 'LOG';
+  state: CofmScenarioState;
+  savedLog: SavedCofmLogEntry[];
+}
+
+function buildCofmStoreSnapshot(): CofmStoreSnapshot {
+  hydrateSavedLogIfNeeded();
+  return {
+    modalOpen: _cofmModalOpen,
+    activeStep: _cofmActiveStep,
+    state: _cofmState,
+    savedLog: _savedLog,
+  };
+}
+
+export function useCofmStore(): CofmStoreSnapshot {
+  const [snap, setSnap] = useState<CofmStoreSnapshot>(buildCofmStoreSnapshot);
+  useEffect(() => {
+    setSnap(buildCofmStoreSnapshot());
+    const fn = () => setSnap(buildCofmStoreSnapshot());
+    _cofmListeners.add(fn);
+    return () => {
+      _cofmListeners.delete(fn);
+    };
+  }, []);
+  return snap;
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "CALL_NTC_01",
+    "title": "Key-Terrain Shoulder & Reverse-Slope Masking",
+    "applicability": "universal_ntc",
+    "base_weight": 0.90,
+    "citation": "CALL NTC Blackhorse TTP / TC 7-100.2 Ch.4",
+    "effect_type": "terrain_mask_weight",
+    "params": {
+      "target_groups": ["dfs", "mdf", "recon"],
+      "reverse_slope_bonus": 0.30,
+      "key_terrain_shoulder_bonus": 0.35
+    },
+    "description": "11th ACR systematically digs firing positions on reverse-slope shoulders adjacent to named NTC key terrain to evade early Blue direct fire while holding EA fires."
+  },
+  {
+    "id": "CALL_NTC_02",
+    "title": "90-Second RFC Shoot-and-Scoot in Defilade",
+    "applicability": "universal_ntc",
+    "base_weight": 0.95,
+    "citation": "CALL NTC Fires Handbook / ATP 2-01.3",
+    "effect_type": "fires_survivability",
+    "params": {
+      "target_groups": ["fires", "mortar"],
+      "defilade_bonus": 0.55,
+      "dwell_limit_s": 90
+    },
+    "description": "BTG mortars and SP howitzers stay in deep topographic defilade invisible to Blue ground FLOT and displace immediately after 90s fire missions."
+  },
+  {
+    "id": "CALL_NTC_03",
+    "title": "50m Deliberate Bait Lane in Obstacle Belts",
+    "applicability": "universal_ntc",
+    "base_weight": 0.85,
+    "citation": "CALL NTC Countermobility TTP",
+    "effect_type": "obstacle_bait_lane",
+    "params": {
+      "bait_gap_m": 50.0,
+      "feba_standoff_m": 900.0
+    },
+    "description": "Engineered AT mine belts include an apparent 50m unmined lane to pull lead assault vehicles into the thickest overlapping ATGM/BMP/tank fires."
+  },
+  {
+    "id": "CALL_NTC_04",
+    "title": "0% FLOT-LOS EW/UAS & Jump-CP Masking",
+    "applicability": "universal_ntc",
+    "base_weight": 0.95,
+    "citation": "CALL NTC CEMA / EW Survivability Lessons",
+    "effect_type": "masked_c2_ew",
+    "params": {
+      "max_blue_flot_los": 0.0,
+      "hill_shoulder_standoff_m": 600.0
+    },
+    "description": "Leer-3/Orlan GCS, EW jammers, and BTG Jump CPs occupy hardpack in topographic shadow behind ridgelines — never exposed in open pass throats."
+  },
+  {
+    "id": "CALL_NTC_05",
+    "title": "Security Zone ATR Locked Behind Handover Line",
+    "applicability": "universal_ntc",
+    "base_weight": 1.00,
+    "citation": "TC 7-100.2 Ch.5 / CALL NTC Security Zone",
+    "effect_type": "handover_lock",
+    "params": {
+      "hard_veto_forward_atr": true
+    },
+    "description": "Standalone BTG Anti-Tank Reserve (Kornet/HOT-3) stages behind PL Handover as Main Battle Zone handover overwatch, never isolated forward in the Security Zone flat."
+  },
+  {
+    "id": "CALL_NTC_06",
+    "title": "Main Valley MSR Floor Chokepoint Anchoring (ABCT/SBCT Legacy)",
+    "applicability": "abct_sbct_legacy",
+    "base_weight": 0.88,
+    "citation": "CALL NTC ABCT/SBCT Historical Database",
+    "effect_type": "valley_choke_bias",
+    "params": {
+      "valley_ea_bias": 0.45,
+      "low_slope_canalize_bonus": 0.35
+    },
+    "description": "Derived from decades of heavy ABCT/SBCT rotations where Blue stayed below 15 deg and committed heavy breach assets straight down main valley MSR corridors."
+  },
+  {
+    "id": "CALL_NTC_07",
+    "title": "Wheeled APC & CSS MSR Proximity Constraint",
+    "applicability": "universal_ntc",
+    "base_weight": 0.92,
+    "citation": "CALL NTC OPFOR BTR/Wheeled Mobility Study",
+    "effect_type": "road_tether",
+    "params": {
+      "apc_road_preference": 0.40,
+      "max_flat_slope_for_pantsir": 12.0
+    },
+    "description": "Wheeled BTR-80A and heavy 8x8 Pantsir-S1 avoid >18 deg rocky ridges and tether close to graded range roads and valley hardpack."
+  },
+  {
+    "id": "CALL_NTC_08",
+    "title": "Slow Valley Breach Assumptions for CAR Commit Timing (ABCT Legacy)",
+    "applicability": "abct_sbct_legacy",
+    "base_weight": 0.85,
+    "citation": "CALL NTC Combined Arms Breach Timing",
+    "effect_type": "car_timing_bias",
+    "params": {
+      "assume_slow_blue_breach": 0.40
+    },
+    "description": "Assumes Blue requires 35-50 min to reduce complex obstacles in valley floors, giving tracked CAR time to counterattack laterally from valley staging."
+  }
+]

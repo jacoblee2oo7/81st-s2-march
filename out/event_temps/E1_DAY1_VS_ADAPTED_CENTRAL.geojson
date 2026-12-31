@@ -1,0 +1,793 @@
+{
+  "type": "FeatureCollection",
+  "name": "E1_DAY1_VS_ADAPTED_CENTRAL",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::26911"
+    }
+  },
+  "properties": {
+    "ecoa1_id": "ECOA1_CENTRAL_DAY1",
+    "ecoa2_id": "ECOA1_CENTRAL_ADAPTED",
+    "all_hard_gates_passed": true
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              547400.0,
+              3911700.0
+            ],
+            [
+              551200.0,
+              3911700.0
+            ],
+            [
+              551200.0,
+              3914100.0
+            ],
+            [
+              547400.0,
+              3914100.0
+            ],
+            [
+              547400.0,
+              3911700.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 209,
+        "nai_code": "NAI 209",
+        "name": "PAA 1 & Central Well",
+        "mgrs": "NV 493 129",
+        "discrimination_type": "DAY1_VS_ADAPTED",
+        "priority_score": 123.4,
+        "collection_window": "H+20m to H+45m",
+        "recommended_asset": "EAB ELINT / SEAD Cue"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              550000.0,
+              3908500.0
+            ],
+            [
+              554000.0,
+              3908500.0
+            ],
+            [
+              554000.0,
+              3911000.0
+            ],
+            [
+              550000.0,
+              3911000.0
+            ],
+            [
+              550000.0,
+              3908500.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 210,
+        "nai_code": "NAI 210",
+        "name": "Reno Valley & 781 Bowl",
+        "mgrs": "NV 520 098",
+        "discrimination_type": "CONFIRM_ECOA2",
+        "priority_score": 118.7,
+        "collection_window": "H+20m to H+45m",
+        "recommended_asset": "TLS EW/DF + sUAS"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              544600.0,
+              3904900.0
+            ],
+            [
+              548800.0,
+              3904900.0
+            ],
+            [
+              548800.0,
+              3907000.0
+            ],
+            [
+              544600.0,
+              3907000.0
+            ],
+            [
+              544600.0,
+              3904900.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 306,
+        "nai_code": "NAI 306",
+        "name": "John Wayne & Foothills",
+        "mgrs": "NV 467 060",
+        "discrimination_type": "CONFIRM_ECOA1",
+        "priority_score": 92.7,
+        "collection_window": "H+20m to H+45m",
+        "recommended_asset": "TLS EW/DF + sUAS"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              544600.0,
+              3907400.0
+            ],
+            [
+              548400.0,
+              3907400.0
+            ],
+            [
+              548400.0,
+              3909000.0
+            ],
+            [
+              544600.0,
+              3909000.0
+            ],
+            [
+              544600.0,
+              3907400.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 305,
+        "nai_code": "NAI 305",
+        "name": "Eastwood, COP 6 & 12",
+        "mgrs": "NV 465 082",
+        "discrimination_type": "CONFIRM_ECOA2",
+        "priority_score": 83.1,
+        "collection_window": "H+05m to H+30m",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              542800.0,
+              3911100.0
+            ],
+            [
+              545400.0,
+              3911100.0
+            ],
+            [
+              545400.0,
+              3913700.0
+            ],
+            [
+              542800.0,
+              3913700.0
+            ],
+            [
+              542800.0,
+              3911100.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 302,
+        "nai_code": "NAI 302",
+        "name": "Hill 780 & Bushar Pads 1\u20132",
+        "mgrs": "NV 441 124",
+        "discrimination_type": "CONFIRM_ECOA2",
+        "priority_score": 74.0,
+        "collection_window": "H+05m to H+30m",
+        "recommended_asset": "EAB ELINT / SEAD Cue"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              531800.0,
+              3902700.0
+            ],
+            [
+              535300.0,
+              3902700.0
+            ],
+            [
+              535300.0,
+              3905700.0
+            ],
+            [
+              531800.0,
+              3905700.0
+            ],
+            [
+              531800.0,
+              3902700.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 311,
+        "nai_code": "NAI 311",
+        "name": "Bicycle Lake, 27 DZ & AF",
+        "mgrs": "NV 336 042",
+        "discrimination_type": "CONFIRM_ECOA1",
+        "priority_score": 66.3,
+        "collection_window": "Cont.",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              535400.0,
+              3911000.0
+            ],
+            [
+              538400.0,
+              3911000.0
+            ],
+            [
+              538400.0,
+              3913000.0
+            ],
+            [
+              535400.0,
+              3913000.0
+            ],
+            [
+              535400.0,
+              3911000.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 309,
+        "nai_code": "NAI 309",
+        "name": "Ujen MOUT & Helipad",
+        "mgrs": "NV 369 120",
+        "discrimination_type": "CONFIRM_ECOA1",
+        "priority_score": 61.3,
+        "collection_window": "0415Z",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              535800.0,
+              3905700.0
+            ],
+            [
+              538400.0,
+              3905700.0
+            ],
+            [
+              538400.0,
+              3908400.0
+            ],
+            [
+              535800.0,
+              3908400.0
+            ],
+            [
+              535800.0,
+              3905700.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 304,
+        "nai_code": "NAI 304",
+        "name": "Crash Hill OP & Crusher",
+        "mgrs": "NV 371 070",
+        "discrimination_type": "CONFIRM_ECOA2",
+        "priority_score": 61.3,
+        "collection_window": "0315Z",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              539000.0,
+              3908200.0
+            ],
+            [
+              541800.0,
+              3908200.0
+            ],
+            [
+              541800.0,
+              3910600.0
+            ],
+            [
+              539000.0,
+              3910600.0
+            ],
+            [
+              539000.0,
+              3908200.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 303,
+        "nai_code": "NAI 303",
+        "name": "Belt Grizzly & Comms 53",
+        "mgrs": "NV 404 094",
+        "discrimination_type": "DAY1_VS_ADAPTED",
+        "priority_score": 53.3,
+        "collection_window": "H+05m to H+30m",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              542200.0,
+              3909400.0
+            ],
+            [
+              545000.0,
+              3909400.0
+            ],
+            [
+              545000.0,
+              3910700.0
+            ],
+            [
+              542200.0,
+              3910700.0
+            ],
+            [
+              542200.0,
+              3909400.0
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "ACTIVE_QUADRANT_NAI",
+        "nai_id": 301,
+        "nai_code": "NAI 301",
+        "name": "Razish MOUT & Sudasht",
+        "mgrs": "NV 436 100",
+        "discrimination_type": "SHARED_DECISIVE",
+        "priority_score": 50.0,
+        "collection_window": "H+05m to H+30m",
+        "recommended_asset": "MFRC / sUAS Ghost-X"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            544152.4,
+            3908130.9
+          ],
+          [
+            545768.6,
+            3909623.5
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H15",
+        "label": "TPL M1301 ISV H+15m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "M1301_ISV",
+        "minutes_from_h0": 15.0,
+        "dist_km": 21.52,
+        "status": "ADVANCING",
+        "mgrs": "NV 450 089"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            554836.1,
+            3911641.3
+          ],
+          [
+            552640.3,
+            3911505.9
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H30",
+        "label": "TPL M1301 ISV H+30m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "M1301_ISV",
+        "minutes_from_h0": 30.0,
+        "dist_km": 39.06,
+        "status": "ADVANCING",
+        "mgrs": "NV 537 116"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            552122.6,
+            3921443.6
+          ],
+          [
+            550236.6,
+            3922576.4
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_M1301_ISV_H45",
+        "label": "TPL M1301 ISV H+45m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "M1301_ISV",
+        "minutes_from_h0": 45.0,
+        "dist_km": 58.7,
+        "status": "ADVANCING",
+        "mgrs": "NV 512 220"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            541642.2,
+            3909925.4
+          ],
+          [
+            541929.8,
+            3912106.6
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H15",
+        "label": "TPL BTR-80A H+15m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 15.0,
+        "dist_km": 17.52,
+        "status": "ADVANCING",
+        "mgrs": "NV 418 110"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            550316.5,
+            3908748.6
+          ],
+          [
+            550998.5,
+            3910840.2
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H30",
+        "label": "TPL BTR-80A H+30m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 30.0,
+        "dist_km": 30.45,
+        "status": "ADVANCING",
+        "mgrs": "NV 507 098"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            560110.2,
+            3916458.7
+          ],
+          [
+            557957.0,
+            3916910.1
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H45",
+        "label": "TPL BTR-80A H+45m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 45.0,
+        "dist_km": 47.18,
+        "status": "ADVANCING",
+        "mgrs": "NV 590 167"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            552370.6,
+            3920779.8
+          ],
+          [
+            552246.4,
+            3922976.2
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_OPT1_CENTRAL_BTR_80A_H60",
+        "label": "TPL BTR-80A H+60m",
+        "aa_id": "AA_BLUE_OPT1_CENTRAL",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 60.0,
+        "dist_km": 59.85,
+        "status": "ADVANCING",
+        "mgrs": "NV 523 219"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            547538.6,
+            3898244.1
+          ],
+          [
+            545361.4,
+            3898560.7
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_M1301_ISV_H15",
+        "label": "TPL M1301 ISV H+15m",
+        "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+        "vehicle_id": "M1301_ISV",
+        "minutes_from_h0": 15.0,
+        "dist_km": 21.07,
+        "status": "ADVANCING",
+        "mgrs": "NU 464 984"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            550260.3,
+            3906923.2
+          ],
+          [
+            548464.1,
+            3905652.8
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_M1301_ISV_H30",
+        "label": "TPL M1301 ISV H+30m",
+        "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+        "vehicle_id": "M1301_ISV",
+        "minutes_from_h0": 30.0,
+        "dist_km": 30.86,
+        "status": "ADVANCING",
+        "mgrs": "NV 494 063"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            544831.8,
+            3894742.7
+          ],
+          [
+            543816.2,
+            3896694.3
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_BTR_80A_H15",
+        "label": "TPL BTR-80A H+15m",
+        "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 15.0,
+        "dist_km": 17.31,
+        "status": "ADVANCING",
+        "mgrs": "NU 443 957"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            550747.3,
+            3903163.7
+          ],
+          [
+            548654.5,
+            3904338.7
+          ]
+        ]
+      },
+      "properties": {
+        "feature_class": "TIME_PHASE_LINE",
+        "tpl_id": "TPL_AA_BLUE_MBCT_VOD_NTURN_BTR_80A_NOGO",
+        "label": "BTR-80A NO-GO (John Wayne Pass)",
+        "aa_id": "AA_BLUE_MBCT_VOD_NTURN",
+        "vehicle_id": "BTR_80A",
+        "minutes_from_h0": 24.0,
+        "dist_km": 27.72,
+        "status": "BLOCKED_NO_GO",
+        "mgrs": "NV 497 038"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          543672.2,
+          3910338.9
+        ]
+      },
+      "properties": {
+        "feature_class": "TAI",
+        "tai_id": "TAI_1",
+        "label": "TAI 1 (EA / Primary Choke)",
+        "mgrs": "11S NV 4367 1034",
+        "radius_m": 1500.0,
+        "linked_nais": [
+          "NAI 301",
+          "NAI 302"
+        ],
+        "linked_dp": "DP 1",
+        "fires_asset": "2-146 FA 155mm HE-VT / FASCAM"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          549250.0,
+          3912550.0
+        ]
+      },
+      "properties": {
+        "feature_class": "TAI",
+        "tai_id": "TAI_3",
+        "label": "TAI 3 (CAR / Armor Reserve)",
+        "mgrs": "11S NV 4925 1255",
+        "radius_m": 1600.0,
+        "linked_nais": [
+          "NAI 209",
+          "NAI 210"
+        ],
+        "linked_dp": "DP 3",
+        "fires_asset": "DIVARTY HIMARS + 155mm FASCAM"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          549950.0,
+          3906750.0
+        ]
+      },
+      "properties": {
+        "feature_class": "TAI",
+        "tai_id": "TAI_4",
+        "label": "TAI 4 (21st EW/UAS [Att] HPT)",
+        "mgrs": "11S NV 4995 0675",
+        "radius_m": 1400.0,
+        "linked_nais": [
+          "NAI 306",
+          "NAI 210"
+        ],
+        "linked_dp": "DP 4",
+        "fires_asset": "AN/TPQ-53 Counterfire + SEAD"
+      }
+    }
+  ]
+}

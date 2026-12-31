@@ -1,0 +1,62 @@
+[
+  {
+    "tier": "SMALL",
+    "event_id": "E1_DAY1_VS_ADAPTED_CENTRAL",
+    "all_hard_gates_passed": true,
+    "failed_gates": [],
+    "gates": {
+      "NAI_DISCRIMINATION_COVERAGE": "E1=3, E2=4, Total=10",
+      "TPL_MONOTONICITY": "tpls=11 axes=4",
+      "TPL_ISV_ASYMMETRY_VERIFIED": "VOD_ISV=2, APC_NOGO=1",
+      "TAI_NAI_LINKAGE": "tais=3",
+      "HPTL_ORBAT_GROUNDED": "hptl=7",
+      "DSM_COMPLETENESS": "dps=4"
+    },
+    "active_nais": 10,
+    "tpls": 11,
+    "tais": 3,
+    "hptl": 7,
+    "dsm": 4,
+    "solve_ms": 20.4
+  },
+  {
+    "tier": "MEDIUM",
+    "event_id": "E2_OPT1_CENTRAL_VS_OPT2_WHALE",
+    "all_hard_gates_passed": true,
+    "failed_gates": [],
+    "gates": {
+      "NAI_DISCRIMINATION_COVERAGE": "E1=6, E2=4, Total=10",
+      "TPL_MONOTONICITY": "tpls=20 axes=7",
+      "TPL_ISV_ASYMMETRY_VERIFIED": "VOD_ISV=2, APC_NOGO=1",
+      "TAI_NAI_LINKAGE": "tais=4",
+      "HPTL_ORBAT_GROUNDED": "hptl=7",
+      "DSM_COMPLETENESS": "dps=4"
+    },
+    "active_nais": 10,
+    "tpls": 20,
+    "tais": 4,
+    "hptl": 7,
+    "dsm": 4,
+    "solve_ms": 21.6
+  },
+  {
+    "tier": "SCALED",
+    "event_id": "E3_CAMPAIGN_DEFENSE_VS_24TK_ATK",
+    "all_hard_gates_passed": true,
+    "failed_gates": [],
+    "gates": {
+      "NAI_DISCRIMINATION_COVERAGE": "E1=5, E2=5, Total=10",
+      "TPL_MONOTONICITY": "tpls=22 axes=8",
+      "TPL_ISV_ASYMMETRY_VERIFIED": "VOD_ISV=2, APC_NOGO=1",
+      "TAI_NAI_LINKAGE": "tais=4",
+      "HPTL_ORBAT_GROUNDED": "hptl=7",
+      "DSM_COMPLETENESS": "dps=4"
+    },
+    "active_nais": 10,
+    "tpls": 22,
+    "tais": 4,
+    "hptl": 7,
+    "dsm": 4,
+    "solve_ms": 36.7
+  }
+]
