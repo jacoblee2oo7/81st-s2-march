@@ -832,6 +832,12 @@ export function CofmWargameModal() {
                       tone={verdictTone}
                     />
                     <TacticalBadge label={`EST ${evalRes.estimatedDurationMin}M`} tone="amber" />
+                    {evalRes.reloadCliffMin !== null ? (
+                      <TacticalBadge
+                        label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                        tone="crimson"
+                      />
+                    ) : null}
                   </View>
                   <TacticalPillButton
                     label="Map →"
@@ -850,6 +856,12 @@ export function CofmWargameModal() {
                       tone={verdictTone}
                     />
                     <TacticalBadge label={`EST ${evalRes.estimatedDurationMin} MIN`} tone="amber" />
+                    {evalRes.reloadCliffMin !== null ? (
+                      <TacticalBadge
+                        label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                        tone="crimson"
+                      />
+                    ) : null}
                   </View>
                   <Text style={styles.modalTitle} numberOfLines={1}>
                     81st MBCT (ISV) Correlation of Forces & Means Wargame
@@ -979,16 +991,24 @@ export function CofmWargameModal() {
                   <View style={styles.cardBox}>
                     <View style={styles.rowBetween}>
                       <Text style={styles.kicker}>ANTI-ARMOR KILL-BUDGET AUDIT</Text>
-                      <TacticalBadge
-                        label={`KILL-BUDGET ${evalRes.killBudgetStatus}`}
-                        tone={
-                          evalRes.killBudgetStatus === 'GREEN'
-                            ? 'emerald'
-                            : evalRes.killBudgetStatus === 'AMBER'
-                              ? 'amber'
-                              : 'crimson'
-                        }
-                      />
+                      <View style={styles.badgeRowWrap}>
+                        <TacticalBadge
+                          label={`KILL-BUDGET ${evalRes.killBudgetStatus}`}
+                          tone={
+                            evalRes.killBudgetStatus === 'GREEN'
+                              ? 'emerald'
+                              : evalRes.killBudgetStatus === 'AMBER'
+                                ? 'amber'
+                                : 'crimson'
+                          }
+                        />
+                        {evalRes.reloadCliffMin !== null ? (
+                          <TacticalBadge
+                            label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                            tone="crimson"
+                          />
+                        ) : null}
+                      </View>
                     </View>
                     <Text style={styles.boldWhiteTxt}>{evalRes.killBudgetHeadline}</Text>
                     <Text style={styles.bodyTxt}>{evalRes.killBudgetDetail}</Text>
@@ -1696,9 +1716,9 @@ function Step2EnvironmentPane({
           {(
             [
               ['NONE', 'None (1.00×)'],
-              ['WIRE_DISRUPT', 'Tactical Wire / Disrupt (1.25×)'],
-              ['FASCAM_4HR', '155mm FASCAM · 4-Hr Short (1.60×)'],
-              ['MINE_FASCAM_48HR', 'Mine / FASCAM · 48-Hr Fixing Belt (1.60×)'],
+              ['WIRE_DISRUPT', 'Tactical Wire / Disrupt (≤1.25×)'],
+              ['FASCAM_4HR', '155mm FASCAM · 4-Hr Short (≤1.55×)'],
+              ['MINE_FASCAM_48HR', 'Mine / FASCAM · 48-Hr Fixing Belt (≤1.55×)'],
             ] as [CofmObstacleId, string][]
           ).map(([oid, olbl]) => (
             <TacticalPillButton
@@ -1729,7 +1749,7 @@ function Step2EnvironmentPane({
               label={
                 env.obstaclePreRegIndirectTrp
                   ? '✓ Pre-Registered TRP Indirect Fires ON'
-                  : '✕ No Pre-Reg TRP Fires (1.35× Cap)'
+                  : '✕ No Pre-Reg TRP Fires (Partial Triad)'
               }
               active={env.obstaclePreRegIndirectTrp}
               onPress={() =>
@@ -1746,32 +1766,32 @@ function Step2EnvironmentPane({
       {/* BI-DIRECTIONAL EW JAMMING & SPECTRUM */}
       <View style={styles.cardBox}>
         <Text style={styles.kicker}>
-          2F. BI-DIRECTIONAL ELECTROMAGNETIC SPECTRUM & C2 JAMMING (COMBINABLE)
+          2F. BI-DIRECTIONAL ELECTROMAGNETIC SPECTRUM & C2 JAMMING (IDEMPOTENT WITH ORGANIC EW)
         </Text>
         <View style={styles.wrapRow}>
           <TacticalPillButton
             label={
-              env.redJammingBlue
-                ? `✓ Red Jamming (${state.threatActor === 'OLVANA' ? '18km CSZ-181' : '14km R-330Zh'} · sUAS ×0.55)`
+              evalRes.effectiveRedJamming
+                ? `✓ Red Jamming (${state.threatActor === 'OLVANA' ? '18km CSZ-181' : '14km R-330Zh'} · UAS/LUS ×0.50)`
                 : `Red Jamming Blue (${state.threatActor === 'OLVANA' ? 'CSZ-181 INEW' : 'R-330Zh EW'})`
             }
-            active={env.redJammingBlue && !env.redIcpKineticKilled}
+            active={Boolean(evalRes.effectiveRedJamming)}
             onPress={() => updateCofmEnv({ redJammingBlue: !env.redJammingBlue })}
           />
           <TacticalPillButton
             label={
-              env.blueJammingRed
-                ? '✓ Blue MFRC / TLS-BCT Jamming (Red Fires ×0.65)'
+              evalRes.effectiveBlueJamming
+                ? '✓ Blue MFRC / TLS-BCT Jamming (Red Fires ×0.66 · UAS ×0.52)'
                 : 'Blue MFRC / TLS-BCT Jamming Red'
             }
-            active={env.blueJammingRed}
-            ember={env.blueJammingRed}
+            active={Boolean(evalRes.effectiveBlueJamming)}
+            ember={Boolean(evalRes.effectiveBlueJamming)}
             onPress={() => updateCofmEnv({ blueJammingRed: !env.blueJammingRed })}
           />
           <TacticalPillButton
             label={
               env.redIcpKineticKilled
-                ? `✓ Red ICP/INEW Destroyed (${state.threatActor === 'OLVANA' ? '0.74× OPAA' : '0.85× DGF'})`
+                ? `✓ Red ICP/INEW Destroyed (${state.threatActor === 'OLVANA' ? '0.62×–0.80× OPAA' : '0.76×–0.88× DGF'})`
                 : 'Kinetic Strike: Kill Red ICP / INEW Node'
             }
             active={env.redIcpKineticKilled}
@@ -2186,6 +2206,12 @@ function Step4GlassBoxPane({
                     : 'crimson'
               }
             />
+            {evalRes.reloadCliffMin !== null ? (
+              <TacticalBadge
+                label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                tone="crimson"
+              />
+            ) : null}
           </View>
           <TacticalPillButton
             label="Reset Turn 1"
@@ -2268,16 +2294,24 @@ function Step4GlassBoxPane({
         <View style={[styles.cardBox, { flex: 1, minWidth: 260 }]}>
           <View style={styles.rowBetween}>
             <Text style={styles.kicker}>4B. ANTI-ARMOR STANDOFF & KILL-BUDGET</Text>
-            <TacticalBadge
-              label={evalRes.killBudgetStatus}
-              tone={
-                evalRes.killBudgetStatus === 'GREEN'
-                  ? 'emerald'
-                  : evalRes.killBudgetStatus === 'AMBER'
-                    ? 'amber'
-                    : 'crimson'
-              }
-            />
+            <View style={styles.badgeRowWrap}>
+              <TacticalBadge
+                label={evalRes.killBudgetStatus}
+                tone={
+                  evalRes.killBudgetStatus === 'GREEN'
+                    ? 'emerald'
+                    : evalRes.killBudgetStatus === 'AMBER'
+                      ? 'amber'
+                      : 'crimson'
+                }
+              />
+              {evalRes.reloadCliffMin !== null ? (
+                <TacticalBadge
+                  label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                  tone="crimson"
+                />
+              ) : null}
+            </View>
           </View>
           <Text style={styles.boldWhiteTxt}>{evalRes.killBudgetHeadline}</Text>
           <Text style={styles.bodyTxt}>{evalRes.killBudgetDetail}</Text>
@@ -2299,18 +2333,26 @@ function Step4GlassBoxPane({
       <View style={styles.cardBox}>
         <View style={styles.rowBetween}>
           <Text style={styles.kicker}>
-            {`4D. CLASS V AMMUNITION EXPENDITURE LEDGER (ACROSS ${evalRes.estimatedDurationMin}-MIN FIGHT)`}
+            {`4D. CLASS V AMMUNITION EXPENDITURE LEDGER (1-MIN ODE ACROSS ${evalRes.estimatedDurationMin}-MIN FIGHT)`}
           </Text>
-          <TacticalBadge
-            label={`OVERALL CLASS V · ${evalRes.overallClassVStatus}`}
-            tone={
-              evalRes.overallClassVStatus === 'GREEN'
-                ? 'emerald'
-                : evalRes.overallClassVStatus === 'AMBER'
-                  ? 'amber'
-                  : 'crimson'
-            }
-          />
+          <View style={styles.badgeRowWrap}>
+            {evalRes.reloadCliffMin !== null ? (
+              <TacticalBadge
+                label={`Reload Cliff @ Min ${evalRes.reloadCliffMin}`}
+                tone="crimson"
+              />
+            ) : null}
+            <TacticalBadge
+              label={`OVERALL CLASS V · ${evalRes.overallClassVStatus}`}
+              tone={
+                evalRes.overallClassVStatus === 'GREEN'
+                  ? 'emerald'
+                  : evalRes.overallClassVStatus === 'AMBER'
+                    ? 'amber'
+                    : 'crimson'
+              }
+            />
+          </View>
         </View>
 
         <View style={{ gap: 8 }}>

@@ -49728,6 +49728,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           break;
         }
         case "SET_COFM_SWATH":
+        case "APPLY_COFM_SWATH":
           if (typeof window.__applyCofmSwathFromNative === "function") {
             window.__applyCofmSwathFromNative(cmd);
           }
@@ -50075,6 +50076,49 @@ window.__createStep3IsvS2Edge = function(ctx) {
     nextTapSlot: "A",
     lastTransect: null,
   };
+  const _cofmDrag = {
+    activeSlot: null,   // "A" | "B" | null
+    hoverSlot: null,    // "A" | "B" | null
+    inputKind: null,    // "mouse" | "touch" | null
+    pointerId: null,
+    sx0: 0,
+    sy0: 0,
+    grabDx: 0,
+    grabDy: 0,
+    moved: false,
+    lastEmitMs: 0,
+    suppressClickUntil: 0,
+  };
+  window.__cofmUnifiedOverlayV2 = true;
+  window.__cofmState = _cofmState;
+  window.__cofmDragState = _cofmDrag;
+  if (!window.__cofmHitBoxes) {
+    window.__cofmHitBoxes = { A: null, B: null };
+  }
+
+  function syncCofmMirror() {
+    if (!window.__s2CofmMirror) {
+      window.__s2CofmMirror = { origin: null, objective: null, frontageM: 900, lastTransect: null };
+    }
+    window.__s2CofmMirror.origin = _cofmState.origin;
+    window.__s2CofmMirror.objective = _cofmState.objective;
+    window.__s2CofmMirror.frontageM = _cofmState.frontageM;
+    window.__s2CofmMirror.lastTransect = _cofmState.lastTransect;
+  }
+
+  function clampCofmWorldToAo(wx, wy) {
+    const b = (window.__mapEngineCtx && typeof window.__mapEngineCtx.getBounds === "function")
+      ? window.__mapEngineCtx.getBounds()
+      : [516000, 3880000, 582000, 3946000];
+    const xmin = Number(b[0]) || 516000;
+    const ymin = Number(b[1]) || 3880000;
+    const xmax = Number(b[2]) || 582000;
+    const ymax = Number(b[3]) || 3946000;
+    return [
+      Math.max(xmin + 50, Math.min(xmax - 50, Number(wx))),
+      Math.max(ymin + 50, Math.min(ymax - 50, Number(wy))),
+    ];
+  }
 
   function cofmSample(wx, wy) {
     if (typeof window.sampleTerrain === "function") {
@@ -50259,6 +50303,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
 
   window.__emitCofmTransect = function (openModal, fromSync) {
     if (!_cofmState.origin || !_cofmState.objective) {
+      _cofmState.lastTransect = null;
+      syncCofmMirror();
       postToNative({
         type: "COFM_PIN_STATUS",
         origin: _cofmState.origin,
@@ -50269,6 +50315,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
     }
     const tr = computeCofmSwathTransect(_cofmState.origin, _cofmState.objective, _cofmState.frontageM);
     _cofmState.lastTransect = tr;
+    syncCofmMirror();
     if (tr) {
       postToNative(Object.assign({
         type: "COFM_TRANSECT",
@@ -50280,7 +50327,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
   };
 
   window.__setCofmMapPoint = function (slot, wx, wy, openModal) {
-    const x = Number(wx), y = Number(wy);
+    const clamped = clampCofmWorldToAo(wx, wy);
+    const x = clamped[0], y = clamped[1];
     const smp = cofmSample(x, y);
     const mgrs = cofmFmtMgrs(x, y);
     const pt = {
@@ -50306,6 +50354,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         window.showToast(`COFM Red Objective [B] set @ ${mgrs}`);
       }
     }
+    syncCofmMirror();
     window.__emitCofmTransect(Boolean(openModal), false);
     requestMapRedraw();
   };
@@ -50332,7 +50381,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
     if (turnOn) {
       _cofmState.nextTapSlot = "A";
       if (typeof window.showToast === "function") {
-        window.showToast("COFM [A→B]: Tap 1 = Blue Origin [A] · Tap 2 = Red Objective [B]");
+        window.showToast("COFM [A→B]: Tap 1 = Blue Origin [A] · Tap 2 = Red Objective [B] (or drag pins directly)");
       }
     }
     requestMapRedraw();
@@ -50343,6 +50392,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
     _cofmState.objective = null;
     _cofmState.lastTransect = null;
     _cofmState.nextTapSlot = "A";
+    _cofmDrag.activeSlot = null;
+    _cofmDrag.hoverSlot = null;
+    if (window.__cofmHitBoxes) {
+      window.__cofmHitBoxes.A = null;
+      window.__cofmHitBoxes.B = null;
+    }
+    syncCofmMirror();
     const st = window.__mapEngineCtx && typeof window.__mapEngineCtx.getState === "function"
       ? window.__mapEngineCtx.getState()
       : null;
@@ -50376,6 +50432,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
   };
 
   window.__applyCofmSwathFromNative = function (cmd) {
+    if (!cmd) return;
+    // Never overwrite live 60fps drag coordinates mid-drag unless explicit camera flyTo was requested
+    if (_cofmDrag.activeSlot && !cmd.flyTo) return;
     if (cmd.frontageM !== undefined) {
       _cofmState.frontageM = Math.max(120, Math.min(4500, Number(cmd.frontageM || 900)));
     }
@@ -50383,7 +50442,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
       _cofmState.echelonLabel = String(cmd.echelonLabel);
     }
     if (cmd.origin && Number.isFinite(Number(cmd.origin.x)) && Number.isFinite(Number(cmd.origin.y))) {
-      const ox = Number(cmd.origin.x), oy = Number(cmd.origin.y);
+      const clA = clampCofmWorldToAo(cmd.origin.x, cmd.origin.y);
+      const ox = clA[0], oy = clA[1];
       const sA = cofmSample(ox, oy);
       _cofmState.origin = {
         x: Math.round(ox),
@@ -50395,7 +50455,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
       };
     }
     if (cmd.objective && Number.isFinite(Number(cmd.objective.x)) && Number.isFinite(Number(cmd.objective.y))) {
-      const bx = Number(cmd.objective.x), by = Number(cmd.objective.y);
+      const clB = clampCofmWorldToAo(cmd.objective.x, cmd.objective.y);
+      const bx = clB[0], by = clB[1];
       const sB = cofmSample(bx, by);
       _cofmState.objective = {
         x: Math.round(bx),
@@ -50413,59 +50474,220 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const targetZoom = spanM < 2600 ? 11.5 : spanM < 5500 ? 7.8 : spanM < 11000 ? 4.8 : 2.8;
       window.setZoom(targetZoom, mx, my);
     }
+    syncCofmMirror();
     if (_cofmState.origin && _cofmState.objective) {
       window.__emitCofmTransect(false, true);
     }
     requestMapRedraw();
   };
 
-  function drawCofmPinBadge(c, sx, sy, tag, labelTxt, bgCol, strokeCol) {
+  function computeCofmOutwardLayout(spA, spB) {
+    const sdx = spB[0] - spA[0];
+    const sdy = spB[1] - spA[1];
+    const pixDist = Math.hypot(sdx, sdy);
+    const isHoriz = Math.abs(sdx) > Math.abs(sdy) * 1.35;
+    const mx = (spA[0] + spB[0]) * 0.5;
+    const my = (spA[1] + spB[1]) * 0.5;
+
+    let aCx = spA[0], aTopY = spA[1] - 36;
+    let bCx = spB[0], bTopY = spB[1] - 36;
+    let midCx = mx, midCy = my;
+
+    if (isHoriz) {
+      const xPush = pixDist < 340 ? 28 : 0;
+      if (spA[0] <= spB[0]) {
+        aCx = spA[0] - xPush;
+        bCx = spB[0] + xPush;
+      } else {
+        aCx = spA[0] + xPush;
+        bCx = spB[0] - xPush;
+      }
+      aTopY = spA[1] - 36;
+      bTopY = spB[1] + 15;
+      midCy = Math.max(spA[1] + 24, spB[1] + 52);
+    } else {
+      const xPush = pixDist < 220 ? 22 : 0;
+      const aLeft = spA[0] <= spB[0];
+      if (spA[1] <= spB[1]) {
+        aTopY = spA[1] - 36;
+        bTopY = spB[1] + 15;
+      } else {
+        aTopY = spA[1] + 15;
+        bTopY = spB[1] - 36;
+      }
+      aCx = spA[0] + (aLeft ? -xPush : xPush);
+      bCx = spB[0] + (aLeft ? xPush : -xPush);
+      if (pixDist < 135) {
+        midCy = Math.max(spA[1], spB[1]) + 50;
+      } else {
+        midCy = my;
+      }
+    }
+    return { aCx, aTopY, bCx, bTopY, midCx, midCy };
+  }
+
+  function drawCofmPinWithOffset(c, sx, sy, tag, labelTxt, bgCol, strokeCol, boxCx, boxTopY, viewW, viewH) {
+    const isDragged = _cofmDrag.activeSlot === tag;
+    const isHovered = _cofmDrag.hoverSlot === tag;
+    const isHot = isDragged || isHovered;
+    const isBlue = tag === "A";
+    const haloFill = isBlue
+      ? (isHot ? "rgba(56, 189, 248, 0.28)" : "rgba(56, 189, 248, 0.14)")
+      : (isHot ? "rgba(248, 113, 113, 0.28)" : "rgba(248, 113, 113, 0.14)");
+    const haloStroke = isBlue
+      ? (isHot ? "#7dd3fc" : "rgba(125, 211, 252, 0.76)")
+      : (isHot ? "#fca5a5" : "rgba(252, 165, 165, 0.76)");
+
     c.save();
+
+    // Outer grab-ring halo around (A) / (B) pin + active/hover crosshair glow affordance
+    const haloR = isDragged ? 18.5 : (isHovered ? 16.8 : 14.8);
     c.beginPath();
-    c.arc(sx, sy, 8.5, 0, Math.PI * 2);
+    c.arc(sx, sy, haloR, 0, Math.PI * 2);
+    c.fillStyle = haloFill;
+    c.fill();
+    c.lineWidth = isHot ? 2.2 : 1.45;
+    c.strokeStyle = haloStroke;
+    if (!isHot) c.setLineDash([3.2, 2.8]);
+    c.stroke();
+    c.setLineDash([]);
+
+    if (isHot) {
+      // Crisp 4-way cardinal drag-handle notches around active/hovered grab ring
+      const rIn = haloR - 2.6, rOut = haloR + 2.8;
+      c.beginPath();
+      c.moveTo(sx - rOut, sy); c.lineTo(sx - rIn, sy);
+      c.moveTo(sx + rIn, sy);  c.lineTo(sx + rOut, sy);
+      c.moveTo(sx, sy - rOut); c.lineTo(sx, sy - rIn);
+      c.moveTo(sx, sy + rIn);  c.lineTo(sx, sy + rOut);
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = 1.8;
+      c.stroke();
+    }
+
+    // Center circular pin (A) / (B)
+    const pinR = isDragged ? 10.6 : (isHovered ? 9.8 : 9.0);
+    c.beginPath();
+    c.arc(sx, sy, pinR, 0, Math.PI * 2);
     c.fillStyle = bgCol;
     c.fill();
-    c.lineWidth = 2.2;
+    c.lineWidth = isHot ? 2.5 : 2.2;
     c.strokeStyle = "#ffffff";
     c.stroke();
+
     c.font = "800 11px ui-monospace, Menlo, monospace";
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillStyle = "#ffffff";
     c.fillText(tag, sx, sy + 0.5);
 
+    let pillRect = null;
     if (labelTxt) {
+      const fullTxt = "✥ " + labelTxt;
       c.font = "800 11.5px ui-monospace, Menlo, monospace";
-      const tw = c.measureText(labelTxt).width;
-      const pw = tw + 14;
-      const ph = 21;
-      const px0 = sx - pw * 0.5;
-      const py0 = sy - 33;
-      c.fillStyle = "rgba(15, 18, 26, 0.94)";
-      c.strokeStyle = strokeCol;
-      c.lineWidth = 1.6;
+      const tw = c.measureText(fullTxt).width;
+      const pw = tw + 15;
+      const ph = 22;
+      let px0 = boxCx - pw * 0.5;
+      let py0 = boxTopY;
+      if (viewW && viewW > 40) px0 = Math.max(8, Math.min(viewW - pw - 8, px0));
+      if (viewH && viewH > 40) py0 = Math.max(8, Math.min(viewH - ph - 8, py0));
+
+      pillRect = { x0: px0, y0: py0, x1: px0 + pw, y1: py0 + ph };
+
+      // Connector tick when pill is shifted outward
+      const pillMidX = px0 + pw * 0.5;
+      const pillNearY = py0 + ph * 0.5 < sy ? (py0 + ph) : py0;
+      if (Math.hypot(pillMidX - sx, pillNearY - sy) > 13) {
+        c.beginPath();
+        c.moveTo(sx, sy);
+        c.lineTo(pillMidX, pillNearY);
+        c.strokeStyle = isHot ? "#ffffff" : strokeCol;
+        c.lineWidth = isHot ? 1.6 : 1.25;
+        c.stroke();
+      }
+
+      if (isHot) {
+        c.shadowColor = strokeCol;
+        c.shadowBlur = isDragged ? 12 : 8;
+      }
+      c.fillStyle = isHot ? "rgba(15, 23, 42, 0.98)" : "rgba(15, 18, 26, 0.95)";
+      c.strokeStyle = isHot ? "#ffffff" : strokeCol;
+      c.lineWidth = isHot ? 2.1 : 1.65;
       c.beginPath();
       if (typeof c.roundRect === "function") c.roundRect(px0, py0, pw, ph, 6);
       else c.rect(px0, py0, pw, ph);
       c.fill();
       c.stroke();
+      c.shadowBlur = 0;
+
       c.fillStyle = "#f8fafc";
-      c.fillText(labelTxt, sx, py0 + ph * 0.5 + 0.5);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(fullTxt, px0 + pw * 0.5, py0 + ph * 0.5 + 0.5);
     }
+    c.restore();
+
+    if (!window.__cofmHitBoxes) window.__cofmHitBoxes = { A: null, B: null };
+    window.__cofmHitBoxes[tag] = {
+      cx: sx,
+      cy: sy,
+      pillRect: pillRect,
+    };
+  }
+
+  function drawCofmSummaryPill(c, ptA, ptB, tr, frontageM, distM, midCx, midCy, viewW, viewH) {
+    const dz = tr ? Math.round(tr.deltaElevM) : Math.round((ptA.elevM || 0) - (ptB.elevM || 0));
+    const dzSign = dz >= 0 ? "+" : "";
+    const distStr = tr ? tr.distKm : (distM / 1000).toFixed(2);
+    const cragPart = (tr && tr.cragPct18 !== undefined && (!viewW || viewW >= 480))
+      ? (" · Crag " + tr.cragPct18 + "%")
+      : "";
+    const sumTxt = "COFM " + distStr + "km · ΔZ " + dzSign + dz + "m" + cragPart + " · " + Math.round(frontageM) + "m Swath";
+
+    c.save();
+    c.font = "800 11.5px ui-monospace, Menlo, monospace";
+    const tw = c.measureText(sumTxt).width + 16;
+    const th = 22;
+    let mLeft = midCx - tw * 0.5;
+    let mTop = midCy - th * 0.5;
+    if (viewW && viewW > 40) mLeft = Math.max(8, Math.min(viewW - tw - 8, mLeft));
+    if (viewH && viewH > 40) mTop = Math.max(8, Math.min(viewH - th - 8, mTop));
+
+    c.fillStyle = "rgba(15, 23, 42, 0.96)";
+    c.strokeStyle = "#f59e0b";
+    c.lineWidth = 1.65;
+    c.beginPath();
+    if (typeof c.roundRect === "function") c.roundRect(mLeft, mTop, tw, th, 7);
+    else c.rect(mLeft, mTop, tw, th);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#fef3c7";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(sumTxt, mLeft + tw * 0.5, mTop + th * 0.5 + 0.5);
     c.restore();
   }
 
   window.__drawCofm2dOverlay = function (c, worldToScreen, sPx, viewW, viewH) {
-    if (!c || (!_cofmState.origin && !_cofmState.objective)) return;
-    const ptA = _cofmState.origin;
-    const ptB = _cofmState.objective;
+    if (!window.__cofmHitBoxes) window.__cofmHitBoxes = { A: null, B: null };
+    window.__cofmHitBoxes.A = null;
+    window.__cofmHitBoxes.B = null;
+
+    const mir = window.__s2CofmMirror;
+    const ptA = _cofmState.origin || (mir && mir.origin) || null;
+    const ptB = _cofmState.objective || (mir && mir.objective) || null;
+    if (!c || (!ptA && !ptB)) return;
+    const frontageM = Number(_cofmState.frontageM || (mir && mir.frontageM) || 900);
+    const tr = _cofmState.lastTransect || (mir && mir.lastTransect) || null;
+
     c.save();
     if (ptA && ptB) {
       const dx = ptB.x - ptA.x, dy = ptB.y - ptA.y;
       const distM = Math.max(10, Math.hypot(dx, dy));
       const ux = dx / distM, uy = dy / distM;
       const px = -uy, py = ux;
-      const halfW = _cofmState.frontageM * 0.5;
+      const halfW = frontageM * 0.5;
 
       const c1 = worldToScreen(ptA.x + px * halfW, ptA.y + py * halfW);
       const c2 = worldToScreen(ptB.x + px * halfW, ptB.y + py * halfW);
@@ -50488,19 +50710,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
       c.closePath();
       c.fillStyle = grad;
       c.fill();
-      c.strokeStyle = "rgba(56, 189, 248, 0.82)";
+      c.strokeStyle = "rgba(56, 189, 248, 0.84)";
       c.lineWidth = 1.6;
       c.setLineDash([7, 5]);
       c.stroke();
 
       // 3 interior parallel LiDAR swath sampling lanes (-0.25W, 0, +0.25W)
       [-0.25, 0.25].forEach((lf) => {
-        const lA = worldToScreen(ptA.x + px * (_cofmState.frontageM * lf), ptA.y + py * (_cofmState.frontageM * lf));
-        const lB = worldToScreen(ptB.x + px * (_cofmState.frontageM * lf), ptB.y + py * (_cofmState.frontageM * lf));
+        const lA = worldToScreen(ptA.x + px * (frontageM * lf), ptA.y + py * (frontageM * lf));
+        const lB = worldToScreen(ptB.x + px * (frontageM * lf), ptB.y + py * (frontageM * lf));
         c.beginPath();
         c.moveTo(lA[0], lA[1]);
         c.lineTo(lB[0], lB[1]);
-        c.strokeStyle = "rgba(226, 232, 240, 0.30)";
+        c.strokeStyle = "rgba(226, 232, 240, 0.32)";
         c.lineWidth = 1.0;
         c.setLineDash([3, 5]);
         c.stroke();
@@ -50511,7 +50733,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       c.beginPath();
       c.moveTo(spA[0], spA[1]);
       c.lineTo(spB[0], spB[1]);
-      c.strokeStyle = "rgba(10, 14, 22, 0.86)";
+      c.strokeStyle = "rgba(10, 14, 22, 0.88)";
       c.lineWidth = 4.6;
       c.stroke();
 
@@ -50537,57 +50759,41 @@ window.__createStep3IsvS2Edge = function(ctx) {
       c.fillStyle = "#f87171";
       c.fill();
 
-      // Midpoint swath summary badge (drawn above passive map labels, clamped inside viewport)
-      const tr = _cofmState.lastTransect;
-      if (tr) {
-        const mx = (spA[0] + spB[0]) * 0.5;
-        const my = (spA[1] + spB[1]) * 0.5;
-        const dzSign = tr.deltaElevM >= 0 ? "+" : "";
-        const sumTxt =
-          viewW && viewW < 480
-            ? `COFM ${tr.distKm}km · ΔZ ${dzSign}${Math.round(tr.deltaElevM)}m · ${tr.frontageM}m Swath`
-            : `COFM ${tr.distKm}km · ΔZ ${dzSign}${Math.round(tr.deltaElevM)}m · Crag ${tr.cragPct18}% · ${tr.frontageM}m Swath`;
-        c.font = "800 11.5px ui-monospace, Menlo, monospace";
-        const tw = c.measureText(sumTxt).width + 16;
-        const th = 22;
-        const boxX = viewW ? Math.max(8, Math.min(viewW - tw - 8, mx - tw * 0.5)) : mx - tw * 0.5;
-        const boxY = my - th * 0.5;
-        c.fillStyle = "rgba(15, 23, 42, 0.97)";
-        c.strokeStyle = "#f59e0b";
-        c.lineWidth = 1.6;
-        c.beginPath();
-        if (typeof c.roundRect === "function") c.roundRect(boxX, boxY, tw, th, 7);
-        else c.rect(boxX, boxY, tw, th);
-        c.fill();
-        c.stroke();
-        c.fillStyle = "#fef3c7";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText(sumTxt, boxX + tw * 0.5, boxY + th * 0.5 + 0.5);
-      }
-    }
-    if (ptA) {
+      const lay = computeCofmOutwardLayout(spA, spB);
+      drawCofmSummaryPill(c, ptA, ptB, tr, frontageM, distM, lay.midCx, lay.midCy, viewW, viewH);
+      drawCofmPinWithOffset(c, spA[0], spA[1], "A", "BLUE [A] · " + Math.round(ptA.elevM || 0) + "m", "#0284c7", "#38bdf8", lay.aCx, lay.aTopY, viewW, viewH);
+      drawCofmPinWithOffset(c, spB[0], spB[1], "B", "RED [B] · " + Math.round(ptB.elevM || 0) + "m", "#dc2626", "#f87171", lay.bCx, lay.bTopY, viewW, viewH);
+    } else if (ptA) {
       const spA = worldToScreen(ptA.x, ptA.y);
-      drawCofmPinBadge(c, spA[0], spA[1], "A", `BLUE [A] · ${Math.round(ptA.elevM)}m`, "#0284c7", "#38bdf8");
-    }
-    if (ptB) {
+      drawCofmPinWithOffset(c, spA[0], spA[1], "A", "BLUE [A] · " + Math.round(ptA.elevM || 0) + "m", "#0284c7", "#38bdf8", spA[0], spA[1] - 36, viewW, viewH);
+    } else if (ptB) {
       const spB = worldToScreen(ptB.x, ptB.y);
-      drawCofmPinBadge(c, spB[0], spB[1], "B", `RED [B] · ${Math.round(ptB.elevM)}m`, "#dc2626", "#f87171");
+      drawCofmPinWithOffset(c, spB[0], spB[1], "B", "RED [B] · " + Math.round(ptB.elevM || 0) + "m", "#dc2626", "#f87171", spB[0], spB[1] - 36, viewW, viewH);
     }
     c.restore();
   };
 
-  window.__drawCofm3dOverlay = function (c, sampleZ, projectWorld3d) {
-    if (!c || (!_cofmState.origin && !_cofmState.objective)) return;
-    const ptA = _cofmState.origin;
-    const ptB = _cofmState.objective;
+  window.__drawCofm3dOverlay = function (c, sampleZ, projectWorld3d, viewW, viewH) {
+    if (!window.__cofmHitBoxes) window.__cofmHitBoxes = { A: null, B: null };
+    window.__cofmHitBoxes.A = null;
+    window.__cofmHitBoxes.B = null;
+
+    const mir = window.__s2CofmMirror;
+    const ptA = _cofmState.origin || (mir && mir.origin) || null;
+    const ptB = _cofmState.objective || (mir && mir.objective) || null;
+    if (!c || (!ptA && !ptB)) return;
+    const frontageM = Number(_cofmState.frontageM || (mir && mir.frontageM) || 900);
+    const tr = _cofmState.lastTransect || (mir && mir.lastTransect) || null;
+
     c.save();
+    let distM = 0;
+    let midPt3d = null;
     if (ptA && ptB) {
       const dx = ptB.x - ptA.x, dy = ptB.y - ptA.y;
-      const distM = Math.max(10, Math.hypot(dx, dy));
+      distM = Math.max(10, Math.hypot(dx, dy));
       const ux = dx / distM, uy = dy / distM;
       const px = -uy, py = ux;
-      const halfW = _cofmState.frontageM * 0.5;
+      const halfW = frontageM * 0.5;
       const nSeg = 16;
       const leftPts = [], rightPts = [], ctrPts = [];
       for (let i = 0; i <= nSeg; i++) {
@@ -50616,21 +50822,463 @@ window.__createStep3IsvS2Edge = function(ctx) {
       if (ctrPts.length >= 2) {
         c.beginPath();
         ctrPts.forEach((p, idx) => { if (idx === 0) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]); });
+        c.strokeStyle = "rgba(10, 14, 22, 0.86)";
+        c.lineWidth = 4.6;
+        c.stroke();
+        c.beginPath();
+        ctrPts.forEach((p, idx) => { if (idx === 0) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]); });
         c.strokeStyle = "#f59e0b";
         c.lineWidth = 2.8;
         c.stroke();
+        midPt3d = ctrPts[Math.floor(ctrPts.length * 0.5)];
       }
     }
-    if (ptA) {
-      const pA = projectWorld3d(ptA.x, ptA.y, sampleZ(ptA.x, ptA.y), 14.0);
-      if (pA) drawCofmPinBadge(c, pA[0], pA[1], "A", `BLUE [A] · ${Math.round(ptA.elevM)}m`, "#0284c7", "#38bdf8");
-    }
-    if (ptB) {
-      const pB = projectWorld3d(ptB.x, ptB.y, sampleZ(ptB.x, ptB.y), 14.0);
-      if (pB) drawCofmPinBadge(c, pB[0], pB[1], "B", `RED [B] · ${Math.round(ptB.elevM)}m`, "#dc2626", "#f87171");
+
+    const pA = ptA ? projectWorld3d(ptA.x, ptA.y, sampleZ(ptA.x, ptA.y), 14.0) : null;
+    const pB = ptB ? projectWorld3d(ptB.x, ptB.y, sampleZ(ptB.x, ptB.y), 14.0) : null;
+
+    if (pA && pB && ptA && ptB) {
+      const lay = computeCofmOutwardLayout(pA, pB);
+      const sumX = midPt3d ? midPt3d[0] : lay.midCx;
+      const sumY = midPt3d ? (Math.hypot(pB[0] - pA[0], pB[1] - pA[1]) < 150 ? lay.midCy : midPt3d[1]) : lay.midCy;
+      drawCofmSummaryPill(c, ptA, ptB, tr, frontageM, distM, sumX, sumY, viewW, viewH);
+      drawCofmPinWithOffset(c, pA[0], pA[1], "A", "BLUE [A] · " + Math.round(ptA.elevM || 0) + "m", "#0284c7", "#38bdf8", lay.aCx, lay.aTopY, viewW, viewH);
+      drawCofmPinWithOffset(c, pB[0], pB[1], "B", "RED [B] · " + Math.round(ptB.elevM || 0) + "m", "#dc2626", "#f87171", lay.bCx, lay.bTopY, viewW, viewH);
+    } else {
+      if (pA && ptA) {
+        drawCofmPinWithOffset(c, pA[0], pA[1], "A", "BLUE [A] · " + Math.round(ptA.elevM || 0) + "m", "#0284c7", "#38bdf8", pA[0], pA[1] - 36, viewW, viewH);
+      }
+      if (pB && ptB) {
+        drawCofmPinWithOffset(c, pB[0], pB[1], "B", "RED [B] · " + Math.round(ptB.elevM || 0) + "m", "#dc2626", "#f87171", pB[0], pB[1] - 36, viewW, viewH);
+      }
     }
     c.restore();
   };
+
+  // ==================== 60-FPS CAPTURE-PHASE [A] & [B] PIN DRAG INTERCEPTOR (2D & 3D, TOUCH & MOUSE) ====================
+  function hitTestCofmPin(sx, sy, isTouch) {
+    const hbs = window.__cofmHitBoxes;
+    if (!hbs) return null;
+    const pinRad = isTouch ? 32.0 : 22.0;
+    const pillPad = isTouch ? 11.0 : 5.0;
+
+    function testSlot(slot) {
+      const hb = hbs[slot];
+      if (!hb || !Number.isFinite(hb.cx) || !Number.isFinite(hb.cy)) return null;
+      const distCenter = Math.hypot(sx - hb.cx, sy - hb.cy);
+      const hitPin = distCenter <= pinRad;
+      const r = hb.pillRect;
+      const hitPill = Boolean(
+        r &&
+        sx >= r.x0 - pillPad &&
+        sx <= r.x1 + pillPad &&
+        sy >= r.y0 - pillPad &&
+        sy <= r.y1 + pillPad
+      );
+      if (!hitPin && !hitPill) return null;
+      return { slot, distCenter };
+    }
+
+    const hitA = testSlot("A");
+    const hitB = testSlot("B");
+    if (hitA && hitB) {
+      return hitA.distCenter <= hitB.distCenter ? "A" : "B";
+    }
+    if (hitA) return "A";
+    if (hitB) return "B";
+    return null;
+  }
+  window.__hitTestCofmPin = hitTestCofmPin;
+
+  function isInteractiveMapCanvas(el) {
+    return Boolean(el && (el.id === "mapCanvas" || el.id === "map3dHudCanvas"));
+  }
+
+  function getActiveMapCanvasEl() {
+    const is3d = Boolean(window.__extLiveMap3d && typeof window.__extLiveMap3d.isActive === "function" && window.__extLiveMap3d.isActive());
+    if (is3d) {
+      const hud = document.getElementById("map3dHudCanvas");
+      if (hud) return hud;
+    }
+    return document.getElementById("mapCanvas");
+  }
+
+  function applyCofmCanvasCursor(cursorVal) {
+    const mapCvs = document.getElementById("mapCanvas");
+    const hudCvs = document.getElementById("map3dHudCanvas");
+    if (mapCvs) mapCvs.style.cursor = cursorVal || "";
+    if (hudCvs) hudCvs.style.cursor = cursorVal || "grab";
+  }
+
+  function unprojectCofmScreenToWorld(sx, sy, fallbackElevM) {
+    const is3d = Boolean(window.__extLiveMap3d && typeof window.__extLiveMap3d.isActive === "function" && window.__extLiveMap3d.isActive());
+    if (is3d && typeof window.__extLiveMap3d.screenToWorld3d === "function") {
+      let w3 = window.__extLiveMap3d.screenToWorld3d(sx, sy);
+      if ((!w3 || !Number.isFinite(w3[0]) || !Number.isFinite(w3[1])) && Number.isFinite(fallbackElevM)) {
+        w3 = window.__extLiveMap3d.screenToWorld3d(sx, sy, fallbackElevM);
+      }
+      if (w3 && Number.isFinite(w3[0]) && Number.isFinite(w3[1])) {
+        return clampCofmWorldToAo(w3[0], w3[1]);
+      }
+    }
+    if (typeof window.screenToWorld === "function") {
+      const w2 = window.screenToWorld(sx, sy);
+      if (w2 && Number.isFinite(w2[0]) && Number.isFinite(w2[1])) {
+        return clampCofmWorldToAo(w2[0], w2[1]);
+      }
+    }
+    return null;
+  }
+
+  function updateCofmPinDuringDrag(sx, sy) {
+    const slot = _cofmDrag.activeSlot;
+    if (!slot) return;
+    const prevPt = slot === "A" ? _cofmState.origin : _cofmState.objective;
+    const targetSx = sx - _cofmDrag.grabDx;
+    const targetSy = sy - _cofmDrag.grabDy;
+    const world = unprojectCofmScreenToWorld(targetSx, targetSy, prevPt ? prevPt.elevM : 760);
+    if (!world) return;
+
+    const wx = world[0], wy = world[1];
+    const smp = cofmSample(wx, wy);
+    const mgrs = cofmFmtMgrs(wx, wy);
+    const shortMgrs = mgrs.replace(/^11S\s+/, "");
+    const nextPt = {
+      x: Math.round(wx),
+      y: Math.round(wy),
+      mgrs,
+      elevM: Number(smp.elevM.toFixed(1)),
+      slopeDeg: Number(smp.slopeDeg.toFixed(1)),
+      label: slot === "A" ? `Blue [A] (${shortMgrs})` : `Red [B] (${shortMgrs})`,
+    };
+
+    if (slot === "A") _cofmState.origin = nextPt;
+    else _cofmState.objective = nextPt;
+
+    const tr = (_cofmState.origin && _cofmState.objective)
+      ? computeCofmSwathTransect(_cofmState.origin, _cofmState.objective, _cofmState.frontageM)
+      : null;
+    _cofmState.lastTransect = tr;
+    syncCofmMirror();
+    requestMapRedraw();
+
+    const now = performance.now();
+    if (now - _cofmDrag.lastEmitMs >= 75.0) {
+      _cofmDrag.lastEmitMs = now;
+      if (tr) {
+        postToNative(Object.assign({
+          type: "COFM_TRANSECT",
+          isDragging: true,
+          dragSlot: slot,
+          openModal: false,
+          fromSync: false,
+        }, tr));
+      } else {
+        postToNative({
+          type: "COFM_PIN_STATUS",
+          isDragging: true,
+          dragSlot: slot,
+          origin: _cofmState.origin,
+          objective: _cofmState.objective,
+          frontageM: _cofmState.frontageM,
+        });
+      }
+    }
+  }
+
+  function startCofmDragSession(slot, sx, sy, inputKind, pointerId) {
+    const hb = window.__cofmHitBoxes && window.__cofmHitBoxes[slot];
+    const pt = slot === "A" ? _cofmState.origin : _cofmState.objective;
+    let anchorSx = hb ? hb.cx : sx;
+    let anchorSy = hb ? hb.cy : sy;
+
+    // In 3D mode, anchor grab offset to the exact bare-earth ground projection (lift=0) so ridge-crest pins never overshoot skyline
+    const is3d = Boolean(window.__extLiveMap3d && typeof window.__extLiveMap3d.isActive === "function" && window.__extLiveMap3d.isActive());
+    if (is3d && pt && typeof window.__extLiveMap3d.projectWorld3d === "function") {
+      const zGround = Number.isFinite(pt.elevM) ? pt.elevM : cofmSample(pt.x, pt.y).elevM;
+      const gProj = window.__extLiveMap3d.projectWorld3d(pt.x, pt.y, zGround, 0.0);
+      if (gProj && Number.isFinite(gProj[0]) && Number.isFinite(gProj[1])) {
+        anchorSx = gProj[0];
+        anchorSy = gProj[1];
+      }
+    }
+
+    _cofmDrag.activeSlot = slot;
+    _cofmDrag.hoverSlot = slot;
+    _cofmDrag.inputKind = inputKind;
+    _cofmDrag.pointerId = pointerId !== undefined ? pointerId : null;
+    _cofmDrag.sx0 = sx;
+    _cofmDrag.sy0 = sy;
+    _cofmDrag.grabDx = sx - anchorSx;
+    _cofmDrag.grabDy = sy - anchorSy;
+    _cofmDrag.moved = false;
+    _cofmDrag.lastEmitMs = 0;
+
+    const ctxMenu = document.getElementById("ctxMenu");
+    if (ctxMenu) ctxMenu.style.display = "none";
+    if (inputKind === "mouse") {
+      applyCofmCanvasCursor("grabbing");
+    }
+    requestMapRedraw();
+  }
+
+  function finishCofmDragSession(cancelled) {
+    const slot = _cofmDrag.activeSlot;
+    if (!slot) return;
+    const wasMoved = _cofmDrag.moved;
+    const wasMouse = _cofmDrag.inputKind === "mouse";
+
+    _cofmDrag.activeSlot = null;
+    _cofmDrag.inputKind = null;
+    _cofmDrag.pointerId = null;
+    _cofmDrag.moved = false;
+    _cofmDrag.suppressClickUntil = performance.now() + 95;
+
+    if (wasMouse) {
+      applyCofmCanvasCursor(_cofmDrag.hoverSlot ? "grab" : "");
+    } else {
+      _cofmDrag.hoverSlot = null;
+    }
+
+    if (wasMoved && !cancelled) {
+      const tr = (_cofmState.origin && _cofmState.objective)
+        ? computeCofmSwathTransect(_cofmState.origin, _cofmState.objective, _cofmState.frontageM)
+        : null;
+      _cofmState.lastTransect = tr;
+      syncCofmMirror();
+      if (tr) {
+        postToNative(Object.assign({
+          type: "COFM_TRANSECT",
+          isDragging: false,
+          dragSlot: slot,
+          openModal: false,
+          fromSync: false,
+        }, tr));
+      } else {
+        postToNative({
+          type: "COFM_PIN_STATUS",
+          isDragging: false,
+          dragSlot: slot,
+          origin: _cofmState.origin,
+          objective: _cofmState.objective,
+          frontageM: _cofmState.frontageM,
+        });
+      }
+      const endPt = slot === "A" ? _cofmState.origin : _cofmState.objective;
+      if (endPt && typeof window.showToast === "function") {
+        window.showToast(
+          `COFM ${slot === "A" ? "Blue [A]" : "Red [B]"} moved → ${endPt.mgrs} · ${Math.round(endPt.elevM)}m`
+        );
+      }
+    }
+    requestMapRedraw();
+  }
+
+  function bindCofmCaptureDragInterceptor() {
+    if (window.__cofmCaptureDragInstalled) return;
+    window.__cofmCaptureDragInstalled = true;
+
+    const capOpts = { capture: true, passive: false };
+
+    function getCanvasLocalXY(clientX, clientY) {
+      const cvs = getActiveMapCanvasEl();
+      if (!cvs) return null;
+      const r = cvs.getBoundingClientRect();
+      return [clientX - r.left, clientY - r.top];
+    }
+
+    // 1. Pointer / Mouse Down (Capture Phase)
+    window.addEventListener("pointerdown", (ev) => {
+      if (!isInteractiveMapCanvas(ev.target)) return;
+      if (ev.pointerType === "mouse" && (ev.button !== 0 || ev.ctrlKey || ev.shiftKey || ev.altKey)) return;
+      if (_cofmDrag.activeSlot) return;
+      const isTouch = ev.pointerType === "touch" || ev.pointerType === "pen";
+      const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+      if (!xy) return;
+      const hit = hitTestCofmPin(xy[0], xy[1], isTouch);
+      if (!hit) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      startCofmDragSession(hit, xy[0], xy[1], isTouch ? "touch" : "mouse", ev.pointerId);
+    }, capOpts);
+
+    window.addEventListener("mousedown", (ev) => {
+      if (!isInteractiveMapCanvas(ev.target)) return;
+      if (ev.button !== 0 || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      if (_cofmDrag.activeSlot) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        ev.stopPropagation();
+        return;
+      }
+      const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+      if (!xy) return;
+      const hit = hitTestCofmPin(xy[0], xy[1], false);
+      if (!hit) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      startCofmDragSession(hit, xy[0], xy[1], "mouse", null);
+    }, capOpts);
+
+    // 2. Touch Start (Capture Phase — supports multi-finger pinch guard)
+    window.addEventListener("touchstart", (ev) => {
+      if (ev.touches && ev.touches.length > 1) {
+        if (_cofmDrag.activeSlot) finishCofmDragSession(false);
+        return;
+      }
+      if (!isInteractiveMapCanvas(ev.target)) return;
+      if (_cofmDrag.activeSlot) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        ev.stopPropagation();
+        return;
+      }
+      if (!ev.touches || ev.touches.length !== 1) return;
+      const t0 = ev.touches[0];
+      const xy = getCanvasLocalXY(t0.clientX, t0.clientY);
+      if (!xy) return;
+      const hit = hitTestCofmPin(xy[0], xy[1], true);
+      if (!hit) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      startCofmDragSession(hit, xy[0], xy[1], "touch", null);
+    }, capOpts);
+
+    // 3. Pointer / Mouse / Touch Move (Capture Phase — 60fps Drag + Desktop Hover Cursor)
+    function handlePointerOrMouseMove(ev, isPointerEvt) {
+      if (_cofmDrag.activeSlot) {
+        if (_cofmDrag.inputKind === "touch" && (!isPointerEvt || ev.pointerType === "mouse")) return;
+        if (isPointerEvt && _cofmDrag.pointerId !== null && ev.pointerId !== _cofmDrag.pointerId) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        ev.stopPropagation();
+        const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+        if (!xy) return;
+        if (!_cofmDrag.moved && Math.hypot(xy[0] - _cofmDrag.sx0, xy[1] - _cofmDrag.sy0) >= 1.5) {
+          _cofmDrag.moved = true;
+        }
+        if (_cofmDrag.moved) {
+          updateCofmPinDuringDrag(xy[0], xy[1]);
+        }
+        return;
+      }
+
+      // Desktop/Mac hover cursor & grab-ring glow feedback
+      if (isPointerEvt && ev.pointerType && ev.pointerType !== "mouse") return;
+      if (!isInteractiveMapCanvas(ev.target)) {
+        if (_cofmDrag.hoverSlot !== null) {
+          _cofmDrag.hoverSlot = null;
+          applyCofmCanvasCursor("");
+          requestMapRedraw();
+        }
+        return;
+      }
+      const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+      if (!xy) return;
+      const hov = hitTestCofmPin(xy[0], xy[1], false);
+      if (hov !== _cofmDrag.hoverSlot) {
+        _cofmDrag.hoverSlot = hov;
+        applyCofmCanvasCursor(hov ? "grab" : "");
+        requestMapRedraw();
+      } else if (hov) {
+        applyCofmCanvasCursor("grab");
+      }
+    }
+
+    window.addEventListener("pointermove", (ev) => handlePointerOrMouseMove(ev, true), capOpts);
+    window.addEventListener("mousemove", (ev) => handlePointerOrMouseMove(ev, false), capOpts);
+
+    window.addEventListener("touchmove", (ev) => {
+      if (!_cofmDrag.activeSlot) return;
+      if (ev.touches && ev.touches.length > 1) {
+        finishCofmDragSession(false);
+        return;
+      }
+      if (!ev.touches || !ev.touches.length) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      const t0 = ev.touches[0];
+      const xy = getCanvasLocalXY(t0.clientX, t0.clientY);
+      if (!xy) return;
+      if (!_cofmDrag.moved && Math.hypot(xy[0] - _cofmDrag.sx0, xy[1] - _cofmDrag.sy0) >= 1.5) {
+        _cofmDrag.moved = true;
+      }
+      if (_cofmDrag.moved) {
+        updateCofmPinDuringDrag(xy[0], xy[1]);
+      }
+    }, capOpts);
+
+    // 4. Pointer / Mouse / Touch Up & Cancel (Capture Phase)
+    window.addEventListener("pointerup", (ev) => {
+      if (!_cofmDrag.activeSlot) return;
+      if (_cofmDrag.pointerId !== null && ev.pointerId !== _cofmDrag.pointerId) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+      if (xy && _cofmDrag.inputKind === "mouse") {
+        _cofmDrag.hoverSlot = hitTestCofmPin(xy[0], xy[1], false);
+      }
+      finishCofmDragSession(false);
+    }, capOpts);
+
+    window.addEventListener("mouseup", (ev) => {
+      if (!_cofmDrag.activeSlot) {
+        if (performance.now() < _cofmDrag.suppressClickUntil && isInteractiveMapCanvas(ev.target)) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          ev.stopPropagation();
+        }
+        return;
+      }
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      const xy = getCanvasLocalXY(ev.clientX, ev.clientY);
+      if (xy) _cofmDrag.hoverSlot = hitTestCofmPin(xy[0], xy[1], false);
+      finishCofmDragSession(false);
+    }, capOpts);
+
+    window.addEventListener("touchend", (ev) => {
+      if (!_cofmDrag.activeSlot) {
+        if (performance.now() < _cofmDrag.suppressClickUntil && isInteractiveMapCanvas(ev.target)) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          ev.stopPropagation();
+        }
+        return;
+      }
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      finishCofmDragSession(false);
+    }, capOpts);
+
+    window.addEventListener("pointercancel", (ev) => {
+      if (!_cofmDrag.activeSlot) return;
+      if (_cofmDrag.pointerId !== null && ev.pointerId !== _cofmDrag.pointerId) return;
+      finishCofmDragSession(false);
+    }, capOpts);
+
+    window.addEventListener("touchcancel", () => {
+      if (!_cofmDrag.activeSlot) return;
+      finishCofmDragSession(false);
+    }, capOpts);
+
+    window.addEventListener("click", (ev) => {
+      if (performance.now() < _cofmDrag.suppressClickUntil && isInteractiveMapCanvas(ev.target)) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        ev.stopPropagation();
+      }
+    }, capOpts);
+  }
+
+  bindCofmCaptureDragInterceptor();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootExpoBridge);

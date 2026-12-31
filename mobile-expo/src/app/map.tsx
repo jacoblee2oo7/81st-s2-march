@@ -330,6 +330,7 @@ export default function LiveMapScreen() {
   } | null>(null);
   const [mapCofmTransect, setMapCofmTransect] = useState<Omit<CofmSwathTransect, 'source'> | null>(null);
   const [mapCofmHalfPin, setMapCofmHalfPin] = useState<string | null>(null);
+  const isDraggingCofmRef = useRef(false);
 
   // On iOS 26 NativeTabs, `insets.bottom` (~86pt) ALREADY reaches the top of the floating UITabBar!
   const dockBottomOffset =
@@ -544,6 +545,12 @@ export default function LiveMapScreen() {
   const executeQueuedMapCmd = useCallback(
     (cmd: any) => {
       if (!cmd) return;
+      if (
+        (cmd.type === 'SET_COFM_SWATH' || cmd.type === 'APPLY_COFM_SWATH') &&
+        (isDraggingCofmRef.current || (cmd.source === 'live_map_lidar' && !cmd.flyTo && !cmd.activatePicker))
+      ) {
+        return;
+      }
       setSheetMinimized(false);
       sendEngineCmd(cmd);
       if (cmd.type === 'SELECT_PASS' || cmd.type === 'DROP_FASCAM') {
@@ -868,30 +875,36 @@ export default function LiveMapScreen() {
         setSelectedNai(null);
         setSelectedRedTarget(null);
       } else if (data.type === 'COFM_PIN_STATUS') {
+        isDraggingCofmRef.current = Boolean(data.isDragging);
         if (data.origin && !data.objective) {
           const shortMgrs = String(data.origin.mgrs || '').replace(/^11S\s+/, '');
           setMapCofmHalfPin(
             winWidth < 700
-              ? `Blue [A] @ ${shortMgrs} · Now tap Red [B]`
-              : `Blue [A] @ ${data.origin.mgrs} — right-click or tap Red [B]`,
+              ? `Blue [A] @ ${shortMgrs} · Tap Red [B] or drag [A]`
+              : `Blue [A] @ ${data.origin.mgrs} — drag [A] or right-click / tap Red [B]`,
           );
         } else if (!data.origin && data.objective) {
           const shortMgrs = String(data.objective.mgrs || '').replace(/^11S\s+/, '');
           setMapCofmHalfPin(
             winWidth < 700
-              ? `Red [B] @ ${shortMgrs} · Now tap Blue [A]`
-              : `Red [B] @ ${data.objective.mgrs} — right-click or tap Blue [A]`,
+              ? `Red [B] @ ${shortMgrs} · Tap Blue [A] or drag [B]`
+              : `Red [B] @ ${data.objective.mgrs} — drag [B] or right-click / tap Blue [A]`,
           );
         }
       } else if (data.type === 'COFM_TRANSECT') {
+        const isDragging = Boolean(data.isDragging);
+        isDraggingCofmRef.current = isDragging;
         setMapCofmHalfPin(null);
         setMapCofmTransect(data);
-        if (activeMapTool === 'cofm') setActiveMapTool(null);
+        if (!isDragging && activeMapTool === 'cofm') setActiveMapTool(null);
         if (!data.fromSync) {
-          triggerHaptic('success');
-          ingestLiveMapCofmTransect(data, Boolean(data.openModal));
+          if (!isDragging) {
+            triggerHaptic('success');
+          }
+          ingestLiveMapCofmTransect(data, isDragging ? false : Boolean(data.openModal));
         }
       } else if (data.type === 'COFM_CLEARED') {
+        isDraggingCofmRef.current = false;
         setMapCofmTransect(null);
         setMapCofmHalfPin(null);
         if (activeMapTool === 'cofm') setActiveMapTool(null);
