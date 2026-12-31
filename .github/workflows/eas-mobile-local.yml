@@ -1,4 +1,4 @@
-name: EAS Mobile Local Build (iOS 24, Android APK v24 & Play AAB v25)
+name: EAS Mobile Local Build (iOS 25, Android APK v26 & Play AAB v27)
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   ios-ipa:
-    name: iOS Build 24 (.ipa)
+    name: iOS Build 25 (.ipa)
     if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'ios' }}
     runs-on: macos-latest
     timeout-minutes: 45
@@ -71,7 +71,7 @@ jobs:
         working-directory: mobile-expo
         run: npm ci
 
-      - name: Pin remote iOS buildNumber to 23 before autoIncrement -> 24
+      - name: Pin remote iOS buildNumber to 24 before autoIncrement -> 25
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -84,7 +84,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("buildNumber")
           print("Current remote iOS buildNumber:", ver)
-          if str(ver) != "23":
+          if str(ver) != "24":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "ios", "--profile", "production"],
@@ -102,17 +102,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"23\r")
+                              os.write(master, b"24\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote iOS buildNumber -> 23 (sent=", sent, ")")
+              print("Reset remote iOS buildNumber -> 24 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local iOS production build (Build 24)
+      - name: Run EAS local iOS production build (Build 25)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -122,28 +122,28 @@ jobs:
             --profile production \
             --local \
             --non-interactive \
-            --output "$RUNNER_TEMP/81st-S2-NTC-24.ipa"
+            --output "$RUNNER_TEMP/81st-S2-NTC-25.ipa"
 
-      - name: Verify iOS Build 24 .ipa Info.plist
+      - name: Verify iOS Build 25 .ipa Info.plist
         run: |
-          ls -lh "$RUNNER_TEMP/81st-S2-NTC-24.ipa"
+          ls -lh "$RUNNER_TEMP/81st-S2-NTC-25.ipa"
           python3 - <<'PY'
           import os, plistlib, zipfile
-          ipa = os.path.join(os.environ["RUNNER_TEMP"], "81st-S2-NTC-24.ipa")
+          ipa = os.path.join(os.environ["RUNNER_TEMP"], "81st-S2-NTC-25.ipa")
           with zipfile.ZipFile(ipa) as zf:
               plist_name = next(n for n in zf.namelist() if n.startswith("Payload/") and n.endswith(".app/Info.plist"))
               info = plistlib.loads(zf.read(plist_name))
           print("Bundle ID:", info.get("CFBundleIdentifier"))
           print("ShortVersion:", info.get("CFBundleShortVersionString"))
           print("BuildVersion:", info.get("CFBundleVersion"))
-          assert str(info.get("CFBundleVersion")) == "24", f"Expected CFBundleVersion 24, got {info.get('CFBundleVersion')}"
+          assert str(info.get("CFBundleVersion")) == "25", f"Expected CFBundleVersion 25, got {info.get('CFBundleVersion')}"
           PY
 
-      - name: Upload iOS Build 24 .ipa artifact
+      - name: Upload iOS Build 25 .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ipa-24
-          path: ${{ runner.temp }}/81st-S2-NTC-24.ipa
+          name: ios-ipa-25
+          path: ${{ runner.temp }}/81st-S2-NTC-25.ipa
           if-no-files-found: error
           retention-days: 3
 
@@ -152,7 +152,7 @@ jobs:
         run: rm -rf "$HOME/.expo"
 
   android-builds:
-    name: Android APK v24 & Play AAB v25
+    name: Android APK v26 & Play AAB v27
     if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -208,7 +208,7 @@ jobs:
           npm ci
           EAS_BUILD=true node ./scripts/eas_install_gradle_mirror.js
 
-      - name: Pin remote Android versionCode to 23 before autoIncrement -> 24 (APK)
+      - name: Pin remote Android versionCode to 25 before autoIncrement -> 26 (APK)
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -221,7 +221,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("versionCode")
           print("Current remote Android versionCode:", ver)
-          if str(ver) != "23":
+          if str(ver) != "25":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "android", "--profile", "preview"],
@@ -239,17 +239,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"23\r")
+                              os.write(master, b"25\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote Android versionCode -> 23 (sent=", sent, ")")
+              print("Reset remote Android versionCode -> 25 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local Android preview APK build (v24)
+      - name: Run EAS local Android preview APK build (v26)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -261,7 +261,7 @@ jobs:
             --non-interactive \
             --output "$RUNNER_TEMP/81st-S2-NTC.apk"
 
-      - name: Verify Android v24 .apk integrity & versionCode
+      - name: Verify Android v26 .apk integrity & versionCode
         run: |
           ls -lh "$RUNNER_TEMP/81st-S2-NTC.apk"
           unzip -tq "$RUNNER_TEMP/81st-S2-NTC.apk"
@@ -269,20 +269,20 @@ jobs:
           if [ -n "$AAPT2" ]; then
             BADGING=$("$AAPT2" dump badging "$RUNNER_TEMP/81st-S2-NTC.apk" | head -n 5)
             echo "$BADGING"
-            echo "$BADGING" | grep -q "versionCode='24'"
+            echo "$BADGING" | grep -q "versionCode='26'"
           fi
           rm -rf /tmp/eas-build-local-nodejs/* || true
           df -h
 
-      - name: Upload Android v24 .apk artifact
+      - name: Upload Android v26 .apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-v24
+          name: android-apk-v26
           path: ${{ runner.temp }}/81st-S2-NTC.apk
           if-no-files-found: error
           retention-days: 3
 
-      - name: Verify remote Android versionCode is 24 before autoIncrement -> 25 (Play AAB)
+      - name: Verify remote Android versionCode is 26 before autoIncrement -> 27 (Play AAB)
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -295,7 +295,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("versionCode")
           print("Current remote Android versionCode before AAB:", ver)
-          if str(ver) != "24":
+          if str(ver) != "26":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "android", "--profile", "production"],
@@ -313,17 +313,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"24\r")
+                              os.write(master, b"26\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote Android versionCode -> 24 (sent=", sent, ")")
+              print("Reset remote Android versionCode -> 26 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local Android production Play Store AAB build (v25)
+      - name: Run EAS local Android production Play Store AAB build (v27)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -335,7 +335,7 @@ jobs:
             --non-interactive \
             --output "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
 
-      - name: Verify Android v25 .aab integrity & versionCode
+      - name: Verify Android v27 .aab integrity & versionCode
         run: |
           ls -lh "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
           unzip -tq "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
@@ -348,13 +348,13 @@ jobs:
           assert m, "Could not locate versionCode in AAB proto AndroidManifest.xml"
           vc = int(m.group(2)[:m.group(1)[0]].decode("ascii"))
           print("Verified AAB versionCode:", vc)
-          assert vc == 25, f"Expected AAB versionCode 25, got {vc}"
+          assert vc == 27, f"Expected AAB versionCode 27, got {vc}"
           PY
 
-      - name: Upload Android v25 Play Store .aab artifact
+      - name: Upload Android v27 Play Store .aab artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-aab-v25
+          name: android-aab-v27
           path: ${{ runner.temp }}/81st-S2-NTC-playstore.aab
           if-no-files-found: error
           retention-days: 3
