@@ -869,9 +869,19 @@ export default function LiveMapScreen() {
         setSelectedRedTarget(null);
       } else if (data.type === 'COFM_PIN_STATUS') {
         if (data.origin && !data.objective) {
-          setMapCofmHalfPin(`Blue [A] @ ${data.origin.mgrs} — right-click or tap Red [B]`);
+          const shortMgrs = String(data.origin.mgrs || '').replace(/^11S\s+/, '');
+          setMapCofmHalfPin(
+            winWidth < 700
+              ? `Blue [A] @ ${shortMgrs} · Now tap Red [B]`
+              : `Blue [A] @ ${data.origin.mgrs} — right-click or tap Red [B]`,
+          );
         } else if (!data.origin && data.objective) {
-          setMapCofmHalfPin(`Red [B] @ ${data.objective.mgrs} — right-click or tap Blue [A]`);
+          const shortMgrs = String(data.objective.mgrs || '').replace(/^11S\s+/, '');
+          setMapCofmHalfPin(
+            winWidth < 700
+              ? `Red [B] @ ${shortMgrs} · Now tap Blue [A]`
+              : `Red [B] @ ${data.objective.mgrs} — right-click or tap Blue [A]`,
+          );
         }
       } else if (data.type === 'COFM_TRANSECT') {
         setMapCofmHalfPin(null);
@@ -1071,14 +1081,14 @@ export default function LiveMapScreen() {
 
       {/* TOP 2-ROW UNIFIED APPLE LIQUID GLASS WORKBENCH HUD (Exact radii <= height/2: zero SDF tearing!) */}
       <View pointerEvents="box-none" style={[styles.topOverlay, { paddingTop: topPad }]}>
-        {/* Row 1: Unified COA / Scenario + Search / Zoom + Fit Capsule */}
-        <View style={styles.topRow}>
+        {/* Row 1: Unified COA / Scenario + Search / Zoom + NAI + 3D + COFM + Fit Capsule */}
+        <View style={[styles.topRow, winWidth < 445 && { gap: 5 }]}>
           <TacticalGlassView
             variant={openDrawer === 'scenario' || openDrawer === 'search' ? 'active' : 'crystal'}
             interactive
             borderRadius={21}
             style={{ flex: 1 }}
-            contentStyle={styles.row1Inner}>
+            contentStyle={[styles.row1Inner, winWidth < 445 && { paddingHorizontal: 8, gap: 5 }]}>
             <Pressable
               style={styles.scenHit}
               onPress={() => toggleDrawer('scenario')}>
@@ -1133,15 +1143,19 @@ export default function LiveMapScreen() {
             }}
           />
 
-          {winWidth >= 445 ? (
-            <TacticalPillButton
-              label="COFM"
-              active={Boolean(mapCofmTransect) || activeMapTool === 'cofm'}
-              ember={Boolean(mapCofmTransect)}
-              floating
-              onPress={() => openCofmWargame({ step: 1 })}
-            />
-          ) : null}
+          <TacticalPillButton
+            label="COFM"
+            active={Boolean(mapCofmTransect) || activeMapTool === 'cofm'}
+            ember={Boolean(mapCofmTransect) || activeMapTool === 'cofm'}
+            floating
+            onPress={() => {
+              if (winWidth < 700 && !mapCofmTransect && activeMapTool !== 'cofm') {
+                activateInteractiveTool('cofm');
+              } else {
+                openCofmWargame({ step: 1 });
+              }
+            }}
+          />
 
           {isZoomedIn ? (
             <TacticalPillButton
@@ -1337,8 +1351,32 @@ export default function LiveMapScreen() {
           </ScrollView>
         ) : null}
 
-        {/* Contextual Live Tool / LOS Caliper / Unit Follow Chips */}
-        {activeMapTool ? (
+        {/* Contextual Live Tool / LOS Caliper / COFM [A->B] / Unit Follow Chips */}
+        {activeMapTool === 'cofm' && !mapCofmHalfPin && !mapCofmTransect ? (
+          <View style={styles.statusChipWrap}>
+            <TacticalGlassView variant="ember" borderRadius={16} contentStyle={styles.statusChipInner}>
+              <Text style={styles.statusChipTxt} numberOfLines={1}>
+                Tap 1: Blue [A] · Tap 2: Red [B]
+              </Text>
+              <Pressable
+                onPress={() => {
+                  triggerHaptic('selection');
+                  openCofmWargame({ step: 1 });
+                }}>
+                <Text style={[styles.statusChipClose, { color: '#ffffff', textDecorationLine: 'underline' }]}>
+                  Calculator →
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool: 'cofm', forceOn: false });
+                  setActiveMapTool(null);
+                }}>
+                <Text style={styles.statusChipClose}>✕</Text>
+              </Pressable>
+            </TacticalGlassView>
+          </View>
+        ) : activeMapTool && activeMapTool !== 'cofm' ? (
           <View style={styles.statusChipWrap}>
             <TacticalGlassView variant="ember" borderRadius={16} contentStyle={styles.statusChipInner}>
               <Text style={styles.statusChipTxt} numberOfLines={1}>
@@ -1391,27 +1429,47 @@ export default function LiveMapScreen() {
         ) : null}
 
         {mapCofmTransect ? (
-          <View style={styles.statusChipWrap}>
-            <TacticalGlassView variant="regular" borderRadius={16} contentStyle={styles.statusChipInner}>
+          <View style={[styles.statusChipWrap, winWidth < 520 && { width: '100%' }]}>
+            <TacticalGlassView
+              variant="regular"
+              borderRadius={16}
+              contentStyle={[
+                styles.statusChipInner,
+                winWidth < 520 && { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
+              ]}>
               <Text style={styles.statusChipTxt} numberOfLines={1}>
                 {`COFM [A→B]: ${mapCofmTransect.distKm}km · ΔZ ${mapCofmTransect.deltaElevM >= 0 ? '+' : ''}${Math.round(mapCofmTransect.deltaElevM)}m · Crag ${mapCofmTransect.cragPct18}%`}
               </Text>
-              <Pressable
-                onPress={() => {
-                  triggerHaptic('medium');
-                  ingestLiveMapCofmTransect(mapCofmTransect, true);
-                }}>
-                <Text style={[styles.statusChipClose, { color: '#7dd3fc' }]}>
-                  Open in COFM Calculator →
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
-                  setMapCofmTransect(null);
-                }}>
-                <Text style={styles.statusChipClose}>✕</Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Pressable
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
+                    setMapCofmTransect(null);
+                    setMapCofmHalfPin(null);
+                    activateInteractiveTool('cofm');
+                  }}>
+                  <Text style={[styles.statusChipClose, { color: '#fdba74' }]}>
+                    Re-Pick [A→B]
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    triggerHaptic('medium');
+                    ingestLiveMapCofmTransect(mapCofmTransect, true);
+                  }}>
+                  <Text style={[styles.statusChipClose, { color: '#7dd3fc' }]}>
+                    Open in COFM Calculator →
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
+                    setMapCofmTransect(null);
+                  }}>
+                  <Text style={styles.statusChipClose}>✕</Text>
+                </Pressable>
+              </View>
             </TacticalGlassView>
           </View>
         ) : null}

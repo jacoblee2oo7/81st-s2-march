@@ -458,7 +458,7 @@ export function TacticalPillButton({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <Text style={[styles.pillText, styles.pillTextActive, { zIndex: 2 }]} numberOfLines={1}>
+      <Text style={[styles.pillText, styles.pillTextActive, { zIndex: 2, textAlign: 'center' }]} numberOfLines={2}>
         {label}
       </Text>
     </Pressable>
@@ -665,6 +665,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     overflow: 'hidden',
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   inlinePillNeutral: {
     backgroundColor: 'rgba(255, 255, 255, 0.13)',

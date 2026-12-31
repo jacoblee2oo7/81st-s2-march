@@ -176,20 +176,24 @@ export function CofmLidarCrossSectionSvg({
   transect,
   visCapKm,
   actor,
+  availWidth = 720,
 }: {
   transect: CofmSwathTransect;
   visCapKm: number;
   actor: ThreatActorId;
+  availWidth?: number;
 }) {
-  const W = 720;
-  const H = 286;
-  const padL = 56;
-  const padR = 24;
-  const wpnTop = 34;
-  const terrTop = 122;
-  const padB = 34;
+  const compact = availWidth < 520;
+  const W = compact ? 356 : 720;
+  const H = compact ? 264 : 286;
+  const padL = compact ? 46 : 56;
+  const padR = compact ? 14 : 24;
+  const wpnTop = compact ? 44 : 34;
+  const terrTop = compact ? 134 : 122;
+  const padB = compact ? 28 : 34;
   const plotW = W - padL - padR;
   const plotH = H - terrTop - padB;
+  const svgPixelH = Math.max(175, Math.round((Math.min(W, availWidth) / W) * H));
 
   const pts = transect.profilePts;
   const distKm = Math.max(0.25, transect.distKm);
@@ -282,7 +286,7 @@ export function CofmLidarCrossSectionSvg({
       <Svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
-        height={266}
+        height={compact ? svgPixelH : Math.min(276, svgPixelH)}
         preserveAspectRatio="xMidYMid meet">
         <Defs>
           <SvgLinearGradient id="cofmTerrFill" x1="0" y1="0" x2="0" y2="1">
@@ -293,13 +297,26 @@ export function CofmLidarCrossSectionSvg({
 
         <Rect x={0} y={0} width={W} height={H} rx={12} fill="#10141d" stroke="rgba(148,163,184,0.28)" strokeWidth={1.2} />
 
-        {/* Title Header inside SVG (>= 12px) */}
-        <SvgText x={14} y={21} fill="#e2e8f0" fontSize={12.5} fontWeight="800">
-          {`5-LANE × 32-STN BARE-EARTH LiDAR SWATH (${transect.frontageM}m FRONTAGE) · LOS CLEAR ${transect.losClearPct}%`}
-        </SvgText>
-        <SvgText x={W - 14} y={21} fill="#fcd34d" fontSize={12} fontWeight="800" textAnchor="end">
-          {`ΔZ ${transect.deltaElevM >= 0 ? '+' : ''}${transect.deltaElevM}m · Crag >18°: ${transect.cragPct18}%`}
-        </SvgText>
+        {/* Title Header inside SVG (Strictly >= 11.5px rendered on screen) */}
+        {compact ? (
+          <>
+            <SvgText x={10} y={18} fill="#e2e8f0" fontSize={12.2} fontWeight="800">
+              {`5-LANE × 32-STN LiDAR SWATH (${transect.frontageM}m) · LOS ${transect.losClearPct}%`}
+            </SvgText>
+            <SvgText x={10} y={33} fill="#fcd34d" fontSize={11.8} fontWeight="800">
+              {`ΔZ ${transect.deltaElevM >= 0 ? '+' : ''}${transect.deltaElevM}m · Crag >18°: ${transect.cragPct18}% · Open <4°: ${transect.openBasinPct}%`}
+            </SvgText>
+          </>
+        ) : (
+          <>
+            <SvgText x={14} y={21} fill="#e2e8f0" fontSize={12.5} fontWeight="800">
+              {`5-LANE × 32-STN BARE-EARTH LiDAR SWATH (${transect.frontageM}m FRONTAGE) · LOS CLEAR ${transect.losClearPct}%`}
+            </SvgText>
+            <SvgText x={W - 14} y={21} fill="#fcd34d" fontSize={12} fontWeight="800" textAnchor="end">
+              {`ΔZ ${transect.deltaElevM >= 0 ? '+' : ''}${transect.deltaElevM}m · Crag >18°: ${transect.cragPct18}%`}
+            </SvgText>
+          </>
+        )}
 
         {/* Horizontal Elevation Gridlines */}
         {yTicks.map((yt, idx) => {
@@ -316,10 +333,10 @@ export function CofmLidarCrossSectionSvg({
                 strokeWidth={1}
               />
               <SvgText
-                x={padL - 7}
+                x={padL - 5}
                 y={py + 4}
                 fill="#cbd5e1"
-                fontSize={11.5}
+                fontSize={compact ? 11.8 : 11.5}
                 fontWeight="700"
                 textAnchor="end">
                 {`${yt}m`}
@@ -383,10 +400,10 @@ export function CofmLidarCrossSectionSvg({
                 x={lblX}
                 y={wb.yRow - 3}
                 fill={wb.color}
-                fontSize={11.2}
+                fontSize={compact ? 11.8 : 11.5}
                 fontWeight="800"
                 textAnchor={wb.fromRed ? 'end' : 'start'}>
-                {effReach < wb.rangeKm ? `${wb.label} (Vis Cap ${visCapKm}km)` : wb.label}
+                {effReach < wb.rangeKm ? `${wb.label} (Cap ${visCapKm}km)` : wb.label}
               </SvgText>
             </G>
           );
@@ -418,7 +435,7 @@ export function CofmLidarCrossSectionSvg({
               x={Math.min(W - 94, Math.max(padL + 78, xOfKm(visCapKm)))}
               y={terrTop + plotH - 10.5}
               fill="#fef3c7"
-              fontSize={11.2}
+              fontSize={11.8}
               fontWeight="800"
               textAnchor="middle">
               {`VIS CAP ${visCapKm.toFixed(1)} KM`}
@@ -427,23 +444,23 @@ export function CofmLidarCrossSectionSvg({
         ) : null}
 
         {/* Blue [A] & Red [B] Endpoint Pins */}
-        <Circle cx={xA} cy={yA} r={6.5} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
-        <SvgText x={xA + 11} y={Math.max(terrTop + 13, yA - 7)} fill="#7dd3fc" fontSize={11.5} fontWeight="800">
+        <Circle cx={xA} cy={yA} r={6} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
+        <SvgText x={xA + 9} y={Math.max(terrTop + 13, yA - 11)} fill="#7dd3fc" fontSize={11.8} fontWeight="800">
           {`[A] ${Math.round(transect.elevOriginM)}m`}
         </SvgText>
 
-        <Circle cx={xB} cy={yB} r={6.5} fill="#dc2626" stroke="#ffffff" strokeWidth={2} />
+        <Circle cx={xB} cy={yB} r={6} fill="#dc2626" stroke="#ffffff" strokeWidth={2} />
         <SvgText
-          x={xB - 11}
-          y={Math.max(terrTop + 13, yB - 7)}
+          x={xB - 9}
+          y={Math.max(terrTop + 13, yB - 18)}
           fill="#fca5a5"
-          fontSize={11.5}
+          fontSize={11.8}
           fontWeight="800"
           textAnchor="end">
           {`[B] ${Math.round(transect.elevObjM)}m`}
         </SvgText>
 
-        {/* Bottom Range Axis Labels (>= 11.5px) */}
+        {/* Bottom Range Axis Labels (>= 11.8px) */}
         <Line
           x1={padL}
           y1={terrTop + plotH}
@@ -456,15 +473,19 @@ export function CofmLidarCrossSectionSvg({
           <SvgText
             key={`xt_${idx}`}
             x={xOfKm(xt)}
-            y={H - 13}
+            y={H - (compact ? 9 : 13)}
             fill="#e2e8f0"
             fontSize={11.8}
             fontWeight="800"
             textAnchor={idx === 0 ? 'start' : idx === xTicks.length - 1 ? 'end' : 'middle'}>
             {idx === 0
-              ? `0.0 km · BLUE [A]`
+              ? compact
+                ? '0.0km · [A]'
+                : '0.0 km · BLUE [A]'
               : idx === xTicks.length - 1
-                ? `${xt.toFixed(2)} km · RED [B]`
+                ? compact
+                  ? `${xt.toFixed(2)}km · [B]`
+                  : `${xt.toFixed(2)} km · RED [B]`
                 : `${xt.toFixed(2)} km`}
           </SvgText>
         ))}
@@ -478,14 +499,22 @@ export function CofmLidarCrossSectionSvg({
 //        (Strictly >= 11px font floor & preserveAspectRatio="xMidYMid meet")
 // ============================================================================
 
-export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult }) {
-  const W = 720;
-  const rowH = 42;
-  const padT = 36;
-  const padB = 14;
+export function CofmWaterfallSvg({
+  evalRes,
+  availWidth = 720,
+}: {
+  evalRes: CofmEvaluationResult;
+  availWidth?: number;
+}) {
+  const compact = availWidth < 520;
+  const W = compact ? 356 : 720;
+  const rowH = compact ? 44 : 42;
+  const padT = compact ? 46 : 36;
+  const padB = compact ? 10 : 14;
   const H = padT + evalRes.waterfall.length * rowH + padB;
-  const labelW = 166;
-  const barAreaW = W - labelW - 148;
+  const labelW = compact ? 122 : 166;
+  const barAreaW = W - labelW - (compact ? 68 : 148);
+  const svgPixelH = Math.max(210, Math.round((Math.min(W, availWidth) / W) * H));
 
   const maxFe = Math.max(
     0.5,
@@ -497,16 +526,29 @@ export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult })
       <Svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
-        height={H}
+        height={compact ? svgPixelH : Math.min(H, svgPixelH)}
         preserveAspectRatio="xMidYMid meet">
         <Rect x={0} y={0} width={W} height={H} rx={12} fill="#10141d" stroke="rgba(148,163,184,0.28)" strokeWidth={1.2} />
 
-        <SvgText x={14} y={22} fill="#7dd3fc" fontSize={12.5} fontWeight="800">
-          S3 GLASS-BOX COMBAT POWER WATERFALL (1.00 FE = MECH BN)
-        </SvgText>
-        <SvgText x={W - 14} y={22} fill="#cbd5e1" fontSize={11.5} fontWeight="800" textAnchor="end">
-          ■ BLUE 81st   ·   ■ RED OPFOR
-        </SvgText>
+        {compact ? (
+          <>
+            <SvgText x={10} y={18} fill="#7dd3fc" fontSize={12.4} fontWeight="800">
+              S3 GLASS-BOX COMBAT POWER WATERFALL
+            </SvgText>
+            <SvgText x={10} y={34} fill="#cbd5e1" fontSize={11.8} fontWeight="800">
+              1.00 FE = Mech Bn   ·   ■ Blue 81st   ·   ■ Red OPFOR
+            </SvgText>
+          </>
+        ) : (
+          <>
+            <SvgText x={14} y={22} fill="#7dd3fc" fontSize={12.5} fontWeight="800">
+              S3 GLASS-BOX COMBAT POWER WATERFALL (1.00 FE = MECH BN)
+            </SvgText>
+            <SvgText x={W - 14} y={22} fill="#cbd5e1" fontSize={11.5} fontWeight="800" textAnchor="end">
+              ■ BLUE 81st   ·   ■ RED OPFOR
+            </SvgText>
+          </>
+        )}
 
         {evalRes.waterfall.map((st, idx) => {
           const y0 = padT + idx * rowH;
@@ -517,9 +559,9 @@ export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult })
             <G key={st.stepNum}>
               {isFinal ? (
                 <Rect
-                  x={6}
-                  y={y0 - 3}
-                  width={W - 12}
+                  x={5}
+                  y={y0 - 2}
+                  width={W - 10}
                   height={rowH - 2}
                   rx={8}
                   fill="rgba(56, 189, 248, 0.09)"
@@ -529,14 +571,14 @@ export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult })
               ) : null}
 
               <SvgText
-                x={14}
-                y={y0 + 18}
+                x={compact ? 10 : 14}
+                y={y0 + 17}
                 fill={isFinal ? '#ffffff' : '#e2e8f0'}
-                fontSize={12}
+                fontSize={12.2}
                 fontWeight="800">
                 {st.shortTitle}
               </SvgText>
-              <SvgText x={14} y={y0 + 32} fill="#94a3b8" fontSize={11.2} fontWeight="700">
+              <SvgText x={compact ? 10 : 14} y={y0 + 32} fill="#94a3b8" fontSize={11.8} fontWeight="700">
                 {idx === 0
                   ? 'Baseline WEI/WUV'
                   : `B ${st.blueMult.toFixed(2)}× · R ${st.redMult.toFixed(2)}×`}
@@ -547,15 +589,15 @@ export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult })
                 x={labelW}
                 y={y0 + 5}
                 width={bW}
-                height={12}
+                height={12.5}
                 rx={4}
                 fill="#38bdf8"
               />
               <SvgText
-                x={labelW + bW + 6}
-                y={y0 + 15}
+                x={labelW + bW + 5}
+                y={y0 + 15.5}
                 fill="#bae6fd"
-                fontSize={11.5}
+                fontSize={11.8}
                 fontWeight="800">
                 {`${st.blueFe.toFixed(2)} FE`}
               </SvgText>
@@ -563,17 +605,17 @@ export function CofmWaterfallSvg({ evalRes }: { evalRes: CofmEvaluationResult })
               {/* Red Bar */}
               <Rect
                 x={labelW}
-                y={y0 + 21}
+                y={y0 + 21.5}
                 width={rW}
-                height={12}
+                height={12.5}
                 rx={4}
                 fill="#ef4444"
               />
               <SvgText
-                x={labelW + rW + 6}
-                y={y0 + 31}
+                x={labelW + rW + 5}
+                y={y0 + 32}
                 fill="#fecaca"
-                fontSize={11.5}
+                fontSize={11.8}
                 fontWeight="800">
                 {`${st.redFe.toFixed(2)} FE`}
               </SvgText>
@@ -593,6 +635,8 @@ export function CofmWargameModal() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWideDesktop = width >= 1040;
+  const isCompactMobile = width < 700;
+  const svgAvailWidth = isCompactMobile ? Math.max(280, width - 56) : 720;
   const { modalOpen, activeStep, state, savedLog } = useCofmStore();
 
   const [landmarkPickerSlot, setLandmarkPickerSlot] = useState<'A' | 'B' | null>(null);
@@ -655,58 +699,120 @@ export function CofmWargameModal() {
       transparent
       animationType="fade"
       onRequestClose={() => closeCofmWargame()}>
-      <View style={[styles.backdrop, { paddingTop: Math.max(10, insets.top + 4), paddingBottom: Math.max(10, insets.bottom + 4) }]}>
-        <View style={[styles.modalFrame, isWideDesktop && styles.modalFrameWide]}>
-          <TacticalGlassView variant="sheet" borderRadius={24} style={{ flex: 1 }} contentStyle={styles.modalInner}>
+      <View
+        style={[
+          styles.backdrop,
+          isCompactMobile && { paddingHorizontal: 6 },
+          {
+            paddingTop: Math.max(isCompactMobile ? 6 : 10, insets.top + 4),
+            paddingBottom: Math.max(isCompactMobile ? 6 : 10, insets.bottom + 4),
+          },
+        ]}>
+        <View
+          style={[
+            styles.modalFrame,
+            isCompactMobile && { height: '97%' },
+            isWideDesktop && styles.modalFrameWide,
+          ]}>
+          <TacticalGlassView
+            variant="sheet"
+            borderRadius={isCompactMobile ? 20 : 24}
+            style={{ flex: 1 }}
+            contentStyle={[styles.modalInner, isCompactMobile && { padding: 10, gap: 7 }]}>
             {/* TOP COMMAND HEADER */}
-            <View style={styles.topHdrRow}>
-              <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
-                <View style={styles.badgeRowWrap}>
-                  <TacticalBadge label={`TURN ${state.turnNumber} · 4-STEP LiDAR COFM`} tone="cyan" />
-                  <TacticalBadge
-                    label={`${evalRes.verdict} · ${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1`}
-                    tone={verdictTone}
-                  />
-                  <TacticalBadge label={`EST ${evalRes.estimatedDurationMin} MIN`} tone="amber" />
+            {isCompactMobile ? (
+              <View style={{ gap: 6 }}>
+                <View style={styles.mobileHdrTopLine}>
+                  <Text style={styles.modalTitleCompact} numberOfLines={1}>
+                    81st S2 · LiDAR COFM
+                  </Text>
+                  <View style={styles.mobileHdrPills}>
+                    <TacticalPillButton
+                      label="OLVANA"
+                      active={state.threatActor === 'OLVANA'}
+                      ember={state.threatActor === 'OLVANA'}
+                      onPress={() => setThreatActor('OLVANA')}
+                      style={styles.compactHdrPill}
+                    />
+                    <TacticalPillButton
+                      label="DONOVIA"
+                      active={state.threatActor === 'DONOVIA'}
+                      ember={state.threatActor === 'DONOVIA'}
+                      onPress={() => setThreatActor('DONOVIA')}
+                      style={styles.compactHdrPill}
+                    />
+                    <TacticalPillButton
+                      label="✕"
+                      onPress={() => closeCofmWargame()}
+                      style={styles.compactHdrPill}
+                    />
+                  </View>
                 </View>
-                <Text style={styles.modalTitle} numberOfLines={1}>
-                  81st MBCT (ISV) Correlation of Forces & Means Wargame
-                </Text>
+                <View style={[styles.mobileHdrTopLine, { flexWrap: 'wrap' }]}>
+                  <View style={styles.badgeRowWrap}>
+                    <TacticalBadge
+                      label={`T${state.turnNumber} · ${evalRes.verdict} · ${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1`}
+                      tone={verdictTone}
+                    />
+                    <TacticalBadge label={`EST ${evalRes.estimatedDurationMin}M`} tone="amber" />
+                  </View>
+                  <TacticalPillButton
+                    label="Map →"
+                    onPress={() => handleViewSwathOnLiveMap(false)}
+                    style={styles.compactHdrPill}
+                  />
+                </View>
               </View>
+            ) : (
+              <View style={styles.topHdrRow}>
+                <View style={{ flex: 1, minWidth: 200, gap: 4 }}>
+                  <View style={styles.badgeRowWrap}>
+                    <TacticalBadge label={`TURN ${state.turnNumber} · 4-STEP LiDAR COFM`} tone="cyan" />
+                    <TacticalBadge
+                      label={`${evalRes.verdict} · ${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1`}
+                      tone={verdictTone}
+                    />
+                    <TacticalBadge label={`EST ${evalRes.estimatedDurationMin} MIN`} tone="amber" />
+                  </View>
+                  <Text style={styles.modalTitle} numberOfLines={1}>
+                    81st MBCT (ISV) Correlation of Forces & Means Wargame
+                  </Text>
+                </View>
 
-              <View style={styles.hdrRightCluster}>
-                <TacticalPillButton
-                  label="OLVANA"
-                  active={state.threatActor === 'OLVANA'}
-                  ember={state.threatActor === 'OLVANA'}
-                  onPress={() => setThreatActor('OLVANA')}
-                />
-                <TacticalPillButton
-                  label="DONOVIA"
-                  active={state.threatActor === 'DONOVIA'}
-                  ember={state.threatActor === 'DONOVIA'}
-                  onPress={() => setThreatActor('DONOVIA')}
-                />
-                <TacticalPillButton
-                  label="Swath on Map →"
-                  onPress={() => handleViewSwathOnLiveMap(false)}
-                />
-                <TacticalPillButton
-                  label="✕ Close"
-                  onPress={() => closeCofmWargame()}
-                />
+                <View style={styles.hdrRightCluster}>
+                  <TacticalPillButton
+                    label="OLVANA"
+                    active={state.threatActor === 'OLVANA'}
+                    ember={state.threatActor === 'OLVANA'}
+                    onPress={() => setThreatActor('OLVANA')}
+                  />
+                  <TacticalPillButton
+                    label="DONOVIA"
+                    active={state.threatActor === 'DONOVIA'}
+                    ember={state.threatActor === 'DONOVIA'}
+                    onPress={() => setThreatActor('DONOVIA')}
+                  />
+                  <TacticalPillButton
+                    label="Swath on Map →"
+                    onPress={() => handleViewSwathOnLiveMap(false)}
+                  />
+                  <TacticalPillButton
+                    label="✕ Close"
+                    onPress={() => closeCofmWargame()}
+                  />
+                </View>
               </View>
-            </View>
+            )}
 
             {/* 5-TAB STEPPER BAR */}
-            <View style={styles.stepperBar}>
+            <View style={[styles.stepperBar, isCompactMobile && { gap: 5 }]}>
               {(
                 [
                   [1, '1 · LiDAR Swath [A→B]'],
                   [2, '2 · Mojave, Recon & EW'],
                   [3, '3 · Forces & Attrition'],
                   [4, '4 · Glass-Box S3'],
-                  ['LOG', `Saved Log (${savedLog.length})`],
+                  ['LOG', isCompactMobile ? `Log (${savedLog.length})` : `Saved Log (${savedLog.length})`],
                 ] as const
               ).map(([stepId, lbl]) => (
                 <TacticalPillButton
@@ -715,7 +821,7 @@ export function CofmWargameModal() {
                   active={activeStep === stepId}
                   ember={activeStep === stepId}
                   onPress={() => setCofmActiveStep(stepId)}
-                  style={styles.stepTabBtn}
+                  style={[styles.stepTabBtn, isCompactMobile && styles.stepTabBtnCompact]}
                 />
               ))}
             </View>
@@ -737,6 +843,7 @@ export function CofmWargameModal() {
                   <Step1LidarVectorPane
                     state={state}
                     evalRes={evalRes}
+                    svgAvailWidth={svgAvailWidth}
                     onOpenLandmarkPicker={(slot) => {
                       setLandmarkSearch('');
                       setLandmarkPickerSlot(slot);
@@ -759,6 +866,8 @@ export function CofmWargameModal() {
                   <Step4GlassBoxPane
                     state={state}
                     evalRes={evalRes}
+                    svgAvailWidth={svgAvailWidth}
+                    isCompactMobile={isCompactMobile}
                     onToast={showQuickToast}
                   />
                 ) : (
@@ -819,13 +928,16 @@ export function CofmWargameModal() {
             {/* BOTTOM QUICK NAVIGATION FOOTER */}
             <View style={styles.footerBar}>
               <Text style={styles.footerSummaryTxt} numberOfLines={1}>
-                {`Blue ${evalRes.blueFinalFe.toFixed(2)} FE vs Red ${evalRes.redFinalFe.toFixed(2)} FE · Ratio ${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1 · ${evalRes.durationRangeLabel}`}
+                {isCompactMobile
+                  ? `B ${evalRes.blueFinalFe.toFixed(2)} vs R ${evalRes.redFinalFe.toFixed(2)} FE (${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1)`
+                  : `Blue ${evalRes.blueFinalFe.toFixed(2)} FE vs Red ${evalRes.redFinalFe.toFixed(2)} FE · Ratio ${evalRes.adjustedRatioBlueToRed.toFixed(2)}:1 · ${evalRes.durationRangeLabel}`}
               </Text>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={{ flexDirection: 'row', gap: 5, flexShrink: 0 }}>
                 {typeof activeStep === 'number' && activeStep > 1 ? (
                   <TacticalPillButton
                     label="← Prev"
                     onPress={() => setCofmActiveStep((activeStep - 1) as 1 | 2 | 3)}
+                    style={isCompactMobile ? styles.compactHdrPill : undefined}
                   />
                 ) : null}
                 {typeof activeStep === 'number' && activeStep < 4 ? (
@@ -833,16 +945,18 @@ export function CofmWargameModal() {
                     label={`Step ${activeStep + 1} →`}
                     ember
                     onPress={() => setCofmActiveStep((activeStep + 1) as 2 | 3 | 4)}
+                    style={isCompactMobile ? styles.compactHdrPill : undefined}
                   />
                 ) : activeStep !== 'LOG' ? (
                   <TacticalPillButton
-                    label="Save Assessment ★"
+                    label={isCompactMobile ? 'Save ★' : 'Save Assessment ★'}
                     ember
                     onPress={() => {
                       const saved = saveCurrentCofmAssessment();
                       triggerHaptic('success');
                       showQuickToast(`Saved "${saved.title}" to offline Wargame Log (${savedLog.length + 1} stored).`);
                     }}
+                    style={isCompactMobile ? styles.compactHdrPill : undefined}
                   />
                 ) : null}
               </View>
@@ -989,11 +1103,13 @@ export function CofmWargameModal() {
 function Step1LidarVectorPane({
   state,
   evalRes,
+  svgAvailWidth,
   onOpenLandmarkPicker,
   onPickOnLiveMap,
 }: {
   state: CofmScenarioState;
   evalRes: CofmEvaluationResult;
+  svgAvailWidth: number;
   onOpenLandmarkPicker: (slot: 'A' | 'B') => void;
   onPickOnLiveMap: () => void;
 }) {
@@ -1098,6 +1214,7 @@ function Step1LidarVectorPane({
           transect={tr}
           visCapKm={evalRes.visCapKm}
           actor={state.threatActor}
+          availWidth={svgAvailWidth}
         />
 
         {/* Quantitative Metrics Grid */}
@@ -1167,7 +1284,7 @@ function Step2EnvironmentPane({
         <Text style={styles.kicker}>2A. 1-TAP NTC FORT IRWIN ENVIRONMENTAL PRESETS</Text>
         <View style={styles.wrapRow}>
           <TacticalPillButton
-            label="NTC Aug–Sep Rotation (106°F · >6,500ft DA) [Default]"
+            label="NTC Aug–Sep (106°F · >6,500ft DA) [Default]"
             active={env.weather === 'AUG_SEP_HEAT_DA' && env.illumination === 'DAY_CLEAR'}
             ember={env.weather === 'AUG_SEP_HEAT_DA' && env.illumination === 'DAY_CLEAR'}
             onPress={() =>
@@ -1207,7 +1324,7 @@ function Step2EnvironmentPane({
           {COFM_MISSION_OPTIONS.map((m) => (
             <TacticalPillButton
               key={m.id}
-              label={m.label}
+              label={m.label.replace(/\s*:\s*/g, ':')}
               active={env.mission === m.id}
               ember={env.mission === m.id}
               onPress={() => updateCofmEnv({ mission: m.id })}
@@ -1273,13 +1390,13 @@ function Step2EnvironmentPane({
         <Text style={styles.secLabel}>81st MBCT Unarmored ISV Survivability Posture</Text>
         <View style={styles.wrapRow}>
           <TacticalPillButton
-            label="Dismounted in Crag Defilade · ISVs Hidden 400m Rear"
+            label="Dismounted in Crag · ISVs Hidden 400m Rear"
             active={env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE'}
             ember={env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE'}
             onPress={() => updateCofmEnv({ isvPosture: 'DISMOUNTED_CRAG_DEFILADE' })}
           />
           <TacticalPillButton
-            label="Mounted / Moving on Unarmored ISVs (Exposed!)"
+            label="Mounted / Moving on ISVs (Exposed!)"
             active={env.isvPosture === 'MOUNTED_EXPOSED_ISV'}
             onPress={() => updateCofmEnv({ isvPosture: 'MOUNTED_EXPOSED_ISV' })}
           />
@@ -1352,7 +1469,7 @@ function Step2EnvironmentPane({
           <TacticalPillButton
             label={
               env.redJammingBlue
-                ? `✓ Red Jamming Blue (${state.threatActor === 'OLVANA' ? '18km CSZ-181' : '14km R-330Zh'} · sUAS ×0.55)`
+                ? `✓ Red Jamming (${state.threatActor === 'OLVANA' ? '18km CSZ-181' : '14km R-330Zh'} · sUAS ×0.55)`
                 : `Red Jamming Blue (${state.threatActor === 'OLVANA' ? 'CSZ-181 INEW' : 'R-330Zh EW'})`
             }
             active={env.redJammingBlue && !env.redIcpKineticKilled}
@@ -1361,7 +1478,7 @@ function Step2EnvironmentPane({
           <TacticalPillButton
             label={
               env.blueJammingRed
-                ? '✓ Blue MFRC / TLS-BCT Jamming Red (Red Fires ×0.65, C2 Degraded!)'
+                ? '✓ Blue MFRC / TLS-BCT Jamming (Red Fires ×0.65)'
                 : 'Blue MFRC / TLS-BCT Jamming Red'
             }
             active={env.blueJammingRed}
@@ -1371,7 +1488,7 @@ function Step2EnvironmentPane({
           <TacticalPillButton
             label={
               env.redIcpKineticKilled
-                ? `✓ Red ICP/INEW Node Destroyed (${state.threatActor === 'OLVANA' ? '0.74× OPAA Paralysis' : '0.85× DGF Lag'})`
+                ? `✓ Red ICP/INEW Destroyed (${state.threatActor === 'OLVANA' ? '0.74× OPAA' : '0.85× DGF'})`
                 : 'Kinetic Strike: Kill Red ICP / INEW Node'
             }
             active={env.redIcpKineticKilled}
@@ -1529,7 +1646,7 @@ function Step3ForceComposerPane({
       <View style={styles.cardBox}>
         <View style={styles.rowBetween}>
           <Text style={styles.kicker}>3C. TURN ATTRITION OVERRIDE & CLASS V LOGPAC RESUPPLY</Text>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={styles.wrapRow}>
             <TacticalPillButton
               label="+Tailgate Resupply (75% UBL)"
               onPress={() => {
@@ -1753,10 +1870,14 @@ function ForceUnitRowCard({
 function Step4GlassBoxPane({
   state,
   evalRes,
+  svgAvailWidth,
+  isCompactMobile,
   onToast,
 }: {
   state: CofmScenarioState;
   evalRes: CofmEvaluationResult;
+  svgAvailWidth: number;
+  isCompactMobile: boolean;
   onToast: (msg: string) => void;
 }) {
   const verdictTone: BadgeTone =
@@ -1840,7 +1961,7 @@ function Step4GlassBoxPane({
       {/* 2. GLASS-BOX 6-STAGE MULTIPLIER WATERFALL SVG + EQUATION */}
       <View style={styles.cardBox}>
         <Text style={styles.kicker}>4A. GLASS-BOX 6-STAGE MULTIPLIER WATERFALL & EXPLICIT EQUATION</Text>
-        <CofmWaterfallSvg evalRes={evalRes} />
+        <CofmWaterfallSvg evalRes={evalRes} availWidth={svgAvailWidth} />
 
         {evalRes.terrainAssociations.length > 0 ? (
           <View style={styles.wrapRow}>
@@ -1863,7 +1984,7 @@ function Step4GlassBoxPane({
 
       {/* 3. TWO HIGH-VALUE 81ST MBCT BLIND-SPOT AUDITS (STANDOFF/KILL-BUDGET & CALL TRIAD/COUNTERFIRE) */}
       <View style={styles.endpointGrid}>
-        <View style={[styles.cardBox, { flex: 1 }]}>
+        <View style={[styles.cardBox, { flex: 1, minWidth: 260 }]}>
           <View style={styles.rowBetween}>
             <Text style={styles.kicker}>4B. ANTI-ARMOR STANDOFF & KILL-BUDGET</Text>
             <TacticalBadge
@@ -1881,7 +2002,7 @@ function Step4GlassBoxPane({
           <Text style={styles.bodyTxt}>{evalRes.killBudgetDetail}</Text>
         </View>
 
-        <View style={[styles.cardBox, { flex: 1 }]}>
+        <View style={[styles.cardBox, { flex: 1, minWidth: 260 }]}>
           <Text style={styles.kicker}>4C. ISV POSTURE, CALL TRIAD & COUNTERFIRE</Text>
           <Text style={styles.bodyTxt}>{`• ISV Posture: ${evalRes.isvSurvivabilityNote}`}</Text>
           <Text style={styles.bodyTxt}>{`• Obstacle Triad: ${evalRes.obstacleTriadNote}`}</Text>
@@ -1922,25 +2043,23 @@ function Step4GlassBoxPane({
             return (
               <View key={am.id} style={styles.ammoRow}>
                 <View style={styles.rowBetween}>
-                  <Text style={styles.boldWhiteTxt}>{am.label}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={styles.monoValTxt}>
-                      {am.isPercentageOnly
-                        ? `Start ${am.startAvailable}% → Burn -${am.burnedThisTurn}% → Rem ${am.remainingAfterTurn}% UBL`
-                        : `Start ${am.startAvailable} → Burn -${am.burnedThisTurn} → Rem ${am.remainingAfterTurn} ${am.unitLabel} (${am.remainingUblPct}% UBL)`}
-                    </Text>
-                    <TacticalBadge
-                      label={am.status}
-                      tone={
-                        am.status === 'GREEN'
-                          ? 'emerald'
-                          : am.status === 'AMBER'
-                            ? 'amber'
-                            : 'crimson'
-                      }
-                    />
-                  </View>
+                  <Text style={[styles.boldWhiteTxt, { flex: 1, minWidth: 160 }]}>{am.label}</Text>
+                  <TacticalBadge
+                    label={`${am.status} · ${am.remainingUblPct}% UBL`}
+                    tone={
+                      am.status === 'GREEN'
+                        ? 'emerald'
+                        : am.status === 'AMBER'
+                          ? 'amber'
+                          : 'crimson'
+                    }
+                  />
                 </View>
+                <Text style={styles.monoValTxt}>
+                  {am.isPercentageOnly
+                    ? `Start ${am.startAvailable}% → Burn -${am.burnedThisTurn}% → Rem ${am.remainingAfterTurn}% UBL`
+                    : `Start ${am.startAvailable} → Burn -${am.burnedThisTurn} → Rem ${am.remainingAfterTurn} ${am.unitLabel} (${am.remainingUblPct}% UBL)`}
+                </Text>
                 <View style={styles.progressTrack}>
                   <View
                     style={[
@@ -2040,7 +2159,11 @@ function Step4GlassBoxPane({
 
         <View style={styles.wrapRow}>
           <TacticalPillButton
-            label={`Apply Turn ${state.turnNumber} Attrition & Class V Burn → Step to Turn ${state.turnNumber + 1}`}
+            label={
+              isCompactMobile
+                ? `Apply Turn ${state.turnNumber} Attrition & Burn → Turn ${state.turnNumber + 1}`
+                : `Apply Turn ${state.turnNumber} Attrition & Class V Burn → Step to Turn ${state.turnNumber + 1}`
+            }
             ember
             style={{ flex: 1 }}
             onPress={() => {
@@ -2072,45 +2195,43 @@ function SavedLogArchivePane({
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.cardBox}>
-        <View style={styles.rowBetween}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.kicker}>
-              {`PERSISTENT OFFLINE MDMP WARGAME ARCHIVE (${savedLog.length} SAVED ASSESSMENTS)`}
-            </Text>
-            <Text style={styles.subDescTxt}>
-              Saved turns persist offline in local browser / device storage across MDMP COA wargaming sessions.
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <TacticalPillButton
-              label="Save Current Turn ★"
-              ember
-              onPress={() => {
-                const e = saveCurrentCofmAssessment();
-                triggerHaptic('success');
-                onToast(`Saved "${e.title}" to offline archive.`);
-              }}
-            />
-            {savedLog.length > 0 ? (
-              <>
-                <TacticalPillButton
-                  label="Copy Full Log ⎘"
-                  onPress={() => {
-                    copyTextCrossPlatform(exportFullChronologicalCofmLogText());
-                    triggerHaptic('success');
-                    onToast(`Copied all ${savedLog.length} chronological wargame turns to clipboard.`);
-                  }}
-                />
-                <TacticalPillButton
-                  label="Clear All"
-                  onPress={() => {
-                    clearAllSavedCofmEntries();
-                    onToast('Cleared saved COFM wargame archive.');
-                  }}
-                />
-              </>
-            ) : null}
-          </View>
+        <View style={{ gap: 2 }}>
+          <Text style={styles.kicker}>
+            {`PERSISTENT OFFLINE MDMP WARGAME ARCHIVE (${savedLog.length} SAVED ASSESSMENTS)`}
+          </Text>
+          <Text style={styles.subDescTxt}>
+            Saved turns persist offline in local browser / device storage across MDMP COA wargaming sessions.
+          </Text>
+        </View>
+        <View style={styles.wrapRow}>
+          <TacticalPillButton
+            label="Save Current Turn ★"
+            ember
+            onPress={() => {
+              const e = saveCurrentCofmAssessment();
+              triggerHaptic('success');
+              onToast(`Saved "${e.title}" to offline archive.`);
+            }}
+          />
+          {savedLog.length > 0 ? (
+            <>
+              <TacticalPillButton
+                label="Copy Full Log ⎘"
+                onPress={() => {
+                  copyTextCrossPlatform(exportFullChronologicalCofmLogText());
+                  triggerHaptic('success');
+                  onToast(`Copied all ${savedLog.length} chronological wargame turns to clipboard.`);
+                }}
+              />
+              <TacticalPillButton
+                label="Clear All"
+                onPress={() => {
+                  clearAllSavedCofmEntries();
+                  onToast('Cleared saved COFM wargame archive.');
+                }}
+              />
+            </>
+          ) : null}
         </View>
       </View>
 
@@ -2128,7 +2249,7 @@ function SavedLogArchivePane({
               <View style={styles.badgeRowWrap}>
                 <TacticalBadge label={`TURN ${entry.turnNumber} · ${entry.threatActor}`} tone="cyan" />
                 <TacticalBadge
-                  label={`${entry.verdict} · ${entry.ratioDisplay}`}
+                  label={`${entry.verdict} · ${entry.ratioDisplay.replace(/\s*\(Blue\s*:\s*Red\)/i, '').replace(/\s+/g, '')}`}
                   tone={
                     entry.verdict === 'FAVORABLE'
                       ? 'emerald'
@@ -2246,12 +2367,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: 6,
+  },
+  mobileHdrTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  mobileHdrPills: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 0,
+  },
+  compactHdrPill: {
+    paddingHorizontal: 8.5,
+    paddingVertical: 6.5,
+  },
+  modalTitleCompact: {
+    flex: 1,
+    color: '#ffffff',
+    fontSize: 15.2,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   badgeRowWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: 6,
   },
   modalTitle: {
@@ -2266,6 +2412,10 @@ const styles = StyleSheet.create({
   },
   stepTabBtn: {
     flexGrow: 1,
+  },
+  stepTabBtnCompact: {
+    paddingHorizontal: 8.5,
+    paddingVertical: 6.5,
   },
   toastBar: {
     paddingHorizontal: 12,
@@ -2319,6 +2469,7 @@ const styles = StyleSheet.create({
   wrapRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    maxWidth: '100%',
     gap: 6,
   },
   kicker: {
