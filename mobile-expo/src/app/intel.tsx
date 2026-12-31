@@ -106,6 +106,15 @@ export default function ThreatIntelScreen() {
     }, [primaryTab, quizOn, selectedUnitKey, selectedVehId])
   );
 
+  const roleCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: activeThreat.vehicles.length };
+    for (const v of activeThreat.vehicles) {
+      const rg = v.role_group || 'OTHER';
+      counts[rg] = (counts[rg] || 0) + 1;
+    }
+    return counts;
+  }, [activeThreat.vehicles]);
+
   const vehicles = useMemo((): VehicleRecord[] => {
     const base: VehicleRecord[] =
       vehCat === 'ALL'
@@ -114,7 +123,9 @@ export default function ThreatIntelScreen() {
     const q = vehQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter((v: VehicleRecord) =>
-      `${v.name} ${v.short_name} ${v.vismod_surrogate} ${v.primary_weapon}`.toLowerCase().includes(q)
+      `${v.id} ${v.name} ${v.short_name} ${v.vismod_surrogate} ${v.primary_weapon} ${v.role_badge} ${v.mission}`
+        .toLowerCase()
+        .includes(q)
     );
   }, [activeThreat.vehicles, vehCat, vehQuery]);
 
@@ -334,15 +345,15 @@ export default function ThreatIntelScreen() {
                 <TacticalGlassView variant="regular" borderRadius={18} style={{ marginBottom: 2 }} contentStyle={styles.toolbar}>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                     {[
-                      ['ALL', `All (${activeThreat.vehicles.length})`],
-                      ['ARMOR_IFV', 'Armor & IFV'],
-                      ['APC_MTZD', 'APC & Mtzd'],
-                      ['RECON_UAS', 'Recon & UAS'],
-                      ['FIRES_MRL', 'Artillery & MRL'],
-                      ['ADA_SHORAD', 'Air Defense'],
-                      ['C2_EW_RADAR', 'C2, EW & Radars'],
-                      ['ENGINEER', 'Engineers'],
-                      ['BLUE_81_MBCT', '81st MBCT Ref'],
+                      ['ALL', `All (${roleCounts.ALL || 0})`],
+                      ['ARMOR_IFV', `Armor & IFV (${roleCounts.ARMOR_IFV || 0})`],
+                      ['APC_MTZD', `APC & Mtzd (${roleCounts.APC_MTZD || 0})`],
+                      ['RECON_UAS', `Recon, Avn & UAS (${roleCounts.RECON_UAS || 0})`],
+                      ['FIRES_MRL', `Artillery & MRL (${roleCounts.FIRES_MRL || 0})`],
+                      ['ADA_SHORAD', `Air Defense (${roleCounts.ADA_SHORAD || 0})`],
+                      ['C2_EW_RADAR', `GSR, C2 & EW (${roleCounts.C2_EW_RADAR || 0})`],
+                      ['ENGINEER', `Engr, ARV & CSS (${roleCounts.ENGINEER || 0})`],
+                      ['BLUE_81_MBCT', `81st MBCT (${roleCounts.BLUE_81_MBCT || 0})`],
                     ].map(([id, lbl]) => (
                       <TacticalPillButton
                         key={id}
@@ -357,8 +368,8 @@ export default function ThreatIntelScreen() {
                     onChangeText={setVehQuery}
                     placeholder={
                       actor === 'OLVANA'
-                        ? 'Search ZTZ-99A, ZBD-04A, ZBL-08, PCL-181, HQ-17A…'
-                        : 'Search BMP-3, OSV, T-90, Paladin, EW…'
+                        ? 'Search ZTZ-99A, JY-17A GSR, FACS/ICP, WZ-19, CSZ-181, GCZ-112…'
+                        : 'Search SNAR-10M1 GSR, Ka-52, 1V152, Krasukha-4, T-90M, BAT-2…'
                     }
                     placeholderTextColor="#b4ad9f"
                     style={styles.search}

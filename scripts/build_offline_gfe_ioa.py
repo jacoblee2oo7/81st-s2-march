@@ -119,15 +119,18 @@ def build_s2ntc_data_pack() -> Path:
     ops = clean_catalog.get("officialOps") or []
     kts = clean_catalog.get("keyTerrain") or []
     nais = clean_catalog.get("quadrantNais") or []
+    dgf_vehs = clean_catalog.get("vehicles") or []
+    dgf_photos = sum(1 for v in dgf_vehs if str(v.get("image_uri") or "").startswith("data:image/webp;base64,"))
     olv_vehs = (olvana_pack or {}).get("vehicles") or []
-    olv_photos = sum(1 for v in olv_vehs if v.get("image_uri"))
+    olv_photos = sum(1 for v in olv_vehs if str(v.get("image_uri") or "").startswith("data:image/webp;base64,"))
 
     assert len(passes) == 45, f"Expected 45 passes in Build 21, got {len(passes)}"
     assert any(p.get("mgrs_8") == "11S NV 6415 0904" for p in passes), "Missing Red Pass 11S NV 6415 0904"
     assert len(ops) == 28, f"Expected 28 official OPs & COPs, got {len(ops)}"
     assert len(kts) == 21, f"Expected 21 Key Terrain K1-K21, got {len(kts)}"
     assert len(nais) == 60, f"Expected 60 NAIs, got {len(nais)}"
-    assert olv_photos == 35 and len(olv_vehs) == 35, f"Expected 35/35 Olvana WEG photos, got {olv_photos}/{len(olv_vehs)}"
+    assert dgf_photos == 68 and len(dgf_vehs) == 68, f"Expected 68/68 Donovia WEG photos, got {dgf_photos}/{len(dgf_vehs)}"
+    assert olv_photos == 53 and len(olv_vehs) == 53, f"Expected 53/53 Olvana WEG photos, got {olv_photos}/{len(olv_vehs)}"
 
     payload = {
         "format": IOA_FORMAT,
@@ -150,7 +153,7 @@ def build_s2ntc_data_pack() -> Path:
     out_s2ntc.write_bytes(gz_bytes)
     print(
         f"      Wrote {out_s2ntc.relative_to(COMPILER_ROOT)} "
-        f"({len(gz_bytes) / 1048576:.2f} MiB | passes={len(passes)} | ops={len(ops)} | kts={len(kts)} | nais={len(nais)} | opaaPhotos={olv_photos}/35)"
+        f"({len(gz_bytes) / 1048576:.2f} MiB | passes={len(passes)} | ops={len(ops)} | kts={len(kts)} | nais={len(nais)} | dgfPhotos={dgf_photos}/68 | opaaPhotos={olv_photos}/53)"
     )
     return out_s2ntc
 

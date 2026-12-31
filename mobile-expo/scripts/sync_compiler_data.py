@@ -4320,21 +4320,129 @@ export function sampleCofmOfflineDem(wx: number, wy: number): CofmDemSample {{
     out_ts_path.write_text(ts_src, encoding="utf-8")
 
 
+def merge_weg_staging_into_catalogs(
+    dgf_raw: list[dict[str, Any]],
+    olvana_pack: dict[str, Any],
+    olvana_pack_path: Path,
+    olvana_ts_path: Path,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Idempotently merge 36 official ODIN WEG GSR/Support vehicles + 4 photo fixes (#605/#610)."""
+    staging_path = COMPILER_ROOT / "data" / "weg_gsr_and_support_staging.json"
+    assert staging_path.is_file(), f"Missing WEG staging file: {staging_path}"
+    stg = json.loads(staging_path.read_text(encoding="utf-8"))
+    photo_fixes: dict[str, str] = stg.get("photoFixes") or {}
+    stg_donovia: list[dict[str, Any]] = stg.get("donoviaVehicles") or []
+    stg_olvana: list[dict[str, Any]] = stg.get("olvanaVehicles") or []
+
+    # 1. Donovia (50 -> 68 systems, 4 photo fixes -> 68/68 real WebP photos)
+    dgf_by_id: dict[str, dict[str, Any]] = {}
+    dgf_order: list[str] = []
+    for v in dgf_raw:
+        rec = dict(v)
+        vid = str(rec.get("id") or "")
+        if vid in photo_fixes and (not rec.get("image_uri") or str(rec.get("image_uri", "")).strip() == ""):
+            rec["image_uri"] = photo_fixes[vid]
+        elif vid in photo_fixes and not str(rec.get("image_uri", "")).startswith("data:image/webp;base64,"):
+            rec["image_uri"] = photo_fixes[vid]
+        dgf_by_id[vid] = rec
+        dgf_order.append(vid)
+
+    for v in stg_donovia:
+        rec = dict(v)
+        vid = str(rec["id"])
+        if vid not in dgf_by_id:
+            dgf_order.append(vid)
+        dgf_by_id[vid] = rec
+
+    dgf_merged = sanitize_odin_date_vehicles([dgf_by_id[vid] for vid in dgf_order])
+    assert len(dgf_merged) == 68, f"Expected 68 Donovia vehicles, got {len(dgf_merged)}"
+    missing_dgf_imgs = [v.get("id") for v in dgf_merged if not str(v.get("image_uri") or "").startswith("data:image/webp;base64,")]
+    assert not missing_dgf_imgs, f"Donovia vehicles missing WebP image_uri: {missing_dgf_imgs}"
+
+    # 2. Olvana (35 -> 53 systems, 53/53 real WebP photos, OPFOR before trailing BLUE_81_MBCT reference cards)
+    olv_existing = list(olvana_pack.get("vehicles") or [])
+    olv_by_id: dict[str, dict[str, Any]] = {}
+    olv_opfor_ids: list[str] = []
+    olv_blue_ids: list[str] = []
+    for v in olv_existing:
+        rec = dict(v)
+        vid = str(rec["id"])
+        if vid in photo_fixes and not str(rec.get("image_uri") or "").startswith("data:image/webp;base64,"):
+            rec["image_uri"] = photo_fixes[vid]
+        olv_by_id[vid] = rec
+        if str(rec.get("faction") or "").upper() == "BLUE" or rec.get("role_group") == "BLUE_81_MBCT":
+            olv_blue_ids.append(vid)
+        else:
+            olv_opfor_ids.append(vid)
+
+    for v in stg_olvana:
+        rec = dict(v)
+        vid = str(rec["id"])
+        if vid not in olv_by_id:
+            olv_opfor_ids.append(vid)
+        olv_by_id[vid] = rec
+
+    olv_merged = sanitize_odin_date_vehicles([olv_by_id[vid] for vid in (olv_opfor_ids + olv_blue_ids)])
+    assert len(olv_merged) == 53, f"Expected 53 Olvana vehicles, got {len(olv_merged)}"
+    missing_olv_imgs = [v.get("id") for v in olv_merged if not str(v.get("image_uri") or "").startswith("data:image/webp;base64,")]
+    assert not missing_olv_imgs, f"Olvana vehicles missing WebP image_uri: {missing_olv_imgs}"
+
+    updated_olvana_pack = dict(olvana_pack)
+    updated_olvana_pack["vehicles"] = olv_merged
+    updated_olvana_pack["hardwareCue"] = (
+        "ZTZ-99A · ZTQ-15 · ZBD-04A · ZBL-08 · PCL-181 · HQ-17A · JY-17A GSR · WZ-19 · CSZ-181"
+    )
+
+    # Persist updated data/odin_date_olvana_opaa_pack.json if changed
+    next_olv_json = json.dumps(updated_olvana_pack, indent=2, ensure_ascii=False) + "\n"
+    if olvana_pack_path.read_text(encoding="utf-8") != next_olv_json:
+        olvana_pack_path.write_text(next_olv_json, encoding="utf-8")
+
+    # Sync FALLBACK_OLVANA_PACK_CORE inside src/data/olvanaOpaaThreatPack.ts
+    if olvana_ts_path.is_file():
+        ts_text = olvana_ts_path.read_text(encoding="utf-8")
+        start_marker = "const FALLBACK_OLVANA_PACK_CORE = ("
+        end_marker = ") as unknown as OlvanaOpaaPack;"
+        s_idx = ts_text.find(start_marker)
+        e_idx = ts_text.find(end_marker)
+        assert s_idx > 0 and e_idx > s_idx, "Could not locate FALLBACK_OLVANA_PACK_CORE markers in olvanaOpaaThreatPack.ts"
+        core_json_literal = json.dumps(updated_olvana_pack, indent=2, ensure_ascii=False)
+        next_ts = (
+            ts_text[: s_idx + len(start_marker)]
+            + core_json_literal
+            + ts_text[e_idx:]
+        )
+        next_ts = next_ts.replace(
+            "fromCatalog.vehicles.length === FALLBACK_OLVANA_PACK_CORE.vehicles.length",
+            "fromCatalog.vehicles.length >= FALLBACK_OLVANA_PACK_CORE.vehicles.length",
+        )
+        if next_ts != ts_text:
+            olvana_ts_path.write_text(next_ts, encoding="utf-8")
+
+    return dgf_merged, updated_olvana_pack
+
+
 def main() -> None:
     verify_db_untouched()
-    print("[1/4] Loading Stage 1-2 IPB Compiler packs & ODIN DATE Olvana (OPAA) pack (read-only) ...")
+    print("[1/4] Loading Stage 1-2 IPB Compiler packs, ODIN DATE Olvana pack & 36-Vehicle WEG GSR/Support staging ...")
     et = json.loads((REPORTS_DIR / "northern_march_event_template.json").read_text(encoding="utf-8"))
     tp = json.loads((REPORTS_DIR / "northern_march_terrain_pack.json").read_text(encoding="utf-8"))
     sp = json.loads((REPORTS_DIR / "northern_march_study_pack.json").read_text(encoding="utf-8"))
     olvana_pack_path = COMPILER_ROOT / "data" / "odin_date_olvana_opaa_pack.json"
-    olvana_pack = json.loads(olvana_pack_path.read_text(encoding="utf-8"))
+    olvana_pack_raw = json.loads(olvana_pack_path.read_text(encoding="utf-8"))
+    olvana_ts_path = EXPO_ROOT / "src" / "data" / "olvanaOpaaThreatPack.ts"
 
     sample_fn = build_base_terrain_sampler(tp)
     passes = enrich_passes_with_local_xsec(et.get("pass_catalog") or [], sample_fn)
     doors = enrich_routes_with_elev_profile(et.get("northern_entry_doors") or [], sample_fn, is_door=True)
     msrs = enrich_routes_with_elev_profile(sp.get("msr_routes") or [], sample_fn, is_door=False)
     red_paas, red_enais = enrich_red_paas_and_enais(et.get("red_paas") or [], et.get("red_enemy_nais") or [])
-    dgf_vehicles = sanitize_odin_date_vehicles(sp.get("vehicles") or [])
+    dgf_vehicles, olvana_pack = merge_weg_staging_into_catalogs(
+        sp.get("vehicles") or [],
+        olvana_pack_raw,
+        olvana_pack_path,
+        olvana_ts_path,
+    )
 
     official_ops = sp.get("observation_posts") or []
     key_terrain = sp.get("key_terrain") or []

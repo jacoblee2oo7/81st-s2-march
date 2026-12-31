@@ -281,15 +281,21 @@ export const COFM_VECTOR_PRESETS: CofmVectorPreset[] = [
   },
   {
     id: 'PRESET_BROWN_BULL_RUN',
-    title: 'Brown / Barium Ridge → MSR Bull Run Spoiling Ambush',
+    title: 'Brown Pass & Cut (OP Brown) → MSR Bull Run / Greer DZ Spoiling Ambush',
     shortPill: 'Brown Pass → Bull Run',
-    corridorBadge: 'NORTH-EAST DEBOUCH · CRAG FLANK',
+    corridorBadge: 'CENTRAL-WEST FLANK · NAI 308 SPOILING AMBUSH',
     recommendedMission: 'HASTY_DEFENSE',
     recommendedObstacles: 'FASCAM_4HR',
-    origin: findKtPoint('K19', 555122, 3919354, 'K19 Salt & Pepper / Brown Shoulders'),
-    objective: findPassPoint('PASS_BARIUM', 554387, 3919568, 'Barium / Brown Pass Throat'),
+    origin: findPassPoint('PASS_BROWN_PASS', 534427, 3917671, 'Brown Pass & Brown Cut (OP Brown)'),
+    objective: makeCofmPointFromUtm(
+      536820,
+      3913850,
+      'MSR Bull Run / Greer DZ (NAI 308)',
+      'NAI:NAI 308',
+      '11S NV 3682 1385',
+    ),
     tacticalSummary:
-      'Dismounted 81st ISV Javelin & LUS teams exploit >18° Salt & Pepper crags (+81m ΔZ) into the 204m Barium/Brown Pass defile throat.',
+      'Dismounted 81st ISV Javelin, LUS & 81mm mortar teams exploit Brown Pass & Cut high ground (1,042m · 11S NV 3442 1767) into columns transiting MSR Bull Run & Greer DZ (NAI 308).',
   },
   {
     id: 'PRESET_K4_WHALE_GAP',

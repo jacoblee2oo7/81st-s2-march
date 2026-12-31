@@ -234,16 +234,16 @@ export default function HubScreen() {
             <ModuleGlassCard
               badge="THREAT & VISMOD ID"
               tone="crimson"
-              metric={actor === 'OLVANA' ? `${activeThreat.vehicles.length} ODIN Profiles` : '46 ODIN Photos'}
+              metric={`${activeThreat.vehicles.length} ODIN Profiles`}
               title={
                 actor === 'OLVANA'
-                  ? 'OPAA Vehicles, Weapons & NTC Vismods'
-                  : 'DGF Vehicles, Weapons & NTC Vismods'
+                  ? 'OPAA Vehicles, GSR/EW & NTC Vismods'
+                  : 'DGF Vehicles, GSR/EW & NTC Vismods'
               }
               desc={
                 actor === 'OLVANA'
-                  ? 'Side-by-side ODIN OPAA platforms (ZTZ-99A, ZTQ-15, ZBD-04A, ZBL-08, PCL-181, HQ-17A) & 11th ACR NTC Vismod surrogates, slope limits, and 81st Javelin (2.5 km) / TOW-2B (4.2 km) standoff bars.'
-                  : 'Side-by-side doctrinal DGF platforms & 11th ACR NTC Vismod surrogates (OSV, T-90 Vismod, MT-LB EW), slope limits, and 81st Javelin (2.5 km) / TOW-2B (4.2 km) standoff bars.'
+                  ? 'Official ODIN WEG OPAA profiles (ZTZ-99A, ZBD-04A, PCL-181, JY-17A / BS-903A GSR, FACS/ICP, CSZ-181 INEW, WZ-10/19, GCZ-112), 11th ACR Vismod surrogates, and 81st Javelin / TOW-2B standoff bars.'
+                  : 'Official ODIN WEG DGF profiles (T-90M, BMP-3M, SNAR-10M1 / PRP-4A GSR, 1V152 Kapustnik-B, Ka-52, Krasukha-4 / Pole-21E EW, BAT-2 / BREM-1), 11th ACR Vismods, and 81st standoff bars.'
               }
               pills={[
                 `${activeThreat.vehicles.length} Platforms`,
