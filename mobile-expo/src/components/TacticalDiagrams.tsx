@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -100,6 +101,14 @@ export function resolveWebEngineIframeSrc(baseUri: string, queryStr: string): st
     return `${resolvedBase}${resolvedBase.includes('?') ? '&' : '?'}${cleanQuery}`;
   }
   return `${baseUri}${baseUri.includes('?') ? '&' : '?'}${cleanQuery}`;
+}
+
+function useSandTableStageHeight(height: number, minDesktop = 410): number {
+  const { width } = useWindowDimensions();
+  if (Platform.OS === 'web' && width >= 900 && height >= 220) {
+    return Math.max(height, minDesktop);
+  }
+  return height;
 }
 
 export async function resolveHeadlessEngineUri(forceRefresh = false): Promise<string> {
@@ -413,7 +422,10 @@ export function Pass3dSandTableEmbed({
     </View>
   ) : null;
 
-  const wrapStyle = inFullscreenModal ? [styles.embedWrap, { flex: 1 }] : [styles.embedWrap, { height }];
+  const stageHeight = useSandTableStageHeight(height, 410);
+  const wrapStyle = inFullscreenModal
+    ? [styles.embedWrap, { flex: 1 }]
+    : [styles.embedWrap, { height: stageHeight }];
 
   if (Platform.OS === 'web') {
     const IframeTag = 'iframe' as any;
@@ -1078,7 +1090,10 @@ export function KeyTerrain3dSandTableEmbed({
     </View>
   ) : null;
 
-  const wrapStyle = inFullscreenModal ? [styles.embedWrap, { flex: 1 }] : [styles.embedWrap, { height }];
+  const stageHeight = useSandTableStageHeight(height, 410);
+  const wrapStyle = inFullscreenModal
+    ? [styles.embedWrap, { flex: 1 }]
+    : [styles.embedWrap, { height: stageHeight }];
 
   if (Platform.OS === 'web') {
     const IframeTag = 'iframe' as any;
@@ -2174,7 +2189,8 @@ export function Nai3dSandTableEmbed({
     </View>
   ) : null;
 
-  const viewportH = inFullscreenModal ? undefined : Math.max(220, height - 38);
+  const effectiveHeight = useSandTableStageHeight(height, 428);
+  const viewportH = inFullscreenModal ? undefined : Math.max(220, effectiveHeight - 38);
   const stageStyle = inFullscreenModal ? [styles.embedWrap, { flex: 1 }] : [styles.embedWrap, { height: viewportH }];
 
   if (Platform.OS === 'web') {
@@ -2738,7 +2754,8 @@ export function RouteOrBowl3dSandTableEmbed({
     </View>
   ) : null;
 
-  const viewportH = inFullscreenModal ? undefined : Math.max(220, height - 38);
+  const effectiveHeight = useSandTableStageHeight(height, 428);
+  const viewportH = inFullscreenModal ? undefined : Math.max(220, effectiveHeight - 38);
   const stageStyle = inFullscreenModal ? [styles.embedWrap, { flex: 1 }] : [styles.embedWrap, { height: viewportH }];
 
   if (Platform.OS === 'web') {

@@ -332,20 +332,29 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     flex-direction: column;
     background: #1a1714;
     padding: 6px;
+    box-sizing: border-box;
+    overflow: hidden;
   }
   html.expo-pass3d-only #expoPass3dFullHost {
     display: flex !important;
   }
   #expoPass3dFullHost .p3d-card {
-    flex: 1 1 auto;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    height: 100% !important;
     margin: 0 !important;
     background: transparent !important;
     border: none !important;
     padding: 2px !important;
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
   }
   #expoPass3dFullHost .p3d-bar {
+    flex: 0 0 auto !important;
     gap: 3px !important;
     overflow-x: auto !important;
   }
@@ -360,17 +369,146 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     text-align: center !important;
   }
   #expoPass3dFullHost .p3d-canvas-wrap {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    position: relative !important;
   }
-  #expoPass3dFullHost .p3d-canvas {
+  #expoPass3dFullHost .p3d-canvas,
+  #expoPass3dFullHost .p3d-card.study-lg .p3d-canvas {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
     height: 100% !important;
+    display: block !important;
+  }
+  #expoPass3dFullHost .p3d-hint {
+    flex: 0 0 auto !important;
   }
   #expoPass3dFullHost .p3d-expand-btn {
     display: none !important;
   }
   html.expo-3d-immersive #expoPass3dFullHost {
     padding: 0 !important;
+  }
+
+  /* High-Contrast Smoked Tactical Obsidian Right-Click Context Menu (>= 7:1 over pale desert topo) */
+  .ctx-menu,
+  #appShell .ctx-menu,
+  #appShell[data-ui-theme="vellum"] .ctx-menu,
+  #appShell[data-apple-glass="1"] .ctx-menu {
+    background: rgba(18, 16, 13, 0.95) !important;
+    backdrop-filter: blur(16px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+    border: 1px solid rgba(245, 158, 11, 0.42) !important;
+    border-radius: 10px !important;
+    padding: 6px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06) inset !important;
+    min-width: 248px !important;
+    max-width: 320px !important;
+    color: #F5F5F4 !important;
+  }
+  .ctx-menu .ctx-hdr {
+    padding: 7px 10px !important;
+    border-bottom: 1px solid rgba(245, 158, 11, 0.24) !important;
+    margin-bottom: 4px !important;
+    background: rgba(255, 255, 255, 0.035) !important;
+    border-radius: 6px 6px 2px 2px !important;
+  }
+  .ctx-menu .ctx-hdr-title {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #FFFBEB !important;
+    line-height: 1.28 !important;
+    letter-spacing: 0.01em !important;
+  }
+  .ctx-menu .ctx-mgrs-accent {
+    color: #F59E0B !important;
+    font-family: var(--mono, ui-monospace, Menlo, monospace) !important;
+    font-weight: 800 !important;
+  }
+  .ctx-menu .ctx-hdr-sub {
+    font-family: var(--mono, ui-monospace, Menlo, monospace) !important;
+    font-size: 11.2px !important;
+    font-weight: 600 !important;
+    color: #D6D3D1 !important;
+    margin-top: 2.5px !important;
+    line-height: 1.25 !important;
+  }
+  .ctx-menu .ctx-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    color: #F5F5F4 !important;
+    padding: 6.5px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+  }
+  .ctx-menu .ctx-item:hover,
+  .ctx-menu .ctx-item:focus-visible {
+    background: rgba(245, 158, 11, 0.18) !important;
+    border-color: rgba(245, 158, 11, 0.36) !important;
+    color: #FFFBEB !important;
+  }
+  .ctx-menu .ctx-hint {
+    font-family: var(--mono, ui-monospace, Menlo, monospace) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #E7E5E4 !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 5px !important;
+    padding: 1.5px 6.5px !important;
+    line-height: 1.2 !important;
+    flex-shrink: 0 !important;
+  }
+  .ctx-menu .ctx-item.danger {
+    color: #FCA5A5 !important;
+  }
+  .ctx-menu .ctx-item.danger .ctx-hint {
+    color: #FECACA !important;
+    background: rgba(239, 68, 68, 0.18) !important;
+    border-color: rgba(239, 68, 68, 0.42) !important;
+  }
+  .ctx-menu .ctx-item.danger:hover,
+  .ctx-menu .ctx-item.danger:focus-visible {
+    background: rgba(239, 68, 68, 0.22) !important;
+    border-color: rgba(239, 68, 68, 0.54) !important;
+    color: #FEE2E2 !important;
+  }
+  .ctx-menu .ctx-item.emerald {
+    color: #6EE7B7 !important;
+  }
+  .ctx-menu .ctx-item.emerald .ctx-hint {
+    color: #A7F3D0 !important;
+    background: rgba(16, 185, 129, 0.18) !important;
+    border-color: rgba(16, 185, 129, 0.42) !important;
+  }
+  .ctx-menu .ctx-item.emerald:hover,
+  .ctx-menu .ctx-item.emerald:focus-visible {
+    background: rgba(16, 185, 129, 0.22) !important;
+    border-color: rgba(16, 185, 129, 0.54) !important;
+    color: #D1FAE5 !important;
+  }
+  .ctx-menu .ctx-sep {
+    height: 1px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    margin: 4px 4px !important;
+  }
+  html.expo-headless-map .toast {
+    background: rgba(18, 16, 13, 0.94) !important;
+    color: #FFFBEB !important;
+    border: 1px solid rgba(245, 158, 11, 0.45) !important;
+    border-radius: 8px !important;
+    bottom: calc(var(--expo-bottom-reserve, 180px) + 12px) !important;
   }
 </style>
 <script>
@@ -420,9 +558,38 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
   let _activeKt3dCtrl = null;
   let _activeNai3dCtrl = null;
   let _activeRoute3dCtrl = null;
+  let _lastStandaloneSpec = null;
+  let _hostResizeObs = null;
+
+  function attachStandaloneResizeObserver(host) {
+    if (!host || typeof ResizeObserver !== "function") return;
+    if (_hostResizeObs) {
+      try { _hostResizeObs.disconnect(); } catch (_) {}
+    }
+    _hostResizeObs = new ResizeObserver(() => {
+      const ctrl = _activePass3dCtrl || _activeKt3dCtrl || _activeNai3dCtrl || _activeRoute3dCtrl;
+      if (ctrl && typeof ctrl.drawNow === "function") {
+        requestAnimationFrame(() => ctrl.drawNow());
+      }
+    });
+    _hostResizeObs.observe(host);
+  }
+
+  window.__onHiLidarPatchesHydrated = function () {
+    if (window.__extPass3d && typeof window.__extPass3d.clear3dMeshCaches === "function") {
+      window.__extPass3d.clear3dMeshCaches();
+    }
+    if (!document.documentElement.classList.contains("expo-pass3d-only") || !_lastStandaloneSpec) return;
+    const spec = _lastStandaloneSpec;
+    if (spec.kind === "pass") mountStandalonePass3d(spec.id);
+    else if (spec.kind === "kt") mountStandaloneKt3d(spec.id, spec.opts);
+    else if (spec.kind === "nai") mountStandaloneNai3d(spec.id, spec.opts);
+    else if (spec.kind === "route") mountStandaloneRoute3d(spec.id, spec.opts);
+  };
 
   function mountStandalonePass3d(passIdOrName) {
     if (!window.__extPass3d || typeof window.resolvePassProfile !== "function") return;
+    _lastStandaloneSpec = { kind: "pass", id: passIdOrName };
     let host = document.getElementById("expoPass3dFullHost");
     if (!host) {
       host = document.createElement("div");
@@ -431,17 +598,20 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     }
     const prof = window.resolvePassProfile(passIdOrName) || window.resolvePassProfile("PASS_BARIUM");
     if (prof) {
+      _activeKt3dCtrl = null; _activeNai3dCtrl = null; _activeRoute3dCtrl = null;
       _activePass3dCtrl = window.__extPass3d.mountInteractivePass3dCard(host, prof, { large: true });
       host.querySelectorAll(".p3d-pill").forEach((btn) => {
         if ((btn.textContent || "").trim() === "2D Route") {
           btn.textContent = "2D";
         }
       });
+      attachStandaloneResizeObserver(host);
     }
   }
 
   function mountStandaloneKt3d(ktId, opts) {
     if (!window.__extPass3d || typeof window.resolveKeyTerrain !== "function") return;
+    _lastStandaloneSpec = { kind: "kt", id: ktId, opts };
     let host = document.getElementById("expoPass3dFullHost");
     if (!host) {
       host = document.createElement("div");
@@ -450,42 +620,50 @@ NATIVE_EXPO_BRIDGE_INJECTION = r"""
     }
     const kt = window.resolveKeyTerrain(ktId) || window.resolveKeyTerrain("K8");
     if (kt && typeof window.__extPass3d.mountInteractiveKeyTerrain3dCard === "function") {
+      _activePass3dCtrl = null; _activeNai3dCtrl = null; _activeRoute3dCtrl = null;
       _activeKt3dCtrl = window.__extPass3d.mountInteractiveKeyTerrain3dCard(
         host,
         kt,
         Object.assign({ large: true }, opts || {})
       );
+      attachStandaloneResizeObserver(host);
     }
   }
 
   function mountStandaloneNai3d(naiKey, opts) {
     if (!window.__extPass3d || typeof window.__extPass3d.mountInteractiveNai3dCard !== "function") return;
+    _lastStandaloneSpec = { kind: "nai", id: naiKey, opts };
     let host = document.getElementById("expoPass3dFullHost");
     if (!host) {
       host = document.createElement("div");
       host.id = "expoPass3dFullHost";
       (document.getElementById("appShell") || document.body).appendChild(host);
     }
+    _activePass3dCtrl = null; _activeKt3dCtrl = null; _activeRoute3dCtrl = null;
     _activeNai3dCtrl = window.__extPass3d.mountInteractiveNai3dCard(
       host,
       naiKey || "QNAI:NAI 204",
       Object.assign({ large: true, inExpandedModal: true }, opts || {})
     );
+    attachStandaloneResizeObserver(host);
   }
 
   function mountStandaloneRoute3d(routeKey, opts) {
     if (!window.__extPass3d || typeof window.__extPass3d.mountInteractiveRouteOrBowl3dCard !== "function") return;
+    _lastStandaloneSpec = { kind: "route", id: routeKey, opts };
     let host = document.getElementById("expoPass3dFullHost");
     if (!host) {
       host = document.createElement("div");
       host.id = "expoPass3dFullHost";
       (document.getElementById("appShell") || document.body).appendChild(host);
     }
+    _activePass3dCtrl = null; _activeKt3dCtrl = null; _activeNai3dCtrl = null;
     _activeRoute3dCtrl = window.__extPass3d.mountInteractiveRouteOrBowl3dCard(
       host,
       routeKey || "MSR:RTE_EAST_OUTLET_TO_OPFOR_WASH",
       Object.assign({ large: true, inExpandedModal: true }, opts || {})
     );
+    attachStandaloneResizeObserver(host);
   }
 
   let storyOpen = false;
@@ -2956,6 +3134,385 @@ def patch_mobile_html_for_opaa_engine(mob_src: str) -> str:
         (
             """        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. TC 7-100.2 2D FORMATIONS`, 12, fy + 16);""",
             """        ec.fillText(`NAD83 UTM 11S | CENTER: ${utmToMgrs8(cam.cx, cam.cy)} | 1. CALL -> 2. 2m/4m LiDAR -> 3. ${window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" ? "ATP 7-100.3 FIVE-SPACE" : "TC 7-100.2 2D FORMATIONS"}`, 12, fy + 16);""",
+        ),
+        # Widescreen 3D Sand-Table aspect clamp (Math.min(W - padSide*2, H * 1.45)) & bottom HUD clearance across all 4 3D renderers
+        (
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 18) * dpr, padBot = (isTallPortraitFs ? 28 : 10) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(camState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const baseScale = Math.min(
+      (W - padSide * 2) / Math.max(160, uMax - uMin),
+      (H - padTop - padBot) / Math.max(110, vMax - vMin)
+    ) * portraitBoost;""",
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 26) * dpr, padBot = (isTallPortraitFs ? 44 : 42) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(camState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const fitW = Math.min(W - padSide * 2, H * 1.45);
+    const baseScale = Math.min(
+      fitW / Math.max(160, uMax - uMin),
+      (H - padTop - padBot) / Math.max(110, vMax - vMin)
+    ) * portraitBoost;""",
+        ),
+        (
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 18) * dpr, padBot = (isTallPortraitFs ? 28 : 10) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const baseScale = Math.min(
+      (W - padSide * 2) / Math.max(200, uMax - uMin),
+      (H - padTop - padBot) / Math.max(120, vMax - vMin)
+    ) * portraitBoost;
+    const scale = baseScale * zoomMult;
+    const fLx = Number(viewState.focusLx || 0), fLy = Number(viewState.focusLy || 0);
+    const fZ = (fLx !== 0 || fLy !== 0) ? mesh.sampleLocalE(fLx, fLy) : midE;
+    const fRx = fLx * cosY - fLy * sinY;
+    const fDepth = fLx * sinY + fLy * cosY;
+    const baseCx = W * 0.5 - ((uMin + uMax) * 0.5) * baseScale;
+    const baseCy = padTop + ((H - padTop - padBot) * 0.5) - ((vMin + vMax) * 0.5) * baseScale;
+    const blendF = Math.min(1.0, Math.max(0.0, (zoomMult - 1.0) / 0.65));
+    const cxScr = (1 - blendF) * (baseCx - fRx * scale) + blendF * (W * 0.5 - fRx * scale);
+    const cyScr = (1 - blendF) * (baseCy + fDepth * sinP * scale) + blendF * (H * 0.50 + fDepth * sinP * scale + (fZ - midE) * exag * cosP * scale);
+
+    const proj = (lx, ly, z) => {
+      const rx = lx * cosY - ly * sinY;
+      const depth = lx * sinY + ly * cosY;
+      return [cxScr + rx * scale, cyScr - depth * sinP * scale - (z - midE) * exag * cosP * scale];
+    };
+
+    const vx = new Float32Array(gw * gw);
+    const vy = new Float32Array(gw * gw);
+    for (let j = 0; j < gw; j++) {
+      const ly = -halfM + j * cellM;
+      for (let i = 0; i < gw; i++) {
+        const lx = -halfM + i * cellM;
+        const idx = j * gw + i;
+        const rx = lx * cosY - ly * sinY;
+        const depth = lx * sinY + ly * cosY;
+        vx[idx] = cxScr + rx * scale;
+        vy[idx] = cyScr - depth * sinP * scale - (elev[idx] - midE) * exag * cosP * scale;
+      }
+    }
+
+    const minorStep = (viewState.hdCut || zoomMult >= 2.3) ? 5.0 : 10.0;""",
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 26) * dpr, padBot = (isTallPortraitFs ? 44 : 42) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const fitW = Math.min(W - padSide * 2, H * 1.45);
+    const baseScale = Math.min(
+      fitW / Math.max(200, uMax - uMin),
+      (H - padTop - padBot) / Math.max(120, vMax - vMin)
+    ) * portraitBoost;
+    const scale = baseScale * zoomMult;
+    const fLx = Number(viewState.focusLx || 0), fLy = Number(viewState.focusLy || 0);
+    const fZ = (fLx !== 0 || fLy !== 0) ? mesh.sampleLocalE(fLx, fLy) : midE;
+    const fRx = fLx * cosY - fLy * sinY;
+    const fDepth = fLx * sinY + fLy * cosY;
+    const baseCx = W * 0.5 - ((uMin + uMax) * 0.5) * baseScale;
+    const baseCy = padTop + ((H - padTop - padBot) * 0.5) - ((vMin + vMax) * 0.5) * baseScale;
+    const blendF = Math.min(1.0, Math.max(0.0, (zoomMult - 1.0) / 0.65));
+    const cxScr = (1 - blendF) * (baseCx - fRx * scale) + blendF * (W * 0.5 - fRx * scale);
+    const cyScr = (1 - blendF) * (baseCy + fDepth * sinP * scale) + blendF * (H * 0.50 + fDepth * sinP * scale + (fZ - midE) * exag * cosP * scale);
+
+    const proj = (lx, ly, z) => {
+      const rx = lx * cosY - ly * sinY;
+      const depth = lx * sinY + ly * cosY;
+      return [cxScr + rx * scale, cyScr - depth * sinP * scale - (z - midE) * exag * cosP * scale];
+    };
+
+    const vx = new Float32Array(gw * gw);
+    const vy = new Float32Array(gw * gw);
+    for (let j = 0; j < gw; j++) {
+      const ly = -halfM + j * cellM;
+      for (let i = 0; i < gw; i++) {
+        const lx = -halfM + i * cellM;
+        const idx = j * gw + i;
+        const rx = lx * cosY - ly * sinY;
+        const depth = lx * sinY + ly * cosY;
+        vx[idx] = cxScr + rx * scale;
+        vy[idx] = cyScr - depth * sinP * scale - (elev[idx] - midE) * exag * cosP * scale;
+      }
+    }
+
+    const minorStep = (viewState.hdCut || zoomMult >= 2.3) ? 5.0 : 10.0;""",
+        ),
+        (
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 18) * dpr, padBot = (isTallPortraitFs ? 28 : 10) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const baseScale = Math.min(
+      (W - padSide * 2) / Math.max(200, uMax - uMin),
+      (H - padTop - padBot) / Math.max(120, vMax - vMin)
+    ) * portraitBoost;
+    const scale = baseScale * zoomMult;
+    const fLx = Number(viewState.focusLx || 0), fLy = Number(viewState.focusLy || 0);
+    const fZ = (fLx !== 0 || fLy !== 0) ? mesh.sampleLocalE(fLx, fLy) : midE;
+    const fRx = fLx * cosY - fLy * sinY;
+    const fDepth = fLx * sinY + fLy * cosY;
+    const baseCx = W * 0.5 - ((uMin + uMax) * 0.5) * baseScale;
+    const baseCy = padTop + ((H - padTop - padBot) * 0.5) - ((vMin + vMax) * 0.5) * baseScale;
+    const blendF = Math.min(1.0, Math.max(0.0, (zoomMult - 1.0) / 0.65));
+    const cxScr = (1 - blendF) * (baseCx - fRx * scale) + blendF * (W * 0.5 - fRx * scale);
+    const cyScr = (1 - blendF) * (baseCy + fDepth * sinP * scale) + blendF * (H * 0.50 + fDepth * sinP * scale + (fZ - midE) * exag * cosP * scale);
+
+    const proj = (lx, ly, z) => {
+      const rx = lx * cosY - ly * sinY;
+      const depth = lx * sinY + ly * cosY;
+      return [cxScr + rx * scale, cyScr - depth * sinP * scale - (z - midE) * exag * cosP * scale];
+    };
+
+    const vx = new Float32Array(gw * gw);
+    const vy = new Float32Array(gw * gw);
+    for (let j = 0; j < gw; j++) {
+      const ly = -halfM + j * cellM;
+      for (let i = 0; i < gw; i++) {
+        const lx = -halfM + i * cellM;
+        const idx = j * gw + i;
+        const rx = lx * cosY - ly * sinY;
+        const depth = lx * sinY + ly * cosY;
+        vx[idx] = cxScr + rx * scale;
+        vy[idx] = cyScr - depth * sinP * scale - (elev[idx] - midE) * exag * cosP * scale;
+      }
+    }
+
+    const minorStep = (viewState.hdCut || zoomMult >= 2.2) ? 5.0 : 10.0;""",
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 26) * dpr, padBot = (isTallPortraitFs ? 44 : 42) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const fitW = Math.min(W - padSide * 2, H * 1.45);
+    const baseScale = Math.min(
+      fitW / Math.max(200, uMax - uMin),
+      (H - padTop - padBot) / Math.max(120, vMax - vMin)
+    ) * portraitBoost;
+    const scale = baseScale * zoomMult;
+    const fLx = Number(viewState.focusLx || 0), fLy = Number(viewState.focusLy || 0);
+    const fZ = (fLx !== 0 || fLy !== 0) ? mesh.sampleLocalE(fLx, fLy) : midE;
+    const fRx = fLx * cosY - fLy * sinY;
+    const fDepth = fLx * sinY + fLy * cosY;
+    const baseCx = W * 0.5 - ((uMin + uMax) * 0.5) * baseScale;
+    const baseCy = padTop + ((H - padTop - padBot) * 0.5) - ((vMin + vMax) * 0.5) * baseScale;
+    const blendF = Math.min(1.0, Math.max(0.0, (zoomMult - 1.0) / 0.65));
+    const cxScr = (1 - blendF) * (baseCx - fRx * scale) + blendF * (W * 0.5 - fRx * scale);
+    const cyScr = (1 - blendF) * (baseCy + fDepth * sinP * scale) + blendF * (H * 0.50 + fDepth * sinP * scale + (fZ - midE) * exag * cosP * scale);
+
+    const proj = (lx, ly, z) => {
+      const rx = lx * cosY - ly * sinY;
+      const depth = lx * sinY + ly * cosY;
+      return [cxScr + rx * scale, cyScr - depth * sinP * scale - (z - midE) * exag * cosP * scale];
+    };
+
+    const vx = new Float32Array(gw * gw);
+    const vy = new Float32Array(gw * gw);
+    for (let j = 0; j < gw; j++) {
+      const ly = -halfM + j * cellM;
+      for (let i = 0; i < gw; i++) {
+        const lx = -halfM + i * cellM;
+        const idx = j * gw + i;
+        const rx = lx * cosY - ly * sinY;
+        const depth = lx * sinY + ly * cosY;
+        vx[idx] = cxScr + rx * scale;
+        vy[idx] = cyScr - depth * sinP * scale - (elev[idx] - midE) * exag * cosP * scale;
+      }
+    }
+
+    const minorStep = (viewState.hdCut || zoomMult >= 2.2) ? 5.0 : 10.0;""",
+        ),
+        (
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 18) * dpr, padBot = (isTallPortraitFs ? 28 : 10) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const baseScale = Math.min((W - padSide * 2) / Math.max(200, uMax - uMin), (H - padTop - padBot) / Math.max(120, vMax - vMin)) * portraitBoost;""",
+            """    const isTallPortraitFs = H > W * 1.28 && cssH >= 300;
+    const padTop = (isTallPortraitFs ? 68 : 26) * dpr, padBot = (isTallPortraitFs ? 44 : 42) * dpr, padSide = 10 * dpr;
+    const zoomMult = Math.max(0.65, Math.min(6.0, Number(viewState.zoomMult || 1.0)));
+    const portraitBoost = (H > W * 1.18) ? Math.min(1.26, Math.pow(H / Math.max(1, W), 0.30)) : 1.0;
+    const fitW = Math.min(W - padSide * 2, H * 1.45);
+    const baseScale = Math.min(fitW / Math.max(200, uMax - uMin), (H - padTop - padBot) / Math.max(120, vMax - vMin)) * portraitBoost;""",
+        ),
+        # Export clear3dMeshCaches & refresh standalone 3D embeds when high-res LiDAR patches hydrate + clamp DEM perimeter smoothly
+        (
+            """    mountInteractiveRouteOrBowl3dCard,
+    openExpanded3dTheatre,
+  };""",
+            """    mountInteractiveRouteOrBowl3dCard,
+    openExpanded3dTheatre,
+    clear3dMeshCaches: function () {
+      _geomCache.clear();
+      _meshCache.clear();
+      _ktMeshCache.clear();
+      _naiMeshCache.clear();
+      _routeMeshCache.clear();
+    },
+  };""",
+        ),
+        (
+            """          if (typeof invalidateFineViewportCaches === "function") invalidateFineViewportCaches();
+          if (typeof renderFrame === "function") renderFrame();""",
+            """          if (typeof invalidateFineViewportCaches === "function") invalidateFineViewportCaches();
+          if (typeof window.__onHiLidarPatchesHydrated === "function") window.__onHiLidarPatchesHydrated();
+          if (typeof renderFrame === "function") renderFrame();""",
+        ),
+        (
+            """        const fx = ((ux - TG.xmin) / (TG.xmax - TG.xmin)) * (TG.nx - 1);
+        const fy = ((TG.ymax - uy) / (TG.ymax - TG.ymin)) * (TG.ny - 1); // north-up
+        if (fx < 0 || fx > TG.nx - 1 || fy < 0 || fy > TG.ny - 1) {
+          return { elevM: 760, slopeDeg: 4, surfIdx: 1, surfLabel: `Outside ${TG.cellM}m Grid`, dust: 0.22, distMsrM: 2500, valid: false };
+        }""",
+            """        const rawFx = ((ux - TG.xmin) / (TG.xmax - TG.xmin)) * (TG.nx - 1);
+        const rawFy = ((TG.ymax - uy) / (TG.ymax - TG.ymin)) * (TG.ny - 1); // north-up
+        const fx = Math.max(0, Math.min(TG.nx - 1, rawFx));
+        const fy = Math.max(0, Math.min(TG.ny - 1, rawFy));""",
+        ),
+        # Smoked Obsidian Right-Click Context Menu: #F59E0B MGRS accent, OLVANA text aliasing, 10px viewport edge clamp & 3D stationary right-click
+        (
+            """      function openContextMenu(clientX, clientY, title, subtitle, items) {
+        const menu = document.getElementById("ctxMenu");
+        if (!menu) return;
+        menu.innerHTML = "";
+        const hdr = document.createElement("div");
+        hdr.className = "ctx-hdr";
+        hdr.innerHTML =
+          `<div class="ctx-hdr-title">${escHtml(title)}</div>` +
+          (subtitle ? `<div class="ctx-hdr-sub">${escHtml(subtitle)}</div>` : "");
+        menu.appendChild(hdr);
+
+        items.forEach((it) => {
+          if (it.sep) {
+            const sep = document.createElement("div");
+            sep.className = "ctx-sep";
+            menu.appendChild(sep);
+            return;
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ctx-item" + (it.cls ? " " + it.cls : "");
+          if (it.actionId) btn.dataset.ctxAction = it.actionId;
+          btn.innerHTML = `<span>${escHtml(it.label)}</span>` + (it.hint ? `<span class="ctx-hint">${escHtml(it.hint)}</span>` : "");
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            closeContextMenu();
+            if (typeof it.onClick === "function") it.onClick();
+          });
+          menu.appendChild(btn);
+        });
+
+        menu.style.display = "block";
+        menu.style.left = "0px";
+        menu.style.top = "0px";
+        const mw = menu.offsetWidth || 230;
+        const mh = menu.offsetHeight || 180;
+        const x = Math.max(8, Math.min(window.innerWidth - mw - 8, Number(clientX || 0)));
+        const y = Math.max(8, Math.min(window.innerHeight - mh - 8, Number(clientY || 0)));
+        menu.style.left = x + "px";
+        menu.style.top = y + "px";
+      }""",
+            """      window.__openCanvasContextMenuBridge = function (clientX, clientY, sx, sy) {
+        return openCanvasContextMenu(clientX, clientY, sx, sy);
+      };
+      function openContextMenu(clientX, clientY, title, subtitle, items) {
+        const menu = document.getElementById("ctxMenu");
+        if (!menu) return;
+        const _alCtx = (s) => (s && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
+          ? window.__aliasThreatText(s, "OLVANA")
+          : String(s || "");
+        const cleanTitle = _alCtx(title);
+        const cleanSub = subtitle ? _alCtx(subtitle) : "";
+        const fmtTitleHtml = escHtml(cleanTitle).replace(
+          /\\b(11S\\s+[A-Z]{2}\\s+\\d{4}\\s+\\d{4})\\b/g,
+          '<span class="ctx-mgrs-accent">$1</span>'
+        );
+        menu.innerHTML = "";
+        const hdr = document.createElement("div");
+        hdr.className = "ctx-hdr";
+        hdr.innerHTML =
+          `<div class="ctx-hdr-title">${fmtTitleHtml}</div>` +
+          (cleanSub ? `<div class="ctx-hdr-sub">${escHtml(cleanSub)}</div>` : "");
+        menu.appendChild(hdr);
+
+        items.forEach((it) => {
+          if (it.sep) {
+            const sep = document.createElement("div");
+            sep.className = "ctx-sep";
+            menu.appendChild(sep);
+            return;
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ctx-item" + (it.cls ? " " + it.cls : "");
+          if (it.actionId) btn.dataset.ctxAction = it.actionId;
+          const lblTxt = _alCtx(it.label);
+          btn.innerHTML = `<span>${escHtml(lblTxt)}</span>` + (it.hint ? `<span class="ctx-hint">${escHtml(it.hint)}</span>` : "");
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            closeContextMenu();
+            if (typeof it.onClick === "function") it.onClick();
+          });
+          menu.appendChild(btn);
+        });
+
+        menu.style.display = "block";
+        menu.style.left = "0px";
+        menu.style.top = "0px";
+        const mw = menu.offsetWidth || 256;
+        const mh = menu.offsetHeight || 220;
+        const isExpoMap = document.documentElement.classList.contains("expo-headless-map");
+        let minY = 10;
+        let botPad = 10;
+        if (isExpoMap) {
+          const rootCs = getComputedStyle(document.documentElement);
+          const topRes = parseFloat(rootCs.getPropertyValue("--expo-top-reserve")) || 104;
+          const botRes = parseFloat(rootCs.getPropertyValue("--expo-bottom-reserve")) || 184;
+          if (window.innerHeight - topRes - botRes >= mh + 8) {
+            minY = Math.max(10, Math.round(topRes));
+            botPad = Math.max(10, Math.round(botRes));
+          }
+        }
+        const maxX = Math.max(10, window.innerWidth - mw - 10);
+        const maxY = Math.max(minY, window.innerHeight - mh - botPad);
+        const x = Math.max(10, Math.min(maxX, Number(clientX || 0)));
+        const y = Math.max(minY, Math.min(maxY, Number(clientY || 0)));
+        menu.style.left = x + "px";
+        menu.style.top = y + "px";
+      }""",
+        ),
+        (
+            """    hudCvs.addEventListener("contextmenu", (ev) => {
+      if (st3d.active) ev.preventDefault();
+    });""",
+            """    hudCvs.addEventListener("contextmenu", (ev) => {
+      if (!st3d.active) return;
+      ev.preventDefault();
+      if ((st3d.mouseDrag && st3d.mouseDrag.moved) || (st3d._lastRightDragMovedAt && performance.now() - st3d._lastRightDragMovedAt < 220)) {
+        return;
+      }
+      if (st3d.mouseDrag && !st3d.mouseDrag.moved) {
+        st3d.mouseDrag = null;
+      }
+      const rect = hudCvs.getBoundingClientRect();
+      if (typeof window.__openCanvasContextMenuBridge === "function") {
+        window.__openCanvasContextMenuBridge(ev.clientX, ev.clientY, ev.clientX - rect.left, ev.clientY - rect.top);
+      }
+    });""",
+        ),
+        (
+            """    window.addEventListener("mouseup", () => {
+      if (!st3d.active || !st3d.mouseDrag) return;
+      const eng = getEng();
+      const md = st3d.mouseDrag;
+      st3d.mouseDrag = null;""",
+            """    window.addEventListener("mouseup", () => {
+      if (!st3d.active || !st3d.mouseDrag) return;
+      const eng = getEng();
+      const md = st3d.mouseDrag;
+      if (md.mode === "orbit" && md.moved) {
+        st3d._lastRightDragMovedAt = performance.now();
+      }
+      st3d.mouseDrag = null;""",
         ),
     ]
     out = mob_src
