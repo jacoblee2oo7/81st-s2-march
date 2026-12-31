@@ -16,6 +16,13 @@ import {
 
 export type CofmDomainId = 'ARMOR_AT' | 'INF_MANEUVER' | 'INDIRECT_FIRES' | 'UAS_EW';
 export type CofmEchelonTag = 'BATTALION' | 'COMPANY' | 'BATTERY' | 'PLATOON' | 'SECTION';
+export type CofmRoleCategory =
+  | 'RECON_GSR'
+  | 'ARMOR_MECH'
+  | 'INF_AT'
+  | 'FIRES_MRL'
+  | 'AVN_UAS'
+  | 'EW_ADA_ENGR';
 export type CofmAmmoCategory =
   | 'ATGM_MISSILE'
   | 'LOITERING_MUNITION'
@@ -54,9 +61,54 @@ export interface CofmUnitTemplate {
   shortName: string;
   echelon: CofmEchelonTag;
   categoryGroup: 'BATTALIONS' | 'COMPANIES' | 'BATTERIES' | 'PLATOONS_SLICES';
+  roleCategory: CofmRoleCategory;
+  searchKeywords?: string;
   doctrinalFrontageM: number;
   notes: string;
   subElements: CofmSubElementSpec[];
+}
+
+export interface CofmRoleCategoryMeta {
+  id: CofmRoleCategory;
+  label: string;
+  badgeLabel: string;
+  tone: 'cyan' | 'amber' | 'crimson' | 'emerald' | 'purple' | 'neutral';
+}
+
+export const COFM_ROLE_CATEGORIES: CofmRoleCategoryMeta[] = [
+  { id: 'RECON_GSR', label: 'Recon & GSR', badgeLabel: 'RECON & GSR', tone: 'cyan' },
+  { id: 'ARMOR_MECH', label: 'Armor & Mech', badgeLabel: 'ARMOR & MECH', tone: 'crimson' },
+  { id: 'INF_AT', label: 'Infantry & AT', badgeLabel: 'INFANTRY & AT', tone: 'emerald' },
+  { id: 'FIRES_MRL', label: 'Fires & MRL', badgeLabel: 'FIRES & MRL', tone: 'amber' },
+  { id: 'AVN_UAS', label: 'Aviation & UAS', badgeLabel: 'AVIATION & UAS', tone: 'purple' },
+  { id: 'EW_ADA_ENGR', label: 'EW, ADA & Engr', badgeLabel: 'EW · ADA · ENGR', tone: 'neutral' },
+];
+
+export function getCofmRoleMeta(role: CofmRoleCategory): CofmRoleCategoryMeta {
+  return COFM_ROLE_CATEGORIES.find((r) => r.id === role) || COFM_ROLE_CATEGORIES[0];
+}
+
+export function matchesCofmTemplateSearch(tpl: CofmUnitTemplate, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const roleMeta = getCofmRoleMeta(tpl.roleCategory);
+  const haystack = [
+    tpl.id,
+    tpl.name,
+    tpl.shortName,
+    tpl.notes,
+    tpl.echelon,
+    tpl.categoryGroup,
+    tpl.roleCategory,
+    roleMeta.label,
+    roleMeta.badgeLabel,
+    tpl.searchKeywords || '',
+    ...tpl.subElements.map((se) => `${se.label} ${se.shortLabel}`),
+  ]
+    .join(' ')
+    .toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return tokens.every((tok) => haystack.includes(tok));
 }
 
 export interface CofmForceRow {
@@ -792,24 +844,104 @@ export function geoJoinNamedTerrainFeatures(
 // ============================================================================
 
 export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- RECONNAISSANCE & SECURITY SQUADRON ---
+  {
+    id: 'BLUE_SQDN_1_303_CAV',
+    faction: 'BLUE',
+    name: '1-303 CAV Squadron (Full BCT Recon & Security Sqdn — 3× Cav Troops + LRAS3/TOW-2B/sUAS)',
+    shortName: '1-303 CAV Sqdn (Full)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      '1-303 cav cavalry squadron recon reconnaissance scout screen security lras3 tow-2b itas javelin puma suas gsr 120mm 81st',
+    doctrinalFrontageM: 3500,
+    notes:
+      'Brigade security & counter-recon squadron: 3× Cavalry Troops (18 Scout Sections + LRAS3, 12 TOW-2B ITAS, 18 Javelin CLUs), 6× 120mm Mortars, 9× Puma/Recon sUAS orbits.',
+    subElements: [
+      {
+        id: 'sqdn_sct',
+        label: 'Cavalry Scout Sections (LRAS3 / ENVG-B Thermal)',
+        shortLabel: 'Scout Sec',
+        authQty: 18,
+        wuvPerItem: 1.22,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 5.0,
+        isvHullPerItem: 1,
+        maxSlopeDeg: 28,
+        ammoCategory: 'SMALL_ARMS',
+        ublRoundsPerItem: 100,
+      },
+      {
+        id: 'sqdn_tow',
+        label: 'BGM-71F TOW-2B Aero ITAS (3.75 km Top-Attack)',
+        shortLabel: 'TOW-2B ITAS',
+        authQty: 12,
+        wuvPerItem: 2.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.75,
+        isvHullPerItem: 1,
+        maxSlopeDeg: 26,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 6,
+        antiArmorPk: 0.74,
+      },
+      {
+        id: 'sqdn_jav',
+        label: 'FGM-148 Javelin CLUs (2.5 km Top-Attack)',
+        shortLabel: 'Javelin CLU',
+        authQty: 18,
+        wuvPerItem: 1.45,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        maxSlopeDeg: 45,
+        ammoCategory: 'ATGM_MISSILE',
+        ublRoundsPerItem: 3,
+        antiArmorPk: 0.78,
+      },
+      {
+        id: 'sqdn_120',
+        label: '120mm M120 Squadron Mortars (7.2 km)',
+        shortLabel: '120mm Mtr',
+        authQty: 6,
+        wuvPerItem: 1.85,
+        domain: 'INDIRECT_FIRES',
+        maxRangeKm: 7.2,
+        ammoCategory: 'MORTAR_ROUND',
+        ublRoundsPerItem: 36,
+      },
+      {
+        id: 'sqdn_suas',
+        label: 'Squadron RQ-20 Puma / Troop Recon sUAS Orbits',
+        shortLabel: 'Recon sUAS',
+        authQty: 9,
+        wuvPerItem: 0.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+    ],
+  },
+
   // --- NAMED 81ST MBCT COMPANIES ---
   ...[
-    ['BLUE_CO_A_3_161', 'A Co, 3-161 IN (ISV Rifle Co)', 'A/3-161 IN (ISV)'],
-    ['BLUE_CO_B_3_161', 'B Co, 3-161 IN (ISV Rifle Co)', 'B/3-161 IN (ISV)'],
-    ['BLUE_CO_C_3_161', 'C Co, 3-161 IN (ISV Rifle Co)', 'C/3-161 IN (ISV)'],
-    ['BLUE_CO_A_1_161', 'A Co, 1-161 IN (ISV Rifle Co)', 'A/1-161 IN (ISV)'],
-    ['BLUE_CO_B_1_161', 'B Co, 1-161 IN (ISV Rifle Co)', 'B/1-161 IN (ISV)'],
-    ['BLUE_CO_C_1_161', 'C Co, 1-161 IN (ISV Rifle Co)', 'C/1-161 IN (ISV)'],
-    ['BLUE_CO_A_1_204', 'A Co, 1-204 IN (ISV Rifle Co)', 'A/1-204 IN (ISV)'],
-    ['BLUE_CO_ISV_GENERIC', 'ISV Rifle Co (81st MBCT TiC MTOE)', 'ISV Rifle Co'],
+    ['BLUE_CO_A_3_161', 'A Co, 3-161 IN (ISV Rifle Co)', 'A/3-161 IN (ISV)', 'a co alpha 3-161 161st'],
+    ['BLUE_CO_B_3_161', 'B Co, 3-161 IN (ISV Rifle Co)', 'B/3-161 IN (ISV)', 'b co bravo 3-161 161st'],
+    ['BLUE_CO_C_3_161', 'C Co, 3-161 IN (ISV Rifle Co)', 'C/3-161 IN (ISV)', 'c co charlie 3-161 161st'],
+    ['BLUE_CO_A_1_161', 'A Co, 1-161 IN (ISV Rifle Co)', 'A/1-161 IN (ISV)', 'a co alpha 1-161 161st'],
+    ['BLUE_CO_B_1_161', 'B Co, 1-161 IN (ISV Rifle Co)', 'B/1-161 IN (ISV)', 'b co bravo 1-161 161st'],
+    ['BLUE_CO_C_1_161', 'C Co, 1-161 IN (ISV Rifle Co)', 'C/1-161 IN (ISV)', 'c co charlie 1-161 161st'],
+    ['BLUE_CO_A_1_204', 'A Co, 1-204 IN (ISV Rifle Co)', 'A/1-204 IN (ISV)', 'a co alpha 1-204 204th'],
+    ['BLUE_CO_ISV_GENERIC', 'ISV Rifle Co (81st MBCT TiC MTOE)', 'ISV Rifle Co', 'generic rifle company tic'],
   ].map(
-    ([id, name, shortName]): CofmUnitTemplate => ({
+    ([id, name, shortName, kw]): CofmUnitTemplate => ({
       id,
       faction: 'BLUE',
       name,
       shortName,
       echelon: 'COMPANY',
       categoryGroup: 'COMPANIES',
+      roleCategory: 'INF_AT',
+      searchKeywords: `${kw} infantry rifle isv javelin maaws carl-g m1301 dismount 81st`,
       doctrinalFrontageM: 900,
       notes: '9 Rifle Squads, 9 unarmored ISVs, 6 FGM-148 Javelin CLUs (18 missiles), 2 M240B/Carl-G Weapons Squads, 3 Co sUAS.',
       subElements: [
@@ -876,17 +1008,19 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 
   // --- NAMED MULTI-PURPOSE COMPANIES (MPC) ---
   ...[
-    ['BLUE_MPC_3_161', '3-161 Multi-Purpose Co (MPC — Full)', '3-161 MPC'],
-    ['BLUE_MPC_1_161', '1-161 Multi-Purpose Co (MPC — Full)', '1-161 MPC'],
-    ['BLUE_MPC_1_204', '1-204 Multi-Purpose Co (MPC — Full)', '1-204 MPC'],
+    ['BLUE_MPC_3_161', '3-161 Multi-Purpose Co (MPC — Full)', '3-161 MPC', '3-161 mpc 161st'],
+    ['BLUE_MPC_1_161', '1-161 Multi-Purpose Co (MPC — Full)', '1-161 MPC', '1-161 mpc 161st'],
+    ['BLUE_MPC_1_204', '1-204 Multi-Purpose Co (MPC — Full)', '1-204 MPC', '1-204 mpc 204th'],
   ].map(
-    ([id, name, shortName]): CofmUnitTemplate => ({
+    ([id, name, shortName, kw]): CofmUnitTemplate => ({
       id,
       faction: 'BLUE',
       name,
       shortName,
       echelon: 'COMPANY',
       categoryGroup: 'COMPANIES',
+      roleCategory: 'INF_AT',
+      searchKeywords: `${kw} multi-purpose weapons anti-tank atgm javelin 81mm mortar lus switchblade scout recon`,
       doctrinalFrontageM: 1100,
       notes: 'TiC Battalion Anti-Armor/Fires/LUS engine: 9 Javelin AT Teams, 4× 81mm Mortars, 6× LUS/Switchblade Strike Teams, 3 Recon Squads.',
       subElements: [
@@ -960,6 +1094,9 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '81st MFRC (Full)',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'mfrc multi-functional recon reconnaissance scout sniper lras3 ew tls-bct sigint jamming cema suas isr screen brigade',
     doctrinalFrontageM: 2200,
     notes: 'Brigade deep eyes & CEMA: 6 Recon/Sniper Sections, 3 TLS-BCT EW/SIGINT Teams, 4 Medium sUAS, 4 Javelin CLUs.',
     subElements: [
@@ -1026,6 +1163,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'Light Cav Troop',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords: 'cavalry cav troop 1-303 recon reconnaissance scout screen tow-2b itas javelin 120mm lras3',
     doctrinalFrontageM: 1800,
     notes: 'Mounted/dismounted screen troop: 6 Scout Sections, 4 TOW-2B ITAS (3.75–4.2 km), 6 Javelin CLUs, 2× 120mm Mortars.',
     subElements: [
@@ -1086,6 +1225,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'M1A2 SEPv3 Co (14×)',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: 'armor tank m1a2 sepv3 abrams mbt heavy trophy what-if division attached',
     doctrinalFrontageM: 1200,
     notes: 'Division heavy armor attachment: 14× M1A2 SEPv3 Abrams MBTs (4.0 km M829A4 / AMP + Trophy APS).',
     subElements: [
@@ -1108,17 +1249,19 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 
   // --- WHOLE BLUE BATTALIONS (MULTI-ECHELON SYMMETRY) ---
   ...[
-    ['BLUE_BN_3_161_IN', '3-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '3-161 IN Bn (Full)'],
-    ['BLUE_BN_1_161_IN', '1-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-161 IN Bn (Full)'],
-    ['BLUE_BN_1_204_IN', '1-204 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-204 IN Bn (Full)'],
+    ['BLUE_BN_3_161_IN', '3-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '3-161 IN Bn (Full)', '3-161 in bn 161st dark rifles'],
+    ['BLUE_BN_1_161_IN', '1-161 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-161 IN Bn (Full)', '1-161 in bn 161st'],
+    ['BLUE_BN_1_204_IN', '1-204 IN Bn (Full ISV Infantry Bn + MPC + 120mm)', '1-204 IN Bn (Full)', '1-204 in bn 204th'],
   ].map(
-    ([id, name, shortName]): CofmUnitTemplate => ({
+    ([id, name, shortName, kw]): CofmUnitTemplate => ({
       id,
       faction: 'BLUE',
       name,
       shortName,
       echelon: 'BATTALION',
       categoryGroup: 'BATTALIONS',
+      roleCategory: 'INF_AT',
+      searchKeywords: `${kw} infantry battalion isv javelin mpc 81mm 120mm lus rifle`,
       doctrinalFrontageM: 2200,
       notes: '3× ISV Rifle Cos + 1× Multi-Purpose Co (MPC) + HHC 120mm Mortar & Scout Platoons.',
       subElements: [
@@ -1201,6 +1344,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '2-146 FA Bn (18 Guns)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '2-146 fa field artillery battalion howitzer 155mm m777a2 excalibur fascam tpq-53 radar counterfire fires',
     doctrinalFrontageM: 2200,
     notes: '3× Firing Batteries (A/B/C 2-146 FA, 18× M777A2 155mm towed howitzers + AN/TPQ-53 radar; 210s towed limber exposure).',
     subElements: [
@@ -1236,6 +1381,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'Div HIMARS Bn (18×)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'himars mlrs m142 gmlrs rocket artillery mrl deep strike fires battalion',
     doctrinalFrontageM: 2200,
     notes: 'Division GMLRS precision deep-strike battalion (70+ km range, <45s shoot-and-scoot).',
     subElements: [
@@ -1262,6 +1409,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '105mm M119A3 Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '2-146 fa battery artillery 105mm m119a3 howitzer towed fires',
     doctrinalFrontageM: 600,
     notes: '6× towed M119A3 105mm howitzers (11.5–19.5 km high-rate responsive direct support; 150s towed limber).',
     subElements: [
@@ -1288,6 +1437,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '155mm M777A2 Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'a/2-146 2-146 fa battery artillery 155mm m777a2 howitzer excalibur fascam raams fires',
     doctrinalFrontageM: 750,
     notes: '6× towed M777A2 155mm howitzers firing HE, DPICM, RAAMS/ADAM FASCAM & Excalibur (210s towed limber exposure).',
     subElements: [
@@ -1315,6 +1466,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ MPC Javelin Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'INF_AT',
+    searchKeywords: 'mpc anti-tank atgm javelin clu platoon armor hunter slice',
     doctrinalFrontageM: 350,
     notes: 'Dedicated battalion anti-armor attachment: 9× FGM-148 Javelin CLUs (36 missiles) + 4 mobility ISVs.',
     subElements: [
@@ -1351,6 +1504,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ 81mm Mortar Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'mpc 81mm m252 mortar platoon indirect fires smoke',
     doctrinalFrontageM: 350,
     notes: '4× 81mm M252A2 mortars (5.6 km responsive high-angle suppression & smoke).',
     subElements: [
@@ -1375,6 +1530,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ 120mm Mortar Sec',
     echelon: 'SECTION',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'hhc 120mm m120 heavy mortar section indirect fires',
     doctrinalFrontageM: 350,
     notes: '2× 120mm M120 heavy mortars (7.2 km HE/WP/Illum).',
     subElements: [
@@ -1399,6 +1556,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ MPC LUS/FPV Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords: 'mpc lus lethal uncrewed switchblade-600 fpv loitering munition drone uas strike',
     doctrinalFrontageM: 350,
     notes: '6× Switchblade-600 / FPV NLOS top-attack strike teams (15 km reach behind reverse-slope defilade).',
     subElements: [
@@ -1433,6 +1592,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ Bn Scout Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords: 'scout platoon recon reconnaissance sniper lras3 thermal screen javelin 161 204',
     doctrinalFrontageM: 600,
     notes: 'Forward counter-recon screen unlocking RAND Arroyo NTC "Seeing First" advantage.',
     subElements: [
@@ -1470,6 +1631,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ MFRC EW/UAS Slice',
     echelon: 'SECTION',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords: 'mfrc recon reconnaissance ew tls-bct jamming sigint cema puma suas slice',
     doctrinalFrontageM: 500,
     notes: '2× TLS-BCT CEMA jamming teams + 2× Puma slant EO/IR orbits.',
     subElements: [
@@ -1501,6 +1664,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ 898th BEB Sappers',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords: '898 898th beb combat engineer sapper breach obstacle wire mine miclic demo',
     doctrinalFrontageM: 400,
     notes: '3× Combat Engineer Sapper Squads (obstacle emplacement, MICLIC/breach & cratering demo).',
     subElements: [
@@ -1526,6 +1691,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ 1-229 AVN AWT (2×)',
     echelon: 'SECTION',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords: '1-229 avn aviation awt ah-64e apache attack helicopter gunship rotary hellfire jagm',
     doctrinalFrontageM: 1200,
     notes: '2× AH-64E Guardian Apaches firing AGM-179 JAGM / Hellfire (8.0 km standoff; vulnerable if Red HQ-17A/SA-22 SHORAD unjammed).',
     subElements: [
@@ -1551,6 +1718,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ M1A2 Tank Plt (4×)',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: 'm1a2 sepv3 abrams tank platoon armor heavy mbt attached',
     doctrinalFrontageM: 500,
     notes: '4× M1A2 SEPv3 Abrams MBTs attached as mobile counterattack reserve.',
     subElements: [
@@ -1578,6 +1747,8 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ Div HIMARS Slice',
     echelon: 'SECTION',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'himars m142 gmlrs rocket artillery deep strike counter-battery fires slice',
     doctrinalFrontageM: 600,
     notes: '2× M142 HIMARS launchers dedicated for counter-battery / ICP/INEW high-payoff targets.',
     subElements: [
@@ -1602,6 +1773,123 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 // ============================================================================
 
 export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- OPAA RECONNAISSANCE BATTALIONS ---
+  {
+    id: 'OLV_BN_DIV_RECON',
+    faction: 'OLVANA',
+    name: 'Div Recon Bde — Deep Recon Bn (10–20km Deep Screen · ZBL-08/CSK-181 + JY-17A/BS-903A GSR + BZK-005)',
+    shortName: 'OPAA Deep Recon Bn',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'div recon bde deep reconnaissance battalion gsr radar jy-17a bs-903a bzk-005 zbl-08 csk-181 screen scout lrs opaa',
+    doctrinalFrontageM: 3200,
+    notes:
+      'Operational deep-reconnaissance battalion (10–20 km forward of CAB main body): ZBL-08 & CSK-181 Mast-GSR vehicles, JY-17A/BS-903A ground surveillance radars, LRS foot OPs, and BZK-005 long-endurance UAS.',
+    subElements: [
+      {
+        id: 'olv_dr_zbl',
+        label: 'ZBL-08 8×8 Armored Recon Vehicles (30mm + Mast EO/GSR · ≤18°)',
+        shortLabel: 'ZBL-08 Rec',
+        authQty: 12,
+        wuvPerItem: 2.10,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 3.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'olv_dr_csk',
+        label: 'CSK-181 4×4 Recon & JY-17A / BS-903A Mast-GSR Vehicles',
+        shortLabel: 'CSK/JY-17A',
+        authQty: 16,
+        wuvPerItem: 1.25,
+        domain: 'UAS_EW',
+        maxRangeKm: 18.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 30,
+      },
+      {
+        id: 'olv_dr_lrs',
+        label: 'Deep LRS / Crag OP Teams (ST-312 GSR + HJ-12)',
+        shortLabel: 'LRS/ST-312',
+        authQty: 12,
+        wuvPerItem: 1.15,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 3.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'olv_dr_bzk',
+        label: 'BZK-005 / ASN-209 Deep ISR & Target-Cueing UAS Orbits',
+        shortLabel: 'BZK-005 UAS',
+        authQty: 4,
+        wuvPerItem: 1.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 40.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_BN_CAB_RECON',
+    faction: 'OLVANA',
+    name: '62nd CAB Reconnaissance Bn (Armed Recon + JY-17A Technical Sensor + ASN-209 UAS Cos)',
+    shortName: '62nd CAB Recon Bn',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      '62nd cab reconnaissance recon battalion armed jy-17a st-312 gsr radar technical sensor asn-209 uas scout opaa',
+    doctrinalFrontageM: 2600,
+    notes:
+      'ATP 7-100.3 CAB organic intelligence/recon battalion: 2× Armed Recon Cos (ZBD-04A/ZBL-08/CSK-181), 1× Technical Sensor Co (JY-17A/ST-312 GSR & SIGINT), and 1× ASN-209 Tactical UAS Co.',
+    subElements: [
+      {
+        id: 'olv_cr_ifv',
+        label: 'ZBD-04A / ZBL-08 Armed Recon Vehicles (Mast-GSR + 30mm)',
+        shortLabel: 'Armed Rec IFV',
+        authQty: 16,
+        wuvPerItem: 2.25,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 24,
+      },
+      {
+        id: 'olv_cr_csk',
+        label: 'CSK-181 Scout & JY-17A Mast-GSR Technical Sensor Vehicles',
+        shortLabel: 'CSK/JY-17A',
+        authQty: 12,
+        wuvPerItem: 1.30,
+        domain: 'UAS_EW',
+        maxRangeKm: 18.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 30,
+      },
+      {
+        id: 'olv_cr_sct',
+        label: 'CAB Scout / ST-312 Foot-OP Squads + HJ-12',
+        shortLabel: 'Scout/ST-312',
+        authQty: 12,
+        wuvPerItem: 1.10,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 3.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'olv_cr_uas',
+        label: 'ASN-209 / CH-901 Recon & Target-Acq UAS Orbits',
+        shortLabel: 'ASN-209 UAS',
+        authQty: 6,
+        wuvPerItem: 1.65,
+        domain: 'UAS_EW',
+        maxRangeKm: 30.0,
+      },
+    ],
+  },
+
   // --- OPAA BATTALIONS ---
   {
     id: 'OLV_BN_62_1_MED_CAB',
@@ -1610,6 +1898,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '62-1 Med CAB (Bn)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '62-1 medium cab zbl-08 8x8 wheeled ifv mechanized maneuver battalion pll-05 hj-12 opaa',
     doctrinalFrontageM: 2200,
     notes: '4× ZBL-08 8×8 Med Mech Cos (40× ZBL-08, ≤18° wheeled slope cap) + Firepower Co (6× PLL-05 120mm + HJ-12).',
     subElements: [
@@ -1672,6 +1962,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '62-2 Hvy CAB (Bn)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '62-2 heavy cab ztz-99a tank mbt zbd-04a tracked ifv armor mechanized battalion plz-07 opaa',
     doctrinalFrontageM: 2200,
     notes: '2× ZTZ-99A Heavy Tank Cos (20× MBTs, 5.0 km GLATGM) + 2× ZBD-04A Heavy IFV Cos (20× IFVs) + PLZ-07/PLL-05 Fires.',
     subElements: [
@@ -1726,6 +2018,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '62-3 Light/Mtn CAB',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'INF_AT',
+    searchKeywords: '62-3 light mountain cab ztq-15 light tank crag csk-181 assault infantry hj-12 pcp-001 opaa',
     doctrinalFrontageM: 2200,
     notes: 'High-crag infiltration CAB: 20× ZTQ-15 Mountain Light Tanks (climbs ≤32° shoulders!) + 24× CSK-181 4×4 + HJ-12.',
     subElements: [
@@ -1780,6 +2074,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'PCL-181 FA Bn (18×)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '62nd arty artillery pcl-181 155mm sp howitzer fa battalion scoot bl-904 counter-battery fires opaa',
     doctrinalFrontageM: 2200,
     notes: '3× dispersed 3-platoon wadi batteries (18× PCL-181 155mm truck SPH, 40 km range, <55s digital scoot + BL-904 CBR).',
     subElements: [
@@ -1811,6 +2107,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'PHL-11/16 MRL Bn',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '62nd arty phl-11 phl-16 mrl mlrs rocket artillery 122mm 370mm fires battalion opaa',
     doctrinalFrontageM: 2200,
     notes: 'Massed saturation & precision rocket battalion (18× PHL-11 122mm / PHL-16 370mm launchers, 40–70 km).',
     subElements: [
@@ -1828,12 +2126,61 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 
   // --- NAMED OPAA COMPANIES ---
   {
+    id: 'OLV_CO_ARMED_RECON',
+    faction: 'OLVANA',
+    name: '62nd CAB Armed Recon Co (5–10km Screen · 8× ZBD-04A/ZBL-08 Mast-GSR + HJ-12 + Scout Drones)',
+    shortName: '62nd CAB Armed Recon Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      '62nd cab armed recon reconnaissance company screen mast-gsr gsr jy-17a zbd-04a zbl-08 hj-12 scout drones opaa',
+    doctrinalFrontageM: 1400,
+    notes:
+      'CAB forward reconnaissance screen (5–10 km ahead of vanguard): 8× ZBD-04A/ZBL-08 Mast-GSR armored recon vehicles, 6× dismounted scout/HJ-12 teams, and 4× tactical quadcopter/sUAS.',
+    subElements: [
+      {
+        id: 'olv_arc_veh',
+        label: 'ZBD-04A / ZBL-08 Mast-GSR Armored Recon Vehicles',
+        shortLabel: 'Mast-GSR IFV',
+        authQty: 8,
+        wuvPerItem: 2.30,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 24,
+      },
+      {
+        id: 'olv_arc_sct',
+        label: 'Dismounted Recon Squads + HJ-12 Top-Attack ATGM',
+        shortLabel: 'Recon/HJ-12',
+        authQty: 6,
+        wuvPerItem: 1.18,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 3.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'olv_arc_uas',
+        label: 'Scout Quadcopter / EO-IR sUAS Teams',
+        shortLabel: 'Scout sUAS',
+        authQty: 4,
+        wuvPerItem: 0.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 10.0,
+      },
+    ],
+  },
+
+  {
     id: 'OLV_CO_ZTZ99A',
     faction: 'OLVANA',
     name: '2/62-2 Heavy Tank Co (10× ZTZ-99A MBTs)',
     shortName: 'ZTZ-99A Tank Co (10×)',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '2/62-2 ztz-99a heavy tank company armor mbt glatgm jd-3 opaa',
     doctrinalFrontageM: 900,
     notes: '10× ZTZ-99A Heavy MBTs (125mm APFSDS + 5.0 km GP125 GLATGM + JD-3 laser dazzler).',
     subElements: [
@@ -1858,6 +2205,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'ZBD-04A Hvy Mech Co',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '1/62-2 zbd-04a heavy mechanized ifv company tracked hj-12 armor opaa',
     doctrinalFrontageM: 900,
     notes: '10× ZBD-04A tracked IFVs (100mm gun/4km ATGM + 30mm), 9 Mech Squads, 6 HJ-12 top-attack ATGMs.',
     subElements: [
@@ -1901,6 +2250,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '1/62-1 ZBL-08 Med Co',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '1/62-1 zbl-08 medium 8x8 wheeled ifv mechanized company hj-12 opaa',
     doctrinalFrontageM: 900,
     notes: '10× ZBL-08 8×8 wheeled IFVs (restricted to ≤18° slopes!), 9 Rifle Squads, 6 HJ-12 ATGMs.',
     subElements: [
@@ -1944,6 +2295,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '1/62-3 ZTQ-15 Mtn Co',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '1/62-3 ztq-15 light mountain tank company 105mm crag armor opaa',
     doctrinalFrontageM: 900,
     notes: '10× ZTQ-15 33-ton hydropneumatic mountain light tanks capable of climbing 18°–32° rocky shoulders!',
     subElements: [
@@ -1968,6 +2321,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'CSK-181 Assault Co',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'INF_AT',
+    searchKeywords: '2/62-3 csk-181 4x4 light assault infantry company hj-12 mountain opaa',
     doctrinalFrontageM: 900,
     notes: '12× CSK-181 4×4 light tactical vehicles, 9 Light Assault Squads, 6 HJ-12 ATGMs, 3 CH-901/sUAS.',
     subElements: [
@@ -2021,6 +2376,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ PCL-181 155mm Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'pcl-181 155mm sp howitzer artillery battery scoot fires opaa',
     doctrinalFrontageM: 900,
     notes: '3-platoon dispersed wadi battery (6× PCL-181 155mm SPH, 40 km range, <55s digital shoot-and-scoot).',
     subElements: [
@@ -2043,6 +2400,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ PHL-11 MRL Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'phl-11 122mm mrl mlrs rocket artillery battery fires opaa',
     doctrinalFrontageM: 900,
     notes: '6× PHL-11 122mm modular rocket launchers (40 km area saturation).',
     subElements: [
@@ -2059,12 +2418,52 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
   },
 
   {
+    id: 'OLV_PLT_CRAG_GSR_RECON',
+    faction: 'OLVANA',
+    name: '+ CAB Mast-GSR & Crag Recon Plt (4× CSK-181 + JY-17A Mast + ST-312 Foot-OP GSRs)',
+    shortName: '+ CAB Mast-GSR Recon Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'cab mast-gsr crag recon reconnaissance platoon csk-181 jy-17a st-312 gsr radar foot-op scout sensor opaa',
+    doctrinalFrontageM: 650,
+    notes:
+      '4× CSK-181 4×4 scout vehicles with JY-17A telescopic mast GSR (15–18 km moving vehicle/dismount detection) + 3× crag foot-OP teams packing ST-312 man-portable GSRs to cue PCL-181 fires.',
+    subElements: [
+      {
+        id: 'olv_gsr_csk',
+        label: 'CSK-181 4×4 + JY-17A Mast-Mounted GSR (18 km)',
+        shortLabel: 'CSK/JY-17A',
+        authQty: 4,
+        wuvPerItem: 1.45,
+        domain: 'UAS_EW',
+        maxRangeKm: 18.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 30,
+      },
+      {
+        id: 'olv_gsr_op',
+        label: 'Crag Foot-OP Squads (ST-312 Portable GSR + Laser Designator)',
+        shortLabel: 'ST-312 OP',
+        authQty: 3,
+        wuvPerItem: 1.20,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 8.0,
+        maxSlopeDeg: 45,
+      },
+    ],
+  },
+
+  {
     id: 'OLV_PLT_AFT10',
     faction: 'OLVANA',
     name: '+ AFT-10 10km Fiber-Optic NLOS ATGM Plt (4× Carriers)',
     shortName: '+ AFT-10 10km NLOS Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'INF_AT',
+    searchKeywords: 'aft-10 hj-10 10km fiber-optic nlos atgm anti-tank platoon carrier opaa',
     doctrinalFrontageM: 450,
     notes: '4× AFT-10 (ZBD-04A chassis, 8× 10 km unjammable fiber-optic NLOS missiles each) firing from reverse-slope wadis.',
     subElements: [
@@ -2089,6 +2488,8 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ ZTZ-99A Tank Plt (4×)',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: 'ztz-99a heavy tank platoon slice armor mbt opaa',
     doctrinalFrontageM: 400,
     notes: '4× ZTZ-99A MBTs attached to reinforce a medium/mechanized company team.',
     subElements: [
@@ -2107,12 +2508,75 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
   },
 
   {
+    id: 'OLV_PLT_LOITER_SWARM',
+    faction: 'OLVANA',
+    name: '+ ASN-301 / CH-901 Loitering Munition & Anti-Radar Swarm Plt',
+    shortName: '+ ASN-301 / CH-901 Swarm Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'asn-301 ch-901 loitering munition swarm fpv drone uas anti-radar sead top-attack hunter-killer opaa',
+    doctrinalFrontageM: 600,
+    notes:
+      '4× canister-launched CH-901 / FPV hunter-killer swarm sections (15 km NLOS top-attack) + 2× ASN-301 anti-radiation loitering drone trucks hunting AN/TPQ-53 & C2 emitters.',
+    subElements: [
+      {
+        id: 'olv_swm_ch901',
+        label: 'CH-901 Multi-Tube Loitering Swarm Launchers (15 km)',
+        shortLabel: 'CH-901 Swarm',
+        authQty: 4,
+        wuvPerItem: 1.75,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+      {
+        id: 'olv_swm_asn301',
+        label: 'ASN-301 Anti-Radiation Loitering Drone Trucks (30 km)',
+        shortLabel: 'ASN-301 SEAD',
+        authQty: 2,
+        wuvPerItem: 1.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 30.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_SLICE_WZ10_WZ19',
+    faction: 'OLVANA',
+    name: '+ WZ-10 / WZ-19 Mast-Radar Attack Helo Flight (2× Gunships · 7km AKD-10)',
+    shortName: '+ WZ-10 / WZ-19 Helo Flight',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'wz-10 wz-19 z-10 z-19 attack helicopter helo gunship rotary aviation akd-10 mast-radar opaa',
+    doctrinalFrontageM: 1200,
+    notes:
+      '1× WZ-19 millimeter-wave mast-radar scout gunship peeking behind ridge crests + 1× WZ-10 attack helicopter firing 8× AKD-10 7.0 km laser/MMW ATGMs.',
+    subElements: [
+      {
+        id: 'olv_wz10_19',
+        label: 'WZ-10 / WZ-19 Attack Helicopters (8× AKD-10 7km ATGM + 23mm)',
+        shortLabel: 'WZ-10/19',
+        authQty: 2,
+        wuvPerItem: 5.85,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 7.0,
+      },
+    ],
+  },
+
+  {
     id: 'OLV_PLT_SHORAD',
     faction: 'OLVANA',
     name: '+ PGZ-09 / HQ-17A SHORAD & C-UAS Plt (4× Vehicles)',
     shortName: '+ PGZ-09 / HQ-17A Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords: 'pgz-09 hq-17a shorad ada air defense c-uas spaag sam platoon opaa',
     doctrinalFrontageM: 600,
     notes: '2× PGZ-09 dual-35mm AHEAD SPAAG + 2× HQ-17A 15 km SAMs contesting Blue sUAS & AH-64E.',
     subElements: [
@@ -2128,6 +2592,82 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
       },
     ],
   },
+
+  {
+    id: 'OLV_PLT_GSL130_BREACH',
+    faction: 'OLVANA',
+    name: '+ GSL-130 / GCZ-112 Heavy Assault Breach & Engineer Plt',
+    shortName: '+ GSL-130 / GCZ-112 Breach Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords:
+      'gsl-130 gcz-112 breach engineer sapper mine clearing miclic line-charge obstacle plow opaa',
+    doctrinalFrontageM: 400,
+    notes:
+      '2× GSL-130 armored mine-clearing roller/line-charge vehicles + 2× GCZ-112 heavy combat engineer obstacle-clearing vehicles & sapper squad.',
+    subElements: [
+      {
+        id: 'olv_gsl130',
+        label: 'GSL-130 Armored Mine-Breach / Line-Charge Vehicles',
+        shortLabel: 'GSL-130',
+        authQty: 2,
+        wuvPerItem: 2.35,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.2,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 26,
+      },
+      {
+        id: 'olv_gcz112',
+        label: 'GCZ-112 Armored Engineer Vehicles + Sapper Squad',
+        shortLabel: 'GCZ-112',
+        authQty: 2,
+        wuvPerItem: 2.05,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 26,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_SLICE_CSZ181_INEW',
+    faction: 'OLVANA',
+    name: '+ CSZ-181 6×6 INEW Jammer & BL-904 / YLC-48 Sensor Slice',
+    shortName: '+ CSZ-181 INEW & Radar Slice',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords:
+      'csz-181 inew ew electronic warfare jammer jamming sigint cema bl-904 counter-battery radar ylc-48 c-uas sensor opaa',
+    doctrinalFrontageM: 800,
+    notes:
+      'Integrated Network-Electronic Warfare (INEW) & sensor detachment: 2× CSZ-181 6×6 VHF/GPS/C-UAS jammers (18 km reach) + 1× BL-904 counter-battery radar + 1× YLC-48 low-altitude C-UAS radar.',
+    subElements: [
+      {
+        id: 'olv_csz_jam',
+        label: 'CSZ-181 6×6 INEW Comms / GPS / sUAS Jammers (18 km)',
+        shortLabel: 'CSZ-181 EW',
+        authQty: 2,
+        wuvPerItem: 2.45,
+        domain: 'UAS_EW',
+        maxRangeKm: 18.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 22,
+      },
+      {
+        id: 'olv_bl_ylc',
+        label: 'BL-904 Counter-Battery & YLC-48 Low-Altitude C-UAS Radars',
+        shortLabel: 'BL-904/YLC-48',
+        authQty: 2,
+        wuvPerItem: 2.05,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
 ];
 
 // ============================================================================
@@ -2135,6 +2675,65 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 // ============================================================================
 
 export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
+  // --- DGF RECONNAISSANCE BATTALION ---
+  {
+    id: 'DON_BN_DTG_RECON',
+    faction: 'DONOVIA',
+    name: '2nd Recon Bn (DTG Deep Recon — BRM-3K + BTR-82A + Tigr-M + Orlan-10 · 10–20km)',
+    shortName: '2nd Recon Bn (DTG Deep)',
+    echelon: 'BATTALION',
+    categoryGroup: 'BATTALIONS',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      '2nd recon reconnaissance battalion dtg deep brm-3k rys btr-82a tigr-m orlan-10 credo gsr radar sobolyatnik scout lrs dgf',
+    doctrinalFrontageM: 3200,
+    notes:
+      'TC 7-100.2 Division Tactical Group deep reconnaissance battalion operating 10–20 km ahead of main body: BRM-3K Rys Credo-1E GSR vehicles, BTR-82A & Tigr-M scout companies, SIGINT/EW company, and Orlan-10 UAS.',
+    subElements: [
+      {
+        id: 'don_dr_brm3k',
+        label: 'BRM-3K Rys Tracked Recon Vehicles (30mm + Credo-1E GSR)',
+        shortLabel: 'BRM-3K Rys',
+        authQty: 12,
+        wuvPerItem: 2.35,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_dr_btr',
+        label: 'BTR-82A & Tigr-M Wheeled Recon Vehicles (≤18°–28°)',
+        shortLabel: 'BTR/Tigr-M',
+        authQty: 12,
+        wuvPerItem: 1.65,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 20,
+      },
+      {
+        id: 'don_dr_lrs',
+        label: 'Deep LRS / Sobolyatnik Foot-OP & Kornet Teams',
+        shortLabel: 'LRS/GSR OP',
+        authQty: 12,
+        wuvPerItem: 1.15,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 4.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'don_dr_orlan',
+        label: 'Orlan-10 / Eleron-3 Deep ISR & Artillery-Spotter Orbits',
+        shortLabel: 'Orlan-10',
+        authQty: 4,
+        wuvPerItem: 1.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+      },
+    ],
+  },
+
   // --- DGF BATTALIONS ---
   {
     id: 'DON_BN_211_BTR_MRB',
@@ -2143,6 +2742,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '211th BTR-82A MRB (Bn)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'INF_AT',
+    searchKeywords: '211th mrb motorized rifle battalion btr-82a 8x8 wheeled infantry kornet atgm 2s12 btg dgf',
     doctrinalFrontageM: 2200,
     notes: '3× BTR-82A Cos (31× BTR-82A 8×8, ≤18° wheeled cap) + Kornet ATGM Plt + 2S12 120mm Mortar Btry.',
     subElements: [
@@ -2195,6 +2796,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '111th BMP-3M BTG Core',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '111th mechanized rifle battalion bmp-3m tracked ifv t-90m tank armor btg core dgf',
     doctrinalFrontageM: 2200,
     notes: '3× BMP-3M IFV Cos (31× BMP-3M) + Attached T-90M Tank Co (10× T-90M) + 2S12 120mm Mortars.',
     subElements: [
@@ -2249,6 +2852,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '214th T-90M Tank Bn',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '214th 241st tank battalion t-90m proryv armor mbt heavy brm-3k dgf',
     doctrinalFrontageM: 2200,
     notes: '3× T-90M Tank Cos + Bn HQ tank (31× T-90M MBTs) + BRM-3K Recon Platoon.',
     subElements: [
@@ -2283,6 +2888,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '2S19M1 152mm FA Bn',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '21st fa artillery 2s19m1 msta-s 152mm sp howitzer battalion zoopark-1m orlan-10 fires dgf',
     doctrinalFrontageM: 2200,
     notes: '3× 2S19M1 Msta-S 152mm SP batteries (18 tubes, 24.7 km range, 90s scoot + 1L219M Zoopark-1M CBR).',
     subElements: [
@@ -2315,6 +2922,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'BM-27/21 MRL Bn (18×)',
     echelon: 'BATTALION',
     categoryGroup: 'BATTALIONS',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '251st bm-27 uragan bm-21 grad mrl mlrs rocket artillery 220mm 122mm fires battalion dgf',
     doctrinalFrontageM: 2200,
     notes: '18× BM-27 Uragan 220mm / BM-21 Grad 122mm rocket launchers (20–35 km massed area fires).',
     subElements: [
@@ -2332,12 +2941,72 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
 
   // --- NAMED DGF COMPANIES ---
   {
+    id: 'DON_CO_BTG_RECON',
+    faction: 'DONOVIA',
+    name: 'BTG Reconnaissance Co (4× BRM-3K Rys Credo-1E + 6× BTR-82A + LRS Foot OPs)',
+    shortName: 'BTG Recon Co',
+    echelon: 'COMPANY',
+    categoryGroup: 'COMPANIES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'btg reconnaissance recon company brm-3k rys credo-1e gsr radar btr-82a lrs foot op sobolyatnik scout screen dgf',
+    doctrinalFrontageM: 1400,
+    notes:
+      'BTG forward security & reconnaissance screen (5–10 km forward): 4× BRM-3K Rys with Credo-1E 15 km GSR, 6× BTR-82A scout carriers, 6× LRS / Sobolyatnik foot-OP squads, and Eleron-3 sUAS.',
+    subElements: [
+      {
+        id: 'don_rc_brm',
+        label: 'BRM-3K Rys Recon IFVs (30mm + 15km Credo-1E GSR)',
+        shortLabel: 'BRM-3K Rys',
+        authQty: 4,
+        wuvPerItem: 2.35,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_rc_btr',
+        label: 'BTR-82A 8×8 Recon Carriers (30mm · ≤18°)',
+        shortLabel: 'BTR-82A Rec',
+        authQty: 6,
+        wuvPerItem: 1.85,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 2.5,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 18,
+      },
+      {
+        id: 'don_rc_lrs',
+        label: 'LRS / Foot-OP Scout Teams (Sobolyatnik GSR + Metis/Kornet)',
+        shortLabel: 'LRS/GSR OP',
+        authQty: 6,
+        wuvPerItem: 1.15,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 4.5,
+        maxSlopeDeg: 45,
+      },
+      {
+        id: 'don_rc_uas',
+        label: 'Eleron-3SV / Tachyon Short-Range Recon sUAS',
+        shortLabel: 'Eleron-3',
+        authQty: 3,
+        wuvPerItem: 0.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+      },
+    ],
+  },
+
+  {
     id: 'DON_CO_T90M',
     faction: 'DONOVIA',
     name: '1/214th Tank Co (10× T-90M MBTs)',
     shortName: '1/214th T-90M Co (10×)',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '1/214th t-90m proryv tank company armor mbt refleks glatgm relikt dgf',
     doctrinalFrontageM: 900,
     notes: '10× T-90M MBTs (125mm + 5.0 km 9M119M Refleks GLATGM + Relikt ERA).',
     subElements: [
@@ -2362,6 +3031,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'BMP-3M Mech Co (10×)',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: '1st 111th bmp-3m tracked ifv mechanized rifle company bastion kornet metis armor dgf',
     doctrinalFrontageM: 900,
     notes: '10× BMP-3M tracked IFVs (100mm 2A70 / 4.0 km Bastion ATGM + 30mm), 9 Mech Squads, 3 ATGM teams.',
     subElements: [
@@ -2405,6 +3076,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: 'A/211th BTR-82A Co',
     echelon: 'COMPANY',
     categoryGroup: 'COMPANIES',
+    roleCategory: 'INF_AT',
+    searchKeywords: 'a co 211th mrb btr-82a 8x8 wheeled motorized rifle infantry company kornet atgm dgf',
     doctrinalFrontageM: 900,
     notes: '10× BTR-82A 8×8 wheeled APCs (≤18° slope cap!), 9 Rifle Squads, 3 Kornet ATGM teams.',
     subElements: [
@@ -2449,6 +3122,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ 2S19M1 152mm Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: '2s19m1 msta-s 152mm sp howitzer artillery battery scoot fires dgf',
     doctrinalFrontageM: 800,
     notes: '6× 2S19M1 152mm tracked SP howitzers (24.7 km range, 90s shoot-and-scoot).',
     subElements: [
@@ -2472,6 +3147,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ BM-27/21 MRL Btry',
     echelon: 'BATTERY',
     categoryGroup: 'BATTERIES',
+    roleCategory: 'FIRES_MRL',
+    searchKeywords: 'bm-27 uragan bm-21 grad mrl mlrs rocket artillery battery fires dgf',
     doctrinalFrontageM: 900,
     notes: '6× BM-27 Uragan / BM-21 Grad rocket launchers.',
     subElements: [
@@ -2488,12 +3165,102 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
   },
 
   {
+    id: 'DON_PLT_BRM3K_SCOUT',
+    faction: 'DONOVIA',
+    name: '+ Forward Scout & GSR Plt (2× BRM-3K + Tigr-M + Credo-M1 / Sobolyatnik)',
+    shortName: '+ BRM-3K Scout & GSR Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'forward scout gsr platoon brm-3k rys tigr-m credo-m1 sobolyatnik 1l277 radar recon reconnaissance dgf',
+    doctrinalFrontageM: 650,
+    notes:
+      '2× BRM-3K Rys + 2× Tigr-M Arbalet-DM scout vehicles with tripod 1L277 Sobolyatnik & PSRN Credo-M1 ground surveillance radars (15 km vehicle / 7 km dismount detection).',
+    subElements: [
+      {
+        id: 'don_sp_brm',
+        label: 'BRM-3K Rys Armored Recon Vehicles (Credo-1E GSR)',
+        shortLabel: 'BRM-3K Rys',
+        authQty: 2,
+        wuvPerItem: 2.35,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 4.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_sp_tigr',
+        label: 'Tigr-M 4×4 + Credo-M1 / Sobolyatnik Foot-OP GSRs',
+        shortLabel: 'Tigr-M/GSR',
+        authQty: 2,
+        wuvPerItem: 1.55,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 28,
+      },
+      {
+        id: 'don_sp_op',
+        label: 'Dismounted Scout / Laser-Observer Squads',
+        shortLabel: 'Scout OP',
+        authQty: 2,
+        wuvPerItem: 1.10,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 5.0,
+        maxSlopeDeg: 45,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_SLICE_SNAR_PRP4',
+    faction: 'DONOVIA',
+    name: '+ Artillery Recon Slice (SNAR-10M1 "Big Fred" + PRP-4A Argus Laser/GSR)',
+    shortName: '+ SNAR-10M1 / PRP-4A Slice',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'RECON_GSR',
+    searchKeywords:
+      'artillery recon reconnaissance slice snar-10m1 big fred pantera prp-4a argus laser gsr radar krasnopol observer dgf',
+    doctrinalFrontageM: 700,
+    notes:
+      'Target-acquisition radar & laser-designator slice cueing 2S19M1 / Krasnopol salvos: 1× SNAR-10M1 Pantera ("Big Fred") 35 km moving-target GSR + 2× PRP-4A Argus thermal/laser artillery recon vehicles.',
+    subElements: [
+      {
+        id: 'don_snar10',
+        label: 'SNAR-10M1 "Big Fred" Battlefield Surveillance Radar (35 km)',
+        shortLabel: 'SNAR-10M1',
+        authQty: 1,
+        wuvPerItem: 2.60,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_prp4a',
+        label: 'PRP-4A Argus Thermal / Laser Artillery Recon Vehicles',
+        shortLabel: 'PRP-4A',
+        authQty: 2,
+        wuvPerItem: 2.15,
+        domain: 'UAS_EW',
+        maxRangeKm: 15.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+    ],
+  },
+
+  {
     id: 'DON_PLT_KORNET_D',
     faction: 'DONOVIA',
     name: '+ 9P163-3 Kornet-D ATGM Platoon (4× Carriers · 5.5 km)',
     shortName: '+ Kornet-D ATGM Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'INF_AT',
+    searchKeywords: '9p163-3 kornet-d kornet atgm anti-tank platoon carrier 5.5km dgf',
     doctrinalFrontageM: 450,
     notes: '4× 9P163-3 Kornet-D dual-quad ATGM carriers (5.5–8.0 km tandem HEAT standoff).',
     subElements: [
@@ -2517,6 +3284,8 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
     shortName: '+ T-90M Tank Plt (3×)',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'ARMOR_MECH',
+    searchKeywords: 't-90m proryv tank platoon slice armor mbt fse dgf',
     doctrinalFrontageM: 350,
     notes: '3× T-90M tanks reinforcing an FSE / Forward Detachment company.',
     subElements: [
@@ -2535,12 +3304,75 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
   },
 
   {
+    id: 'DON_PLT_LANCET',
+    faction: 'DONOVIA',
+    name: '+ ZALA T-16 / Lancet-3 Hunter-Killer Loitering Plt',
+    shortName: '+ ZALA / Lancet-3 Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'zala t-16 lancet lancet-3 lancet-3m loitering munition fpv drone uas hunter-killer counter-battery dgf',
+    doctrinalFrontageM: 600,
+    notes:
+      'Hunter-killer counter-battery & anti-armor strike team: 2× ZALA T-16 EO/IR spotter UAS orbits paired with 4× ZALA Lancet-3M loitering munition catapults (40 km reach against M777A2, radars & armor).',
+    subElements: [
+      {
+        id: 'don_lancet',
+        label: 'ZALA Lancet-3M Loitering Strike Teams (40 km)',
+        shortLabel: 'Lancet-3M',
+        authQty: 4,
+        wuvPerItem: 1.95,
+        domain: 'UAS_EW',
+        maxRangeKm: 40.0,
+      },
+      {
+        id: 'don_zala16',
+        label: 'ZALA T-16 Recon / Target-Cueing UAS Orbits',
+        shortLabel: 'ZALA T-16',
+        authQty: 2,
+        wuvPerItem: 1.45,
+        domain: 'UAS_EW',
+        maxRangeKm: 40.0,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_SLICE_KA52',
+    faction: 'DONOVIA',
+    name: '+ Ka-52 Alligator / Mi-24 Attack Helo Pair (2× Gunships · 8km Vikhr)',
+    shortName: '+ Ka-52 / Mi-24 Helo Pair',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'ka-52 alligator mi-24 mi-28 hind attack helicopter helo gunship rotary aviation vikhr ataka dgf',
+    doctrinalFrontageM: 1200,
+    notes:
+      '2× Ka-52 Alligator / Mi-24P rotary-wing gunships firing 9K121 Vikhr / Ataka laser-beam-riding ATGMs from 8.0 km pop-up terrain masking.',
+    subElements: [
+      {
+        id: 'don_ka52',
+        label: 'Ka-52 Alligator / Mi-24 Attack Gunships (12× 8km Vikhr + 30mm)',
+        shortLabel: 'Ka-52/Mi-24',
+        authQty: 2,
+        wuvPerItem: 6.10,
+        domain: 'ARMOR_AT',
+        maxRangeKm: 8.0,
+      },
+    ],
+  },
+
+  {
     id: 'DON_PLT_SHORAD',
     faction: 'DONOVIA',
     name: '+ SA-22 Pantsir-S1 / Tor-M2 SHORAD Plt (4× Vehicles)',
     shortName: '+ SA-22 / Tor-M2 Plt',
     echelon: 'PLATOON',
     categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords: 'sa-22 pantsir-s1 sa-15 tor-m2 shorad ada air defense c-uas sam platoon dgf',
     doctrinalFrontageM: 600,
     notes: '2× SA-22 Pantsir-S1 + 2× SA-15 Tor-M2 point air-defense vehicles + Lancet/Orlan section.',
     subElements: [
@@ -2553,6 +3385,80 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         domain: 'UAS_EW',
         maxRangeKm: 15.0,
         armoredHullPerItem: 1,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_PLT_IMR3_BREACH',
+    faction: 'DONOVIA',
+    name: '+ IMR-3M / BAT-2 / UMZ Combat Engineer Breach & Mine Plt',
+    shortName: '+ IMR-3M / BAT-2 Breach Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords:
+      'imr-3m bat-2 umz ur-77 meteorit breach combat engineer sapper mine clearing minelayer obstacle dgf',
+    doctrinalFrontageM: 400,
+    notes:
+      '2× IMR-3M / UR-77 Meteorit armored obstacle-breaching & line-charge vehicles + 1× BAT-2 route-opener + 1× UMZ scatterable minelayer.',
+    subElements: [
+      {
+        id: 'don_imr3',
+        label: 'IMR-3M / UR-77 Armored Mine-Breach Vehicles',
+        shortLabel: 'IMR-3M/UR-77',
+        authQty: 2,
+        wuvPerItem: 2.35,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 25,
+      },
+      {
+        id: 'don_bat_umz',
+        label: 'BAT-2 Dozer & UMZ Scatterable Minelayer + Sapper Squad',
+        shortLabel: 'BAT-2/UMZ',
+        authQty: 2,
+        wuvPerItem: 2.00,
+        domain: 'INF_MANEUVER',
+        maxRangeKm: 1.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 24,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_SLICE_ZHITEL_KRASUKHA',
+    faction: 'DONOVIA',
+    name: '+ R-330Zh Zhitel / Krasukha-4 / Pole-21E EW Jammer Slice',
+    shortName: '+ R-330Zh / Krasukha-4 EW Slice',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords:
+      'r-330zh zhitel 1rl257 krasukha-4 pole-21e leer-3 ew electronic warfare jammer jamming gps sigint cema dgf',
+    doctrinalFrontageM: 800,
+    notes:
+      'BTG/DTG electronic warfare detachment: 1× R-330Zh Zhitel VHF/SATCOM/GPS jammer (14–25 km), 1× 1RL257 Krasukha-4 airborne-radar/UAS jammer, and Pole-21E GPS/Excalibur spoofing nodes.',
+    subElements: [
+      {
+        id: 'don_zhitel',
+        label: 'R-330Zh Zhitel & Pole-21E VHF/GPS/SATCOM Jammers (20 km)',
+        shortLabel: 'R-330Zh EW',
+        authQty: 2,
+        wuvPerItem: 2.35,
+        domain: 'UAS_EW',
+        maxRangeKm: 20.0,
+      },
+      {
+        id: 'don_krasukha',
+        label: '1RL257 Krasukha-4 Radar & UAS C2 Jamming System',
+        shortLabel: 'Krasukha-4',
+        authQty: 1,
+        wuvPerItem: 2.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 30.0,
       },
     ],
   },
@@ -2650,6 +3556,16 @@ export const BLUE_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
       createForceRow('BLUE_BTRY_155_M777', 1, 100),
     ],
   },
+  {
+    id: 'BLUE_PRESET_1_303_CAV_SCREEN',
+    label: '1-303 CAV Sqdn + MFRC Counter-Recon Screen',
+    subtitle: 'Full BCT Counter-Recon Screen (1-303 CAV + MFRC + DS 155mm)',
+    buildRows: () => [
+      createForceRow('BLUE_SQDN_1_303_CAV', 1, 100),
+      createForceRow('BLUE_CO_MFRC', 1, 100),
+      createForceRow('BLUE_BTRY_155_M777', 1, 100),
+    ],
+  },
 ];
 
 export const OLVANA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
@@ -2696,6 +3612,17 @@ export const OLVANA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
       createForceRow('OLV_PLT_SHORAD', 1, 100),
     ],
   },
+  {
+    id: 'OLV_PRESET_RECON_GSR_SCREEN',
+    label: '62nd CAB Recon & Mast-GSR Screen',
+    subtitle: 'Armed Recon Co + Mast-GSR Plt + Loitering Swarm + PCL-181 Btry',
+    buildRows: () => [
+      createForceRow('OLV_CO_ARMED_RECON', 1, 100),
+      createForceRow('OLV_PLT_CRAG_GSR_RECON', 1, 100),
+      createForceRow('OLV_PLT_LOITER_SWARM', 1, 100),
+      createForceRow('OLV_BTRY_PCL181', 1, 100),
+    ],
+  },
 ];
 
 export const DONOVIA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
@@ -2731,6 +3658,18 @@ export const DONOVIA_TASK_ORG_PRESETS: CofmTaskOrgPreset[] = [
       createForceRow('DON_BTRY_2S19M1', 1, 100),
       createForceRow('DON_BTRY_BM27', 1, 100),
       createForceRow('DON_PLT_SHORAD', 1, 100),
+    ],
+  },
+  {
+    id: 'DON_PRESET_RECON_GSR_SCREEN',
+    label: 'BTG Recon & Credo/SNAR GSR Screen',
+    subtitle: 'BTG Recon Co + BRM-3K Scout Plt + SNAR-10M1/PRP-4A + Lancet + 2S19M1',
+    buildRows: () => [
+      createForceRow('DON_CO_BTG_RECON', 1, 100),
+      createForceRow('DON_PLT_BRM3K_SCOUT', 1, 100),
+      createForceRow('DON_SLICE_SNAR_PRP4', 1, 100),
+      createForceRow('DON_PLT_LANCET', 1, 100),
+      createForceRow('DON_BTRY_2S19M1', 1, 100),
     ],
   },
 ];

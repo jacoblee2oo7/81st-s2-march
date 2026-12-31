@@ -43,6 +43,7 @@ import {
   COFM_ILLUM_OPTIONS,
   COFM_MISSION_OPTIONS,
   COFM_RECON_OPTIONS,
+  COFM_ROLE_CATEGORIES,
   COFM_VECTOR_PRESETS,
   COFM_WEATHER_OPTIONS,
   createForceRow,
@@ -51,9 +52,11 @@ import {
   evaluateCofmScenario,
   exportFullChronologicalCofmLogText,
   getAllCofmCatalogLandmarks,
+  getCofmRoleMeta,
   getEffectiveSubElementQty,
   getTemplatesForSide,
   loadSavedCofmEntry,
+  matchesCofmTemplateSearch,
   OLVANA_TASK_ORG_PRESETS,
   resetCofmToTurnOne,
   resupplyBlueClassV,
@@ -67,6 +70,7 @@ import {
   type CofmEvaluationResult,
   type CofmForceRow,
   type CofmObstacleId,
+  type CofmRoleCategory,
   type CofmScenarioState,
   type CofmSwathTransect,
   type CofmUnitTemplate,
@@ -641,7 +645,12 @@ export function CofmWargameModal() {
 
   const [landmarkPickerSlot, setLandmarkPickerSlot] = useState<'A' | 'B' | null>(null);
   const [landmarkSearch, setLandmarkSearch] = useState('');
+  const [landmarkGroupFilter, setLandmarkGroupFilter] = useState<
+    'ALL' | 'PASS' | 'KEY_TERRAIN' | 'OFFICIAL_OP' | 'NAI' | 'RED_PAA'
+  >('ALL');
   const [addUnitSide, setAddUnitSide] = useState<'BLUE' | 'RED' | null>(null);
+  const [addUnitSearch, setAddUnitSearch] = useState('');
+  const [addUnitRoleFilter, setAddUnitRoleFilter] = useState<'ALL' | CofmRoleCategory>('ALL');
   const [addUnitCatFilter, setAddUnitCatFilter] = useState<
     'ALL' | 'BATTALIONS' | 'COMPANIES' | 'BATTERIES' | 'PLATOONS_SLICES'
   >('ALL');
@@ -649,6 +658,81 @@ export function CofmWargameModal() {
 
   const evalRes = useMemo(() => evaluateCofmScenario(state), [state]);
   const allLandmarks = useMemo(() => getAllCofmCatalogLandmarks(), []);
+
+  const landmarkSearchMatched = useMemo(() => {
+    if (!landmarkPickerSlot) return [];
+    const q = landmarkSearch.trim().toLowerCase();
+    if (!q) return allLandmarks;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return allLandmarks.filter((lm) => {
+      const hay = `${lm.label} ${lm.point.label} ${lm.point.mgrs} ${lm.group}`.toLowerCase();
+      return tokens.every((tok) => hay.includes(tok));
+    });
+  }, [allLandmarks, landmarkPickerSlot, landmarkSearch]);
+
+  const landmarkGroupCounts = useMemo(
+    () => ({
+      ALL: landmarkSearchMatched.length,
+      PASS: landmarkSearchMatched.filter((l) => l.group === 'PASS').length,
+      KEY_TERRAIN: landmarkSearchMatched.filter((l) => l.group === 'KEY_TERRAIN').length,
+      OFFICIAL_OP: landmarkSearchMatched.filter((l) => l.group === 'OFFICIAL_OP').length,
+      NAI: landmarkSearchMatched.filter((l) => l.group === 'NAI').length,
+      RED_PAA: landmarkSearchMatched.filter((l) => l.group === 'RED_PAA').length,
+    }),
+    [landmarkSearchMatched],
+  );
+
+  const filteredLandmarks = useMemo(
+    () =>
+      landmarkGroupFilter === 'ALL'
+        ? landmarkSearchMatched
+        : landmarkSearchMatched.filter((lm) => lm.group === landmarkGroupFilter),
+    [landmarkSearchMatched, landmarkGroupFilter],
+  );
+
+  const sideTemplates = useMemo(
+    () => (addUnitSide ? getTemplatesForSide(addUnitSide, state.threatActor) : []),
+    [addUnitSide, state.threatActor],
+  );
+
+  const searchMatchedUnitTemplates = useMemo(
+    () => sideTemplates.filter((t) => matchesCofmTemplateSearch(t, addUnitSearch)),
+    [sideTemplates, addUnitSearch],
+  );
+
+  const unitRoleCounts = useMemo(() => {
+    const base = searchMatchedUnitTemplates.filter((t) =>
+      addUnitCatFilter === 'ALL' ? true : t.categoryGroup === addUnitCatFilter,
+    );
+    const counts: Record<string, number> = { ALL: base.length };
+    for (const rc of COFM_ROLE_CATEGORIES) {
+      counts[rc.id] = base.filter((t) => t.roleCategory === rc.id).length;
+    }
+    return counts;
+  }, [searchMatchedUnitTemplates, addUnitCatFilter]);
+
+  const unitEchelonCounts = useMemo(() => {
+    const base = searchMatchedUnitTemplates.filter((t) =>
+      addUnitRoleFilter === 'ALL' ? true : t.roleCategory === addUnitRoleFilter,
+    );
+    return {
+      ALL: base.length,
+      BATTALIONS: base.filter((t) => t.categoryGroup === 'BATTALIONS').length,
+      COMPANIES: base.filter((t) => t.categoryGroup === 'COMPANIES').length,
+      BATTERIES: base.filter((t) => t.categoryGroup === 'BATTERIES').length,
+      PLATOONS_SLICES: base.filter((t) => t.categoryGroup === 'PLATOONS_SLICES').length,
+    };
+  }, [searchMatchedUnitTemplates, addUnitRoleFilter]);
+
+  const filteredUnitTemplates = useMemo(
+    () =>
+      searchMatchedUnitTemplates.filter(
+        (t) =>
+          (addUnitRoleFilter === 'ALL' || t.roleCategory === addUnitRoleFilter) &&
+          (addUnitCatFilter === 'ALL' || t.categoryGroup === addUnitCatFilter),
+      ),
+    [searchMatchedUnitTemplates, addUnitRoleFilter, addUnitCatFilter],
+  );
 
   if (!modalOpen) return null;
 
@@ -681,17 +765,10 @@ export function CofmWargameModal() {
         ? 'amber'
         : 'crimson';
 
-  const filteredLandmarks = landmarkPickerSlot
-    ? allLandmarks
-        .filter((lm) =>
-          !landmarkSearch.trim()
-            ? true
-            : `${lm.label} ${lm.point.mgrs} ${lm.group}`
-                .toLowerCase()
-                .includes(landmarkSearch.trim().toLowerCase()),
-        )
-        .slice(0, 60)
-    : [];
+  const hasActiveUnitFilters =
+    addUnitSearch.trim().length > 0 || addUnitRoleFilter !== 'ALL' || addUnitCatFilter !== 'ALL';
+  const hasActiveLandmarkFilters =
+    landmarkSearch.trim().length > 0 || landmarkGroupFilter !== 'ALL';
 
   return (
     <Modal
@@ -846,6 +923,7 @@ export function CofmWargameModal() {
                     svgAvailWidth={svgAvailWidth}
                     onOpenLandmarkPicker={(slot) => {
                       setLandmarkSearch('');
+                      setLandmarkGroupFilter('ALL');
                       setLandmarkPickerSlot(slot);
                     }}
                     onPickOnLiveMap={() => handleViewSwathOnLiveMap(true)}
@@ -857,6 +935,8 @@ export function CofmWargameModal() {
                     state={state}
                     evalRes={evalRes}
                     onOpenAddModal={(side) => {
+                      setAddUnitSearch('');
+                      setAddUnitRoleFilter('ALL');
                       setAddUnitCatFilter('ALL');
                       setAddUnitSide(side);
                     }}
@@ -966,50 +1046,149 @@ export function CofmWargameModal() {
 
         {/* SUB-MODAL 1: CATALOG LANDMARK PICKER FOR BLUE [A] OR RED [B] */}
         {landmarkPickerSlot ? (
-          <View style={styles.subModalOverlay}>
-            <View style={styles.subModalCard}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.subModalTitle}>
+          <View
+            style={[
+              styles.subModalOverlay,
+              isCompactMobile && {
+                paddingHorizontal: 8,
+                paddingTop: Math.max(8, insets.top + 4),
+                paddingBottom: Math.max(8, insets.bottom + 4),
+              },
+            ]}>
+            <View style={[styles.subModalCard, isCompactMobile && styles.subModalCardCompact]}>
+              <View style={styles.subModalHeaderRow}>
+                <Text style={styles.subModalTitle} numberOfLines={2}>
                   {landmarkPickerSlot === 'A'
-                    ? 'Select Blue Origin [A] (45 Passes · K1–K21 · 28 OPs · 60 NAIs)'
-                    : 'Select Red Objective [B] (45 Passes · K1–K21 · 60 NAIs · 6 PAAs)'}
+                    ? 'Select Blue Origin [A] Landmark'
+                    : 'Select Red Objective [B] Landmark'}
                 </Text>
-                <TacticalPillButton label="✕" onPress={() => setLandmarkPickerSlot(null)} />
+                <TacticalPillButton
+                  label="✕"
+                  onPress={() => setLandmarkPickerSlot(null)}
+                  style={isCompactMobile ? styles.compactHdrPill : undefined}
+                />
               </View>
-              <TextInput
+
+              <CofmSearchField
                 value={landmarkSearch}
                 onChangeText={setLandmarkSearch}
-                placeholder="Filter by Pass, K1–K21, OP, NAI, or MGRS…"
-                placeholderTextColor="#94a3b8"
-                style={styles.textInp}
+                placeholder="Search Pass, K1–K21, OP/COP, NAI, PAA, or MGRS..."
+                testId="cofm-landmark-search-input"
+                clearTestId="cofm-landmark-search-clear"
               />
-              <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 6 }}>
-                {filteredLandmarks.map((lm: CofmCatalogLandmark) => (
+
+              <View style={styles.filterChipWrap}>
+                {(
+                  [
+                    ['ALL', `All (${landmarkGroupCounts.ALL})`],
+                    ['PASS', `Passes (${landmarkGroupCounts.PASS})`],
+                    ['KEY_TERRAIN', `Key Terrain (${landmarkGroupCounts.KEY_TERRAIN})`],
+                    ['OFFICIAL_OP', `OPs & COPs (${landmarkGroupCounts.OFFICIAL_OP})`],
+                    [
+                      'NAI',
+                      landmarkSearch.trim()
+                        ? `60-NAI (${landmarkGroupCounts.NAI})`
+                        : '60-NAI',
+                    ],
+                    [
+                      'RED_PAA',
+                      landmarkSearch.trim()
+                        ? `Red PAAs (${landmarkGroupCounts.RED_PAA})`
+                        : 'Red PAAs',
+                    ],
+                  ] as const
+                ).map(([gid, glbl]) => (
+                  <CofmFilterChip
+                    key={gid}
+                    label={glbl}
+                    active={landmarkGroupFilter === gid}
+                    variant="role"
+                    compact={isCompactMobile}
+                    onPress={() => setLandmarkGroupFilter(gid)}
+                  />
+                ))}
+              </View>
+
+              <View style={styles.matchStatusBar}>
+                <Text style={styles.matchCountTxt}>
+                  {`Showing ${filteredLandmarks.length} of ${allLandmarks.length} Fort Irwin landmarks`}
+                </Text>
+                {hasActiveLandmarkFilters ? (
                   <Pressable
-                    key={lm.id}
                     onPress={() => {
                       triggerHaptic('selection');
-                      updateCofmState((prev) => ({
-                        ...prev,
-                        selectedPresetId: null,
-                        liveMapTransect: null,
-                        ...(landmarkPickerSlot === 'A'
-                          ? { origin: lm.point }
-                          : { objective: lm.point }),
-                      }));
-                      setLandmarkPickerSlot(null);
+                      setLandmarkSearch('');
+                      setLandmarkGroupFilter('ALL');
                     }}
-                    style={styles.pickerRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.boldWhiteTxt}>{lm.label}</Text>
-                      <Text style={styles.subDescTxt}>{`${lm.point.mgrs} · ${lm.point.elevM}m`}</Text>
-                    </View>
-                    <TacticalBadge
-                      label={lm.group.replace('_', ' ')}
-                      tone={lm.group === 'KEY_TERRAIN' ? 'purple' : lm.group === 'PASS' ? 'amber' : 'cyan'}
-                    />
+                    style={styles.inlineResetBtn}>
+                    <Text style={styles.inlineResetTxt}>Reset Filters</Text>
                   </Pressable>
-                ))}
+                ) : null}
+              </View>
+
+              <ScrollView
+                style={{ flexShrink: 1, maxHeight: isCompactMobile ? 460 : 420 }}
+                contentContainerStyle={{ gap: 6, paddingBottom: 4 }}
+                keyboardShouldPersistTaps="handled">
+                {filteredLandmarks.length === 0 ? (
+                  <View style={styles.emptyFilterBox}>
+                    <Text style={styles.boldWhiteTxt}>No landmarks match active filters</Text>
+                    <Text style={styles.subDescTxt}>
+                      Clear the search query or reset the landmark category pill to view all 160 catalog locations.
+                    </Text>
+                    <TacticalPillButton
+                      label="Reset Filters"
+                      ember
+                      onPress={() => {
+                        setLandmarkSearch('');
+                        setLandmarkGroupFilter('ALL');
+                      }}
+                    />
+                  </View>
+                ) : (
+                  filteredLandmarks.map((lm: CofmCatalogLandmark) => (
+                    <Pressable
+                      key={lm.id}
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        updateCofmState((prev) => ({
+                          ...prev,
+                          selectedPresetId: null,
+                          liveMapTransect: null,
+                          ...(landmarkPickerSlot === 'A'
+                            ? { origin: lm.point }
+                            : { objective: lm.point }),
+                        }));
+                        setLandmarkPickerSlot(null);
+                      }}
+                      style={styles.pickerRow}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.boldWhiteTxt}>{lm.label}</Text>
+                        <Text style={styles.subDescTxt}>{`${lm.point.mgrs} · ${lm.point.elevM}m`}</Text>
+                      </View>
+                      <TacticalBadge
+                        label={
+                          lm.group === 'OFFICIAL_OP'
+                            ? 'OP / COP'
+                            : lm.group === 'RED_PAA'
+                              ? 'RED PAA'
+                              : lm.group.replace('_', ' ')
+                        }
+                        tone={
+                          lm.group === 'KEY_TERRAIN'
+                            ? 'purple'
+                            : lm.group === 'PASS'
+                              ? 'amber'
+                              : lm.group === 'RED_PAA'
+                                ? 'crimson'
+                                : lm.group === 'OFFICIAL_OP'
+                                  ? 'emerald'
+                                  : 'cyan'
+                        }
+                      />
+                    </Pressable>
+                  ))
+                )}
               </ScrollView>
             </View>
           </View>
@@ -1017,45 +1196,139 @@ export function CofmWargameModal() {
 
         {/* SUB-MODAL 2: ADD MULTI-ECHELON UNIT / PARTIAL ATTACHMENT PICKER */}
         {addUnitSide ? (
-          <View style={styles.subModalOverlay}>
-            <View style={styles.subModalCard}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.subModalTitle}>
+          <View
+            style={[
+              styles.subModalOverlay,
+              isCompactMobile && {
+                paddingHorizontal: 8,
+                paddingTop: Math.max(8, insets.top + 4),
+                paddingBottom: Math.max(8, insets.bottom + 4),
+              },
+            ]}>
+            <View
+              style={[
+                styles.subModalCard,
+                isCompactMobile && styles.subModalCardCompact,
+                addUnitSide === 'RED' && { borderColor: 'rgba(248, 113, 113, 0.62)' },
+              ]}>
+              <View style={styles.subModalHeaderRow}>
+                <Text style={styles.subModalTitle} numberOfLines={2}>
                   {addUnitSide === 'BLUE'
                     ? '+ Add Blue 81st MBCT Unit or Attachment'
                     : `+ Add Red ${state.threatActor} Unit or Attachment`}
                 </Text>
-                <TacticalPillButton label="✕" onPress={() => setAddUnitSide(null)} />
+                <TacticalPillButton
+                  label="✕"
+                  onPress={() => setAddUnitSide(null)}
+                  style={isCompactMobile ? styles.compactHdrPill : undefined}
+                />
               </View>
-              <View style={styles.wrapRow}>
+
+              {/* INSTANT SEARCH BAR WITH MAGNIFYING GLASS & 1-TAP CLEAR */}
+              <CofmSearchField
+                value={addUnitSearch}
+                onChangeText={setAddUnitSearch}
+                placeholder="Search unit, recon, weapon, or callsign..."
+                testId="cofm-unit-search-input"
+                clearTestId="cofm-unit-search-clear"
+              />
+
+              {/* ROW 1: COMBINABLE ROLE / WARFIGHTING FUNCTION FILTER CHIPS (LIVE COUNTS) */}
+              <View style={styles.filterChipWrap}>
+                <CofmFilterChip
+                  label={`All Roles (${unitRoleCounts.ALL ?? 0})`}
+                  active={addUnitRoleFilter === 'ALL'}
+                  variant="role"
+                  compact={isCompactMobile}
+                  testId="cofm-role-chip-ALL"
+                  onPress={() => setAddUnitRoleFilter('ALL')}
+                />
+                {COFM_ROLE_CATEGORIES.map((rc) => (
+                  <CofmFilterChip
+                    key={rc.id}
+                    label={`${rc.label} (${unitRoleCounts[rc.id] ?? 0})`}
+                    active={addUnitRoleFilter === rc.id}
+                    variant="role"
+                    compact={isCompactMobile}
+                    testId={`cofm-role-chip-${rc.id}`}
+                    onPress={() => setAddUnitRoleFilter(rc.id)}
+                  />
+                ))}
+              </View>
+
+              {/* ROW 2: COMBINABLE ECHELON FILTER CHIPS (LIVE COUNTS) */}
+              <View style={styles.filterChipWrap}>
                 {(
                   [
-                    ['ALL', 'All Echelons'],
-                    ['BATTALIONS', 'Battalions'],
-                    ['COMPANIES', 'Companies'],
-                    ['BATTERIES', 'Batteries'],
-                    ['PLATOONS_SLICES', 'Platoons & Slices'],
+                    ['ALL', `All Echelons (${unitEchelonCounts.ALL})`],
+                    ['BATTALIONS', `Battalions (${unitEchelonCounts.BATTALIONS})`],
+                    ['COMPANIES', `Companies (${unitEchelonCounts.COMPANIES})`],
+                    ['BATTERIES', `Batteries (${unitEchelonCounts.BATTERIES})`],
+                    ['PLATOONS_SLICES', `Platoons & Slices (${unitEchelonCounts.PLATOONS_SLICES})`],
                   ] as const
                 ).map(([cid, clbl]) => (
-                  <TacticalPillButton
+                  <CofmFilterChip
                     key={cid}
                     label={clbl}
                     active={addUnitCatFilter === cid}
+                    variant="echelon"
+                    compact={isCompactMobile}
+                    testId={`cofm-echelon-chip-${cid}`}
                     onPress={() => setAddUnitCatFilter(cid)}
                   />
                 ))}
               </View>
-              <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ gap: 7 }}>
-                {getTemplatesForSide(addUnitSide, state.threatActor)
-                  .filter((t) =>
-                    addUnitCatFilter === 'ALL' ? true : t.categoryGroup === addUnitCatFilter,
-                  )
-                  .map((tpl: CofmUnitTemplate) => {
+
+              {/* LIVE MATCH COUNT & 1-TAP RESET */}
+              <View style={styles.matchStatusBar}>
+                <Text style={styles.matchCountTxt} testID="cofm-unit-match-count">
+                  {`Showing ${filteredUnitTemplates.length} of ${sideTemplates.length}`}
+                </Text>
+                {hasActiveUnitFilters ? (
+                  <Pressable
+                    testID="cofm-unit-reset-filters-inline"
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      setAddUnitSearch('');
+                      setAddUnitRoleFilter('ALL');
+                      setAddUnitCatFilter('ALL');
+                    }}
+                    style={styles.inlineResetBtn}>
+                    <Text style={styles.inlineResetTxt}>Reset Filters</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              <ScrollView
+                style={{ flexShrink: 1, maxHeight: isCompactMobile ? 515 : 460 }}
+                contentContainerStyle={{ gap: isCompactMobile ? 6 : 7, paddingBottom: 6 }}
+                keyboardShouldPersistTaps="handled">
+                {filteredUnitTemplates.length === 0 ? (
+                  <View style={styles.emptyFilterBox}>
+                    <Text style={styles.boldWhiteTxt}>No units match active filters</Text>
+                    <Text style={styles.subDescTxt}>
+                      No unit templates matched your combined search, Role, and Echelon filters.
+                    </Text>
+                    <TacticalPillButton
+                      label="Reset Filters"
+                      ember
+                      onPress={() => {
+                        setAddUnitSearch('');
+                        setAddUnitRoleFilter('ALL');
+                        setAddUnitCatFilter('ALL');
+                      }}
+                    />
+                  </View>
+                ) : (
+                  filteredUnitTemplates.map((tpl: CofmUnitTemplate) => {
                     const rawFe =
                       tpl.subElements.reduce((s, e) => s + e.authQty * e.wuvPerItem, 0) / 100;
+                    const roleMeta = getCofmRoleMeta(tpl.roleCategory);
+                    const echTone = getEchelonBadgeTone(tpl.echelon);
                     return (
                       <Pressable
                         key={tpl.id}
+                        testID={`cofm-unit-option-${tpl.id}`}
                         onPress={() => {
                           triggerHaptic('light');
                           const nextRow = createForceRow(tpl.id, 1, 100);
@@ -1066,27 +1339,37 @@ export function CofmWargameModal() {
                           );
                           setAddUnitSide(null);
                         }}
-                        style={styles.pickerRow}>
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <Text style={styles.boldWhiteTxt}>{tpl.name}</Text>
-                          <Text style={styles.subDescTxt}>{tpl.notes}</Text>
+                        style={({ pressed }) => [
+                          styles.pickerUnitCard,
+                          isCompactMobile && styles.pickerUnitCardCompact,
+                          pressed && { opacity: 0.86, borderColor: '#38bdf8' },
+                        ]}>
+                        <View style={styles.pickerUnitTopRow}>
+                          <View style={styles.pickerUnitBadgeCluster}>
+                            <TacticalBadge label={roleMeta.badgeLabel} tone={roleMeta.tone} />
+                            <TacticalBadge label={tpl.echelon} tone={echTone} />
+                          </View>
+                          <Text style={styles.monoValTxt}>{`${rawFe.toFixed(2)} FE  +`}</Text>
                         </View>
-                        <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                          <TacticalBadge
-                            label={tpl.echelon}
-                            tone={
-                              tpl.echelon === 'BATTALION'
-                                ? 'purple'
-                                : tpl.echelon === 'COMPANY'
-                                  ? 'cyan'
-                                  : 'amber'
-                            }
-                          />
-                          <Text style={styles.monoValTxt}>{`${rawFe.toFixed(2)} FE`}</Text>
-                        </View>
+                        <Text
+                          style={[
+                            styles.boldWhiteTxt,
+                            isCompactMobile && { fontSize: 13.1, lineHeight: 17.2 },
+                          ]}>
+                          {tpl.name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.subDescTxt,
+                            isCompactMobile && { fontSize: 11.5, lineHeight: 15.2 },
+                          ]}
+                          numberOfLines={isCompactMobile ? 2 : 3}>
+                          {tpl.notes}
+                        </Text>
                       </Pressable>
                     );
-                  })}
+                  })
+                )}
               </ScrollView>
             </View>
           </View>
@@ -1558,7 +1841,7 @@ function Step3ForceComposerPane({
               {`3A. BLUE FORCE ARRAY — 81ST MBCT (ISV) (${evalRes.blueStartFe.toFixed(2)} Start FE → ${evalRes.blueFinalFe.toFixed(2)} Adj FE)`}
             </Text>
             <Text style={styles.subDescTxt}>
-              Stack named 1-161 / 3-161 / 1-204 IN Battalions, Companies, MPCs, 2-146 FA, MFRC, Sappers, AWT & Div Slices
+              Stack 1-303 CAV Sqdn, 1-161 / 3-161 / 1-204 IN Bns & Cos, MPCs, MFRC, 2-146 FA, Sappers, AWT & Div Slices
             </Text>
           </View>
           <TacticalPillButton
@@ -1605,8 +1888,8 @@ function Step3ForceComposerPane({
             </Text>
             <Text style={styles.subDescTxt}>
               {state.threatActor === 'OLVANA'
-                ? 'Stack 62-1 / 62-2 / 62-3 CABs, PCL-181 / PHL-11 Bns, ZTZ-99A, ZTQ-15, AFT-10 10km NLOS & SHORAD'
-                : 'Stack 211th / 111th MRBs, 214th Tank Bn, 2S19M1 / BM-27 Bns, T-90M, BMP-3M, Kornet-D & SA-22'}
+                ? 'Stack Div/CAB Recon & Mast-GSR, 62-1/2/3 CABs, PCL-181 / PHL-11, WZ-10/19, Swarms, Breach & INEW'
+                : 'Stack 2nd/BTG Recon & GSR, 211th/111th MRBs, 214th Tank, 2S19M1 / BM-27, Ka-52, Lancet, Breach & EW'}
             </Text>
           </View>
           <TacticalPillButton
@@ -1742,14 +2025,12 @@ function ForceUnitRowCard({
         <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
           <View style={styles.badgeRowWrap}>
             <TacticalBadge
+              label={getCofmRoleMeta(tpl.roleCategory).badgeLabel}
+              tone={getCofmRoleMeta(tpl.roleCategory).tone}
+            />
+            <TacticalBadge
               label={tpl.echelon}
-              tone={
-                tpl.echelon === 'BATTALION'
-                  ? 'purple'
-                  : side === 'BLUE'
-                    ? 'cyan'
-                    : 'crimson'
-              }
+              tone={getEchelonBadgeTone(tpl.echelon)}
             />
             <Text style={styles.monoValTxt}>{`${curFe.toFixed(2)} / ${authFe.toFixed(2)} FE`}</Text>
           </View>
@@ -2311,6 +2592,106 @@ function SavedLogArchivePane({
   );
 }
 
+function getEchelonBadgeTone(echelon: CofmUnitTemplate['echelon']): BadgeTone {
+  if (echelon === 'BATTALION') return 'amber';
+  if (echelon === 'COMPANY') return 'purple';
+  if (echelon === 'BATTERY') return 'amber';
+  return 'neutral';
+}
+
+function CofmSearchField({
+  value,
+  onChangeText,
+  placeholder,
+  testId,
+  clearTestId,
+}: {
+  value: string;
+  onChangeText: (next: string) => void;
+  placeholder: string;
+  testId?: string;
+  clearTestId?: string;
+}) {
+  return (
+    <View style={styles.searchBarBox}>
+      <Svg width={16} height={16} viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet">
+        <Circle cx={11} cy={11} r={7} stroke="#7dd3fc" strokeWidth={2.2} fill="none" />
+        <Line x1={16.3} y1={16.3} x2={21} y2={21} stroke="#7dd3fc" strokeWidth={2.2} strokeLinecap="round" />
+      </Svg>
+      <TextInput
+        testID={testId}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#94a3b8"
+        autoCorrect={false}
+        autoCapitalize="none"
+        spellCheck={false}
+        style={styles.searchBarInput}
+      />
+      {value.length > 0 ? (
+        <Pressable
+          testID={clearTestId}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          hitSlop={8}
+          onPress={() => {
+            triggerHaptic('selection');
+            onChangeText('');
+          }}
+          style={styles.searchClearBtn}>
+          <Text style={styles.searchClearTxt}>✕</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function CofmFilterChip({
+  label,
+  active,
+  variant = 'role',
+  compact = false,
+  testId,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  variant?: 'role' | 'echelon';
+  compact?: boolean;
+  testId?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      testID={testId}
+      accessibilityRole="button"
+      onPress={() => {
+        triggerHaptic('selection');
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.filterChipBase,
+        compact && styles.filterChipCompact,
+        active
+          ? variant === 'role'
+            ? styles.filterChipActiveRole
+            : styles.filterChipActiveEchelon
+          : styles.filterChipIdle,
+        pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+      ]}>
+      <Text
+        style={[
+          styles.filterChipTxt,
+          active && styles.filterChipTxtActive,
+        ]}
+        numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function MetricTile({
   label,
   value,
@@ -2732,19 +3113,137 @@ const styles = StyleSheet.create({
   },
   subModalCard: {
     width: '100%',
-    maxWidth: 680,
-    padding: 16,
+    maxWidth: 720,
+    maxHeight: '96%',
+    padding: 15,
     borderRadius: 20,
     backgroundColor: '#131720',
     borderWidth: 1.5,
     borderColor: 'rgba(56, 189, 248, 0.55)',
-    gap: 10,
+    gap: 9,
+  },
+  subModalCardCompact: {
+    maxHeight: '98%',
+    padding: 10.5,
+    borderRadius: 17,
+    gap: 6,
+  },
+  subModalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   subModalTitle: {
     flex: 1,
     color: '#ffffff',
-    fontSize: 15.5,
+    fontSize: 15,
     fontWeight: '800',
+  },
+  searchBarBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: Platform.OS === 'web' ? 7 : 8,
+    borderRadius: 11,
+    backgroundColor: 'rgba(15, 23, 42, 0.94)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(56, 189, 248, 0.48)',
+  },
+  searchBarInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 2,
+    color: '#ffffff',
+    fontSize: 13.2,
+    fontWeight: '700',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}),
+  },
+  searchClearBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  searchClearTxt: {
+    color: '#ffffff',
+    fontSize: 11.8,
+    fontWeight: '800',
+  },
+  filterChipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    maxWidth: '100%',
+    gap: 5,
+  },
+  filterChipBase: {
+    paddingHorizontal: 9.5,
+    paddingVertical: 5.5,
+    borderRadius: 10,
+    borderWidth: 1,
+    maxWidth: '100%',
+  },
+  filterChipCompact: {
+    paddingHorizontal: 7.5,
+    paddingVertical: 4.5,
+    borderRadius: 9,
+  },
+  filterChipIdle: {
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  filterChipActiveRole: {
+    backgroundColor: '#ea580c',
+    borderColor: '#fdba74',
+  },
+  filterChipActiveEchelon: {
+    backgroundColor: 'rgba(14, 116, 144, 0.72)',
+    borderColor: '#7dd3fc',
+  },
+  filterChipTxt: {
+    color: '#e2e8f0',
+    fontSize: 11.6,
+    fontWeight: '700',
+  },
+  filterChipTxtActive: {
+    color: '#ffffff',
+    fontWeight: '800',
+  },
+  matchStatusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  matchCountTxt: {
+    color: '#93c5fd',
+    fontSize: 11.8,
+    fontWeight: '800',
+  },
+  inlineResetBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+    backgroundColor: 'rgba(234, 88, 12, 0.28)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 146, 60, 0.72)',
+  },
+  inlineResetTxt: {
+    color: '#fed7aa',
+    fontSize: 11.6,
+    fontWeight: '800',
+  },
+  emptyFilterBox: {
+    padding: 16,
+    borderRadius: 13,
+    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    borderWidth: 1,
+    borderColor: 'rgba(248, 113, 113, 0.45)',
+    alignItems: 'center',
+    gap: 8,
   },
   pickerRow: {
     flexDirection: 'row',
@@ -2756,5 +3255,30 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  pickerUnitCard: {
+    padding: 10.5,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    gap: 4,
+  },
+  pickerUnitCardCompact: {
+    padding: 9,
+    gap: 3,
+  },
+  pickerUnitTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  pickerUnitBadgeCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 5,
   },
 });
