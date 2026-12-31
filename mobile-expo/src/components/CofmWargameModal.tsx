@@ -159,12 +159,12 @@ function formatConciseVerdictLine(
   if (evalRes.verdict === 'MARGINAL RISK') {
     return `Borderline ${missionMeta.shortLabel} (${compPct}% of FM 6-0 threshold)${evalRes.reloadCliffMin !== null ? ` · ATGM cliff @ ${evalRes.reloadCliffMin}m` : ' · synchronize Fires, EW & Class V'}.`;
   }
+  const engagedHulls = evalRes.ambushTrappedHulls ?? evalRes.redSurvivingArmoredHulls;
   if (
-    evalRes.redSurvivingArmoredHulls >= 6 &&
-    evalRes.expectedAntiArmorKillsFromBasicLoad / Math.max(1, evalRes.redSurvivingArmoredHulls) <
-      0.55
+    engagedHulls >= 6 &&
+    evalRes.expectedAntiArmorKillsFromBasicLoad / Math.max(1, engagedHulls) < 0.55
   ) {
-    return `ATGM shot deficit (${Math.round(evalRes.expectedAntiArmorKillsFromBasicLoad)} kills vs ${evalRes.redSurvivingArmoredHulls} Red hulls) — add MPC Javelin/LUS, FASCAM, or shift to >18° crag.`;
+    return `ATGM shot deficit (${Math.round(evalRes.expectedAntiArmorKillsFromBasicLoad)} kills vs ${engagedHulls} ${evalRes.ambushTrappedHulls !== undefined ? 'KZ' : 'Red'} hulls) — add MPC Javelin/LUS, FASCAM, or shift to >18° crag.`;
   }
   return `Below FM 6-0 ${missionMeta.shortLabel} threshold (${compPct}% of required) — exploit >18° crag defilade, overwatched FASCAM, or Fires/MPC.`;
 }
@@ -855,11 +855,11 @@ export function CofmLidarCrossSectionSvg({
       yRow: wpnTop + 55,
     },
     {
-      label: '81mm / LUS 5.6km+',
-      rangeKm: 5.6,
+      label: distKm <= 0.85 ? 'MAAWS/AT4 680m' : '81mm / LUS 5.6km+',
+      rangeKm: distKm <= 0.85 ? 0.68 : 5.6,
       fromRed: false,
       color: '#f59e0b',
-      isIndirect: true,
+      isIndirect: distKm > 0.85,
       yRow: wpnTop + 70,
     },
   ];
@@ -2344,7 +2344,7 @@ function Step1LidarVectorPane({
             testId="cofm-scenario-preset-dropdown"
             compact={isCompactMobile}
             searchable
-            searchPlaceholder="Search 13 Fort Irwin vector presets..."
+            searchPlaceholder={`Search ${COFM_VECTOR_PRESETS.length} Fort Irwin vector presets...`}
             menuTitle="Fort Irwin Engagement Vector Presets"
             menuMinWidth={330}
             triggerLabel={
@@ -3126,19 +3126,52 @@ function CofmS3OutputPanel({
         ? '#fbbf24'
         : '#f87171';
 
+  const isAmbushKzActive =
+    state.env.mission === 'AMBUSH_DEFILE' && evalRes.ambushTrappedHulls !== undefined;
   const atKillsRounded = Math.round(evalRes.expectedAntiArmorKillsFromBasicLoad);
-  const atSubTxt =
-    evalRes.reloadCliffMin !== null
+  const durationSubTxt = isAmbushKzActive
+    ? evalRes.stopReason === 'AMBUSH_EGRESS_COMPLETE'
+      ? 'Hit & Egress'
+      : 'Pursuit Exposed'
+    : formatDurationSubRange(evalRes.durationRangeLabel);
+
+  const atMainValTxt = isAmbushKzActive
+    ? `${atKillsRounded} Kills / ${evalRes.ambushTrappedHulls} KZ`
+    : `${atKillsRounded}/${evalRes.redSurvivingArmoredHulls} Hulls`;
+
+  const atSubTxt = isAmbushKzActive
+    ? isCompactMobile
+      ? `${evalRes.ambushTrappedHulls} of ${evalRes.redSurvivingArmoredHulls} KZ · ${evalRes.killBudgetStatus}`
+      : `${evalRes.ambushTrappedHulls} of ${evalRes.redSurvivingArmoredHulls} Hulls in KZ · ${evalRes.killBudgetStatus}`
+    : evalRes.reloadCliffMin !== null
       ? `Cliff @ ${evalRes.reloadCliffMin}m`
       : `Class V ${evalRes.overallClassVStatus}`;
 
-  const ammoDrawerBadge =
-    evalRes.reloadCliffMin !== null
+  const atSubColor = isAmbushKzActive
+    ? evalRes.killBudgetStatus === 'BLACK'
+      ? '#fca5a5'
+      : evalRes.killBudgetStatus === 'AMBER'
+        ? '#fde68a'
+        : '#86efac'
+    : evalRes.reloadCliffMin !== null || evalRes.overallClassVStatus === 'BLACK'
+      ? '#fca5a5'
+      : evalRes.overallClassVStatus === 'AMBER'
+        ? '#fde68a'
+        : '#86efac';
+
+  const ammoDrawerBadge = isAmbushKzActive
+    ? `KZ ${evalRes.killBudgetStatus} · Class V ${evalRes.overallClassVStatus}`
+    : evalRes.reloadCliffMin !== null
       ? `${evalRes.overallClassVStatus} · Cliff @ ${evalRes.reloadCliffMin}m`
       : evalRes.overallClassVStatus;
 
-  const ammoDrawerTone: BadgeTone =
-    evalRes.overallClassVStatus === 'GREEN' && evalRes.reloadCliffMin === null
+  const ammoDrawerTone: BadgeTone = isAmbushKzActive
+    ? evalRes.killBudgetStatus === 'GREEN'
+      ? 'emerald'
+      : evalRes.killBudgetStatus === 'AMBER'
+        ? 'amber'
+        : 'crimson'
+    : evalRes.overallClassVStatus === 'GREEN' && evalRes.reloadCliffMin === null
       ? 'emerald'
       : evalRes.overallClassVStatus === 'AMBER' && evalRes.reloadCliffMin === null
         ? 'amber'
@@ -3184,7 +3217,7 @@ function CofmS3OutputPanel({
               {`${evalRes.estimatedDurationMin} min`}
             </Text>
             <Text style={styles.execMetricSub} numberOfLines={1}>
-              {formatDurationSubRange(evalRes.durationRangeLabel)}
+              {durationSubTxt}
             </Text>
           </View>
 
@@ -3201,16 +3234,12 @@ function CofmS3OutputPanel({
           <View style={styles.execMetricBox}>
             <Text style={styles.execMetricLbl}>AT / Class V</Text>
             <Text style={styles.execMetricVal} numberOfLines={1}>
-              {`${atKillsRounded}/${evalRes.redSurvivingArmoredHulls} Hulls`}
+              {atMainValTxt}
             </Text>
             <Text
               style={[
                 styles.execMetricSub,
-                evalRes.reloadCliffMin !== null || evalRes.overallClassVStatus === 'BLACK'
-                  ? { color: '#fca5a5' }
-                  : evalRes.overallClassVStatus === 'AMBER'
-                    ? { color: '#fde68a' }
-                    : { color: '#86efac' },
+                { color: atSubColor },
               ]}
               numberOfLines={1}>
               {atSubTxt}

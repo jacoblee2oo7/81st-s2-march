@@ -181,6 +181,7 @@ export type CofmWeatherId =
 export type CofmMissionId =
   | 'PREPARED_DEFENSE'
   | 'HASTY_DEFENSE'
+  | 'AMBUSH_DEFILE'
   | 'MOVEMENT_TO_CONTACT'
   | 'HASTY_ATTACK'
   | 'DELIBERATE_ATTACK'
@@ -331,6 +332,32 @@ export const COFM_VECTOR_PRESETS: CofmVectorPreset[] = [
     objective: makeCofmPointFromUtm(538150, 3909340, '781W / Razish West EA Approach', 'EA_RAZISH_W'),
     tacticalSummary:
       '81st MBCT occupies K2 Brigade Hill (+50m high-ground shelf) overwatching Red lead armor emerging west from K1 Razish throat.',
+  },
+  {
+    id: 'WEST_GRANITE_450M_AMBUSH',
+    title: 'W Granite 450m Flank Ambush (SE Crag → West Granite Pass)',
+    shortPill: 'W Granite 450m Flank Ambush',
+    corridorBadge: 'NW GRANITE · 120m DEFILE · ≤680m MAAWS KZ',
+    recommendedMission: 'AMBUSH_DEFILE',
+    recommendedObstacles: 'WIRE_DISRUPT',
+    origin: makeCofmPointFromUtm(
+      539673,
+      3920499,
+      'W Granite SE Crag Shoulder',
+      'OP_W_GRANITE_SE',
+      '11S NV 3967 2050',
+      1231.0,
+    ),
+    objective: makeCofmPointFromUtm(
+      539328,
+      3920788,
+      'West Granite Pass (Sawtooth Gap)',
+      'PASS:PASS_BROWN_NORTH_GAP',
+      '11S NV 3933 2079',
+      1191.0,
+    ),
+    tacticalSummary:
+      'Dismounted 81st Rifle/AT squads on SE crag shoulder (1,231m, +40m ΔZ, 0.45 km) execute Javelin + 84mm MAAWS/AT4 plunge volley into single-file armor canalized in 120m West Granite Pass before reverse-slope egress.',
   },
   {
     id: 'PRESET_BROWN_BULL_RUN',
@@ -3800,6 +3827,7 @@ export interface CofmMissionOptionMeta {
   blueIsDefender: boolean;
   isSymmetricMeeting?: boolean;
   isPreparedDef?: boolean;
+  isAmbush?: boolean;
   /** Required Blue : Red Adjusted Combat Power Ratio per FM 6-0 Table 9-2 (orthogonal 1.00× baseline posture). */
   reqBlueToRedRatio: number;
   fm60Display: string;
@@ -3829,6 +3857,19 @@ export const COFM_MISSION_OPTIONS: CofmMissionOptionMeta[] = [
     isPreparedDef: false,
     reqBlueToRedRatio: 1 / 2.5,
     fm60Display: '1 : 2.5 (≥0.40 : 1 Blue:Red)',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'AMBUSH_DEFILE',
+    label: 'Ambush / Flank Defile (Hit & Egress · Req 1:2.5 KZ)',
+    shortLabel: 'Ambush / Flank ABF (1:2.5 KZ)',
+    blueIsDefender: true,
+    isSymmetricMeeting: false,
+    isPreparedDef: false,
+    isAmbush: true,
+    reqBlueToRedRatio: 0.40,
+    fm60Display: '1 : 2.5 KZ Ambush (≥0.40 : 1 Blue:Red)',
     bluePostureMult: 1.00,
     redPostureMult: 1.00,
   },
@@ -3992,6 +4033,10 @@ export interface CofmEvaluationResult {
   blueMaxEffDirectRangeKm: number;
   redMaxEffDirectRangeKm: number;
   expectedAntiArmorKillsFromBasicLoad: number;
+  closeRangeSquadHeatKills?: number;
+  ambushTrappedHulls?: number;
+  ambushSurpriseScore?: number;
+  ambushEgressScore?: number;
   killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK';
   killBudgetHeadline: string;
   killBudgetDetail: string;
@@ -4008,7 +4053,8 @@ export interface CofmEvaluationResult {
     | 'ATTACKER_CULMINATED'
     | 'DEFENDER_PENETRATED'
     | 'MUTUAL_CULMINATION'
-    | 'PROTRACTED_STALEMATE_180M';
+    | 'PROTRACTED_STALEMATE_180M'
+    | 'AMBUSH_EGRESS_COMPLETE';
   effectiveBlueJamming?: boolean;
   effectiveRedJamming?: boolean;
   blueDomainSurvival?: Record<CofmDomainId, number>;
@@ -4143,6 +4189,27 @@ export const COFM_UNIFIED_V2_CONSTANTS = {
     breakpointAttackerHasty: 0.32,
     breakpointAttackerDelib: 0.38,
     breakpointDefenderPen: 0.45,
+  },
+  CLOSE_RANGE_SQUAD_HEAT: {
+    maxRangeKm: 0.68,
+    fullEffectRangeKm: 0.45,
+    rangeSpanKm: 0.23,
+    rangeExponent: 0.85,
+    killsPerSquadWuv: 0.84,
+    mountedIsvPenalty: 0.38,
+  },
+  AMBUSH_DEFILE: {
+    baseBlueMult: 0.56,
+    surpriseBlueGain: 0.72,
+    redMarchShockMax: 0.18,
+    redFiresUncuedMax: 0.24,
+    reqRatioNarrowDefile: 0.40,
+    reqRatioOpenBasinPenalty: 0.45,
+    reqRatioNoSurprisePenalty: 0.25,
+    kzMinLengthM: 380,
+    kzMaxLengthM: 1400,
+    kzVehSpacingStandardM: 68,
+    kzVehSpacingBlockedM: 60,
   },
 } as const;
 
@@ -4304,7 +4371,9 @@ export interface AggregatedSideTotalsV2 {
   armorEntries: MobilityBucketEntry[];
   infEntries: MobilityBucketEntry[];
   armoredHulls: number;
+  heavyMbtHulls: number;
   armoredHullWuv: number;
+  closeHeatSquadWuv: number;
   isvHulls: number;
   wheeled18Wuv: number;
   tracked25Wuv: number;
@@ -4372,7 +4441,9 @@ function aggregateSideV2(
     armorEntries: [],
     infEntries: [],
     armoredHulls: 0,
+    heavyMbtHulls: 0,
     armoredHullWuv: 0,
+    closeHeatSquadWuv: 0,
     isvHulls: 0,
     wheeled18Wuv: 0,
     tracked25Wuv: 0,
@@ -4588,8 +4659,15 @@ function aggregateSideV2(
         });
       }
 
+      if (se.domain === 'INF_MANEUVER' && !se.armoredHullPerItem && se.wuvPerItem >= 0.70) {
+        out.closeHeatSquadWuv += itemWuv;
+      }
       if (se.armoredHullPerItem) {
-        out.armoredHulls += survQty * se.armoredHullPerItem;
+        const hullCnt = survQty * se.armoredHullPerItem;
+        out.armoredHulls += hullCnt;
+        if (se.domain === 'ARMOR_AT' && se.wuvPerItem >= 3.20 && se.maxRangeKm <= 5.5) {
+          out.heavyMbtHulls += hullCnt;
+        }
         if (se.domain === 'ARMOR_AT' || se.domain === 'INF_MANEUVER') {
           out.armoredHullWuv += itemWuv;
         }
@@ -4736,6 +4814,283 @@ function aggregateSideV2(
   return out;
 }
 
+/**
+ * Close-Range (<= 0.68 km) 84mm MAAWS / Carl-G / AT4 / PF-98 / RPG-29
+ * Plunge & Flank Anti-Armor Kill & Hard-Target Lethality Calculator.
+ * Evaluates to EXACT 0.0 when R_eng > 0.68 km and is 100% faction-mirror-symmetric.
+ */
+export function computeCloseRangeSquadHeatProfile(
+  shooterAgg: AggregatedSideTotalsV2,
+  enemyAgg: AggregatedSideTotalsV2,
+  R_eng: number,
+  shooterDeltaElevM: number,
+  rawCragPct18: number,
+  effCragPct18: number,
+  wadiMicroDefiladePct: number,
+  isMout: boolean,
+  shooterIsDismounted: boolean,
+): {
+  fCloseRange: number;
+  fPlungeFlank: number;
+  closeRangeHeatKills: number;
+} {
+  const H = COFM_UNIFIED_V2_CONSTANTS.CLOSE_RANGE_SQUAD_HEAT;
+  if (R_eng > H.maxRangeKm || shooterAgg.closeHeatSquadWuv <= 0) {
+    return { fCloseRange: 0, fPlungeFlank: 0, closeRangeHeatKills: 0 };
+  }
+  const fCloseRange = Math.pow(
+    clampCofm((H.maxRangeKm - R_eng) / H.rangeSpanKm, 0, 1.0),
+    H.rangeExponent,
+  );
+  if (fCloseRange <= 0) {
+    return { fCloseRange: 0, fPlungeFlank: 0, closeRangeHeatKills: 0 };
+  }
+
+  const sPlunge = Math.tanh(shooterDeltaElevM / 45.0);
+  const cFlank = clampCofm(
+    Math.max(
+      isMout ? 0.90 : 0,
+      (0.55 * rawCragPct18 + 0.45 * effCragPct18) / 42.0,
+      wadiMicroDefiladePct / 140.0,
+    ),
+    0,
+    1.0,
+  );
+
+  // Light/Medium 8x8 & IFV hulls (ZBL-08 / BTR-82A / BMP-3M / ZBD-04A / ZTQ-15 / CSK-181) vs Heavy ERA MBTs (ZTZ-99A / T-90M / M1A2)
+  const fHeavyMbt =
+    enemyAgg.armoredHulls > 0
+      ? clampCofm(enemyAgg.heavyMbtHulls / enemyAgg.armoredHulls, 0, 1.0)
+      : 0.25;
+  const vLightIfv = clampCofm(
+    0.52 + 0.34 * cFlank + 0.22 * Math.max(0, sPlunge) - 0.14 * Math.max(0, -sPlunge),
+    0.24,
+    1.05,
+  );
+  const vHeavyMbt = clampCofm(
+    0.22 + 0.26 * cFlank + 0.34 * Math.max(0, sPlunge) - 0.10 * Math.max(0, -sPlunge),
+    0.14,
+    0.76,
+  );
+  const fPlungeFlank = (1.0 - fHeavyMbt) * vLightIfv + fHeavyMbt * vHeavyMbt;
+
+  const postureMult =
+    !shooterIsDismounted && shooterAgg.isvHulls > 0 ? H.mountedIsvPenalty : 1.0;
+  const saCarryMult = clampCofm((shooterAgg.ammoUbl.SMALL_ARMS ?? 100) / 100, 0, 1.0);
+
+  const closeRangeHeatKills =
+    shooterAgg.closeHeatSquadWuv *
+    H.killsPerSquadWuv *
+    fCloseRange *
+    fPlungeFlank *
+    postureMult *
+    saCarryMult;
+
+  return {
+    fCloseRange,
+    fPlungeFlank,
+    closeRangeHeatKills,
+  };
+}
+
+export interface CofmAmbushPhysicsProfile {
+  qAmbush: number;
+  qEgress: number;
+  cTerrain: number;
+  fRange: number;
+  fRecon: number;
+  fPosture: number;
+  effectiveCorridorWidthM: number;
+  marchLanes: number;
+  killZoneLengthM: number;
+  trappedRedHulls: number;
+  blueAmbushStage5Mult: number;
+  redMarchShockMult: number;
+  redFiresUncuedMult: number;
+  ambushRequiredRatio: number;
+}
+
+/**
+ * ATP 3-21.8 / FM 3-90 Flank & Defile Ambush Concealment, First-Volley Surprise,
+ * Kill-Zone Vehicle Aperture (N_trapped), and Reverse-Slope Break-Contact Egress Profile.
+ */
+export function computeAmbushDefileProfile(
+  transect: CofmSwathTransect,
+  effCragPct18: number,
+  passThroatWidth18M: number | undefined,
+  isMout: boolean,
+  R_eng: number,
+  env: CofmEnvironmentConfig,
+  effectiveRedJamming: boolean,
+  effectiveBlueJamming: boolean,
+  blueAgg: AggregatedSideTotalsV2,
+  redAgg: AggregatedSideTotalsV2,
+  frontageOverrideM: number | null,
+): CofmAmbushPhysicsProfile {
+  const A = COFM_UNIFIED_V2_CONSTANTS.AMBUSH_DEFILE;
+  const openFrac = clampCofm(transect.openBasinPct / 100, 0, 1.0);
+
+  // 1. Terrain & Obscuration Concealment (c_terrain in [0, 1])
+  const cCrag = clampCofm((0.60 * transect.cragPct18 + 0.40 * effCragPct18) / 28.0, 0, 1.0);
+  const cPerch =
+    transect.deltaElevM > 6 ? clampCofm((transect.deltaElevM - 6) / 48.0, 0, 0.85) : 0;
+  const cWadi =
+    transect.wadiMicroDefiladePct > 18
+      ? clampCofm(((transect.wadiMicroDefiladePct - 18) / 65.0) * (1.0 - 0.55 * openFrac), 0, 0.72)
+      : 0;
+  const cMout = isMout ? 0.92 : 0;
+  const cObscur =
+    (env.illumination === 'NIGHT_ZERO_ILLUM'
+      ? 0.45
+      : env.illumination === 'NIGHT_HIGH_ILLUM' || env.illumination === 'THERMAL_CROSSOVER'
+        ? 0.22
+        : 0) + (env.weather === 'BLOWING_DUST' ? 0.50 : 0);
+
+  const cTerrain = clampCofm(
+    Math.max(cCrag, cMout, 0.75 * cPerch + 0.35 * cCrag, cWadi) +
+      cObscur -
+      0.38 * Math.max(0, openFrac - 0.55) * (1.0 - cCrag),
+    0,
+    1.0,
+  );
+
+  // 2. Ambush Range Discipline (1.0 at <=1.2 km, smooth decay >1.8 km -> 0 at >=3.2 km)
+  let fRange = 1.0;
+  if (R_eng > 3.20) {
+    fRange = 0.0;
+  } else if (R_eng > 1.80) {
+    fRange = 0.85 * Math.pow(clampCofm(1.0 - (R_eng - 1.80) / 1.40, 0, 1.0), 1.35);
+  } else if (R_eng > 1.20) {
+    fRange = 1.0 - 0.15 * ((R_eng - 1.20) / 0.60);
+  }
+
+  // 3. Recon / Counter-Recon Surprise State
+  let fRecon =
+    env.reconState === 'SEEING_FIRST'
+      ? 1.0
+      : env.reconState === 'CONTESTED'
+        ? 0.68
+        : env.reconState === 'NIGHT_UNSYNC_FRATRICIDE'
+          ? 0.32
+          : 0.05; // BLIND_STRIPPED = compromised ambush!
+  if (effectiveRedJamming) {
+    fRecon *= env.reconState === 'SEEING_FIRST' ? 0.86 : 0.70;
+  }
+
+  // 4. Signature & ISV Posture Discipline (depends strictly on Step-2 posture for 100% unit monotonicity)
+  const fPosture = env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE' ? 1.0 : 0.16;
+
+  const qAmbush = clampCofm(cTerrain * fRange * fRecon * fPosture, 0, 1.0);
+
+  // 5. Reverse-Slope Break-Contact Egress Score (q_egress in [0, 1])
+  const eCrag = clampCofm((0.55 * transect.cragPct18 + 0.45 * effCragPct18) / 26.0, 0, 1.0);
+  const ePerch =
+    transect.deltaElevM > 5 ? clampCofm((transect.deltaElevM - 5) / 40.0, 0, 0.90) : 0;
+  const eTerrain = clampCofm(
+    Math.max(eCrag, cMout, 0.75 * ePerch + 0.35 * eCrag, cWadi) +
+      cObscur -
+      0.42 * Math.max(0, openFrac - 0.50) * (1.0 - eCrag),
+    0,
+    1.0,
+  );
+  const fEgressPosture = env.isvPosture === 'DISMOUNTED_CRAG_DEFILADE' ? 1.0 : 0.24;
+  const fEgressRecon =
+    env.reconState === 'SEEING_FIRST'
+      ? 1.0
+      : env.reconState === 'CONTESTED'
+        ? 0.86
+        : env.reconState === 'NIGHT_UNSYNC_FRATRICIDE'
+          ? 0.62
+          : 0.40;
+  const hasFixOrSmoke =
+    env.obstacles !== 'NONE' ||
+    effectiveBlueJamming ||
+    blueAgg.domainStartWuv.INDIRECT_FIRES >= 2.5;
+  const qEgress = clampCofm(
+    eTerrain * fEgressPosture * fEgressRecon + (hasFixOrSmoke ? 0.08 * eTerrain : 0),
+    0,
+    1.0,
+  );
+
+  // 6. Pure-Terrain Corridor Width & Kill-Zone Vehicle Aperture (N_trapped)
+  const effectiveCorridorWidthM =
+    passThroatWidth18M !== undefined
+      ? passThroatWidth18M
+      : isMout
+        ? 220
+        : Math.round(420 + 1600 * clampCofm(1.0 - effCragPct18 / 38.0, 0, 1.0) * (0.35 + 0.65 * openFrac));
+
+  let marchLanes = 1.0;
+  if (effectiveCorridorWidthM <= 180) {
+    marchLanes = 1.0;
+  } else if (effectiveCorridorWidthM <= 550) {
+    marchLanes = 1.0 + 0.85 * ((effectiveCorridorWidthM - 180) / 370);
+  } else if (effectiveCorridorWidthM < 1600) {
+    marchLanes = 1.85 + 3.65 * Math.pow((effectiveCorridorWidthM - 550) / 1050, 1.15);
+  } else {
+    marchLanes = 8.0;
+  }
+
+  const inferredBlueKzM = clampCofm(
+    900 * Math.pow(Math.max(0.04, blueAgg.authManeuverWuv / 100) / 0.25, 0.46),
+    A.kzMinLengthM,
+    A.kzMaxLengthM,
+  );
+  const killZoneLengthM = Math.round(
+    frontageOverrideM !== null
+      ? clampCofm(frontageOverrideM, 350, A.kzMaxLengthM)
+      : inferredBlueKzM,
+  );
+
+  const isBlockedKz = env.obstacles !== 'NONE' && env.obstacleDirectFireOverwatch;
+  const vehSpacingM = isBlockedKz ? A.kzVehSpacingBlockedM : A.kzVehSpacingStandardM;
+
+  let trappedRedHulls = 0;
+  if (redAgg.armoredHulls > 0) {
+    if (effectiveCorridorWidthM >= 1600) {
+      trappedRedHulls = redAgg.armoredHulls;
+    } else {
+      const physicalFit = Math.max(2, Math.round((killZoneLengthM / vehSpacingM) * marchLanes));
+      const openBlend =
+        effectiveCorridorWidthM <= 900
+          ? 0
+          : Math.pow((effectiveCorridorWidthM - 900) / 700, 1.5);
+      const rawFit = Math.round(physicalFit * (1.0 - openBlend) + redAgg.armoredHulls * openBlend);
+      // Compromised ambush allows Red main body to deploy out of single-file march early
+      const compromiseSpread = clampCofm((0.30 - qAmbush) / 0.30, 0, 0.75);
+      const effFit = Math.round(rawFit + (redAgg.armoredHulls - rawFit) * compromiseSpread);
+      trappedRedHulls = Math.min(redAgg.armoredHulls, Math.max(1, effFit));
+    }
+  }
+
+  const blueAmbushStage5Mult = A.baseBlueMult + A.surpriseBlueGain * qAmbush;
+  const redMarchShockMult = 1.0 - A.redMarchShockMax * qAmbush;
+  const redFiresUncuedMult = 1.0 - A.redFiresUncuedMax * qAmbush;
+
+  const fOpenCorr = clampCofm((effectiveCorridorWidthM - 180) / 1420, 0, 1.0);
+  const ambushRequiredRatio =
+    A.reqRatioNarrowDefile +
+    A.reqRatioOpenBasinPenalty * fOpenCorr +
+    A.reqRatioNoSurprisePenalty * (1.0 - qAmbush);
+
+  return {
+    qAmbush,
+    qEgress,
+    cTerrain,
+    fRange,
+    fRecon,
+    fPosture,
+    effectiveCorridorWidthM,
+    marchLanes,
+    killZoneLengthM,
+    trappedRedHulls,
+    blueAmbushStage5Mult,
+    redMarchShockMult,
+    redFiresUncuedMult,
+    ambushRequiredRatio,
+  };
+}
+
 export function computeEnemyHardFraction(enemyAgg: AggregatedSideTotalsV2): number {
   if (enemyAgg.armoredHulls <= 0) return 0.0;
   const maneuverWuv = Math.max(
@@ -4753,6 +5108,8 @@ export function computeAntiArmorFactors(
   effCragPct18: number,
   isMout: boolean,
   R_eng: number,
+  closeRangeHeatScale = 0,
+  engagedHullAperture?: number,
 ): {
   armorAtMult: number;
   infMult: number;
@@ -4764,8 +5121,12 @@ export function computeAntiArmorFactors(
   if (enemyAgg.armoredHulls <= 0 || fHard <= 0.01) {
     return { armorAtMult: 1.0, infMult: 1.0, fHardEnemy: 0, killRatio: 3.0, satRatio: 1.0 };
   }
-  const killRatio = expectedAtKills / Math.max(1, enemyAgg.armoredHulls);
-  const hullWeight = clampCofm(enemyAgg.armoredHulls / 8, 0, 1) * fHard;
+  const effHulls =
+    engagedHullAperture !== undefined && engagedHullAperture > 0
+      ? engagedHullAperture
+      : enemyAgg.armoredHulls;
+  const killRatio = expectedAtKills / Math.max(1, effHulls);
+  const hullWeight = clampCofm(effHulls / 8, 0, 1) * fHard;
   const satRatio = clampCofm(killRatio / 1.15, 0.25, 1.0);
 
   const armorAtMult = (1 - hullWeight) + hullWeight * Math.pow(satRatio, 0.08);
@@ -4775,7 +5136,8 @@ export function computeAntiArmorFactors(
     clampCofm(effCragPct18 / 38, 0, 0.75),
     clampCofm((0.65 - R_eng) / 0.45, 0, 0.55),
   );
-  const eSoftVsArmor = 0.52 + 0.38 * closeCragMout; // 0.52 > 0.50 guarantees global d(Ratio)/dI > 0!
+  // Capped at <= 0.98 so dfInfVsHard/dfHard <= -0.02 < 0 (strictly preserves global d(Ratio)/dI > 0!)
+  const eSoftVsArmor = Math.min(0.98, 0.52 + 0.38 * closeCragMout + 0.22 * closeRangeHeatScale);
   const fInfVsHard = (1 - fHard) * 1.0 + fHard * eSoftVsArmor;
   const overrunShield = (1 - hullWeight) + hullWeight * (0.88 + 0.12 * satRatio);
 
@@ -4910,6 +5272,9 @@ export interface CofmOdeInput {
   uasSortieEnvMultBlue: number;
   uasSortieEnvMultRed: number;
   effectiveTrp: boolean;
+  ambushProfile?: CofmAmbushPhysicsProfile | null;
+  blueCloseHeatScale?: number;
+  redCloseHeatScale?: number;
 }
 
 export interface CofmOdeOutput {
@@ -4923,7 +5288,8 @@ export interface CofmOdeOutput {
     | 'ATTACKER_CULMINATED'
     | 'DEFENDER_PENETRATED'
     | 'MUTUAL_CULMINATION'
-    | 'PROTRACTED_STALEMATE_180M';
+    | 'PROTRACTED_STALEMATE_180M'
+    | 'AMBUSH_EGRESS_COMPLETE';
   reloadCliffMin: number | null;
   blueLossPct: number;
   redLossPct: number;
@@ -5034,10 +5400,14 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
   let reloadCliffMin: number | null =
     p.blueAgg.hasExplicitAtgmUbl && startAtgm === 0 && redHulls0 > 0 ? 1 : null;
 
+  const isAmbushMission = p.env.mission === 'AMBUSH_DEFILE' && Boolean(p.ambushProfile);
+  const amb = p.ambushProfile ?? null;
+
   let targetBlueDef = 1.0;
   let targetRedDef = 1.0;
   if (p.env.mission === 'PREPARED_DEFENSE') targetBlueDef = 2.30;
   else if (p.env.mission === 'HASTY_DEFENSE') targetBlueDef = 1.65;
+  else if (isAmbushMission && amb) targetBlueDef = 0.95 + 1.05 * amb.qAmbush;
   else if (p.env.mission === 'HASTY_ATTACK') targetRedDef = 1.60;
   else if (p.env.mission === 'DELIBERATE_ATTACK') targetRedDef = 2.25;
   else if (p.env.mission === 'BREACH_FORTIFIED') targetRedDef = 2.55;
@@ -5096,14 +5466,17 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
   const msrBoost = p.transect.msrPct >= 25 ? 1.12 : 1.0;
   const effMarchSpeed = Math.max(0.06, baseMarchSpeed * cragSlow * siltSlow * msrBoost);
 
-  const t_closureMin =
-    deadZoneKm > 0.05 ? Math.min(22, Math.ceil(deadZoneKm / effMarchSpeed)) : 0;
+  const t_closureMin = isAmbushMission
+    ? 0
+    : deadZoneKm > 0.05
+      ? Math.min(22, Math.ceil(deadZoneKm / effMarchSpeed))
+      : 0;
 
   const attackerHasBreachPlt = p.blueIsDefender
     ? p.redAgg.hasBreachOrSapper
     : p.blueAgg.hasBreachOrSapper;
   let rawBreachMin = 0;
-  if (!p.isSymmetricMeeting) {
+  if (!p.isSymmetricMeeting && !isAmbushMission) {
     if (p.env.obstacles === 'FASCAM_4HR') {
       rawBreachMin = p.env.obstacleDirectFireOverwatch
         ? (p.threatActor === 'OLVANA' ? 28 : 36) + (p.effectiveTrp ? 4 : 0)
@@ -5207,7 +5580,23 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
 
   const redShoradDamp = p.redAgg.shoradWuv >= 3.0 ? 0.76 : 1.0;
   const blueShoradDamp = p.blueAgg.shoradWuv >= 3.0 ? 0.76 : 1.0;
-  const infCloseAtBonus = p.isMout || p.effCragPct18 >= 24 ? 0.62 : 0.36;
+  const baseInfCloseAtBonus = p.isMout || p.effCragPct18 >= 24 ? 0.62 : 0.36;
+  const bCloseHeatBoost = 0.48 * (p.blueCloseHeatScale ?? 0);
+  const rCloseHeatBoost = 0.48 * (p.redCloseHeatScale ?? 0);
+  const infCloseAtBonusBlue = baseInfCloseAtBonus + bCloseHeatBoost;
+  const infCloseAtBonusRed = baseInfCloseAtBonus + rCloseHeatBoost;
+
+  // Ambush Short-Window Volley (Min 1..t_volleyEnd) & Reverse-Slope Break-Contact / Pursuit Window
+  const ambushBaseVolleyMin =
+    p.blueStartFe < 0.20 ? 11 : p.blueStartFe < 0.78 ? 13 : 16;
+  const ambushFixBonusMin =
+    isAmbushMission && p.env.obstacles !== 'NONE' && p.env.obstacleDirectFireOverwatch ? 1 : 0;
+  const t_ambushVolleyEnd = ambushBaseVolleyMin + ambushFixBonusMin;
+  const t_ambushPursuitMin =
+    isAmbushMission && amb
+      ? Math.round(1 + 18 * Math.pow(1.0 - amb.qEgress, 1.35))
+      : 0;
+  const t_ambushEgressEnd = t_ambushVolleyEnd + t_ambushPursuitMin;
 
   const blueExposedSoftMult =
     p.blueAgg.armoredHulls < 4 &&
@@ -5227,7 +5616,15 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
 
   for (let t = 1; t <= 240; t++) {
     let rKm: number;
-    if (t <= t_closureMin) {
+    if (isAmbushMission && amb) {
+      if (t <= t_ambushVolleyEnd) {
+        rKm = R_eng;
+      } else {
+        // Withdrawing: ridge masks Blue if qEgress high; open desert opens pursuit range!
+        const openPursuitStep = 0.14 * (1.0 - 0.75 * amb.qEgress);
+        rKm = Math.min(p.visCapKm, R_eng + openPursuitStep * (t - t_ambushVolleyEnd));
+      }
+    } else if (t <= t_closureMin) {
       rKm = R_eng - (R_eng - 2.1) * (t / Math.max(1, t_closureMin));
     } else if (t <= t_approachBreach) {
       rKm = Math.min(R_eng, 1.95);
@@ -5235,7 +5632,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       rKm = Math.max(0.85, Math.min(R_eng, 1.95) - 0.025 * (t - t_approachBreach));
     }
 
-    const isBreaching = t > t_closureMin && t <= t_approachBreach;
+    const isBreaching = !isAmbushMission && t > t_closureMin && t <= t_approachBreach;
     const gB_arm =
       Ba > 0 ? directArmorRangeFrac(rKm, bArmGt38, bArm26_38, bArmLe25, p.blueAgg.maxDirectRangeKm) : 0;
     const gR_arm =
@@ -5245,21 +5642,50 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
 
     let bluePhaseMult = 1.0;
     let redPhaseMult = 1.0;
-    if (t <= t_closureMin && !p.isSymmetricMeeting) {
-      if (p.blueIsDefender) redPhaseMult = 0.72;
-      else bluePhaseMult = 0.72;
-    } else if (isBreaching) {
-      if (p.blueIsDefender) {
-        bluePhaseMult = vanguardAperture * (p.effectiveTrp ? 1.28 : 1.12);
-        redPhaseMult = vanguardAperture * (attackerHasBreachPlt ? 0.55 : 0.34);
+    let ambushRedFiresDelayMult = 1.0;
+    let ambushBlueFiresMult = 1.0;
+    if (isAmbushMission && amb) {
+      const hasKzBlock = p.env.obstacles !== 'NONE' && p.env.obstacleDirectFireOverwatch;
+      if (t <= 4) {
+        // Min 1..4: First-volley surprise spike (1.60x at q=1) & shocked uncoiled Red return fire (0.40x at q=1)
+        bluePhaseMult = (1.0 + 0.60 * amb.qAmbush) * (hasKzBlock ? 1.12 : 1.0);
+        redPhaseMult = 1.0 - 0.60 * amb.qAmbush;
+        ambushRedFiresDelayMult = 1.0 - 0.80 * amb.qAmbush;
+        ambushBlueFiresMult = 1.0 + 0.25 * amb.qAmbush;
+      } else if (t <= t_ambushVolleyEnd) {
+        // Min 5..t_volleyEnd: Red vanguard slews 30mm/125mm turrets & SP howitzers begin counter-battery
+        const frac = (t - 4) / Math.max(1, t_ambushVolleyEnd - 4);
+        bluePhaseMult = (0.96 + 0.30 * amb.qAmbush) * (hasKzBlock ? 1.10 : 1.0);
+        redPhaseMult = (1.0 - 0.22 * amb.qAmbush * (1.0 - 0.65 * frac)) * 1.12;
+        ambushRedFiresDelayMult = (1.0 - 0.35 * amb.qAmbush) + 0.50 * amb.qAmbush * frac;
       } else {
-        redPhaseMult = vanguardAperture * (p.effectiveTrp ? 1.28 : 1.12);
-        bluePhaseMult = vanguardAperture * (attackerHasBreachPlt ? 0.55 : 0.34);
+        // Break-Contact Egress (t > t_volleyEnd): clean behind crest if qEgress high, lethal pursuit if exposed!
+        bluePhaseMult = 0.16 + 0.14 * amb.qEgress;
+        ambushBlueFiresMult = 0.35 + 0.25 * amb.qEgress;
+        redPhaseMult =
+          amb.qEgress >= 0.72
+            ? 0.42 * (1.0 - 0.55 * amb.qEgress)
+            : 1.35 + 0.85 * Math.pow(1.0 - amb.qEgress, 1.20);
+        ambushRedFiresDelayMult =
+          amb.qEgress >= 0.72 ? 0.55 * (1.0 - 0.45 * amb.qEgress) : 1.25;
       }
-    }
-    if (t <= 6) {
-      if (p.env.reconState === 'BLIND_STRIPPED') bluePhaseMult *= 0.55;
-      else if (p.env.reconState === 'SEEING_FIRST') bluePhaseMult *= 1.15;
+    } else {
+      if (t <= t_closureMin && !p.isSymmetricMeeting) {
+        if (p.blueIsDefender) redPhaseMult = 0.72;
+        else bluePhaseMult = 0.72;
+      } else if (isBreaching) {
+        if (p.blueIsDefender) {
+          bluePhaseMult = vanguardAperture * (p.effectiveTrp ? 1.28 : 1.12);
+          redPhaseMult = vanguardAperture * (attackerHasBreachPlt ? 0.55 : 0.34);
+        } else {
+          redPhaseMult = vanguardAperture * (p.effectiveTrp ? 1.28 : 1.12);
+          bluePhaseMult = vanguardAperture * (attackerHasBreachPlt ? 0.55 : 0.34);
+        }
+      }
+      if (t <= 6) {
+        if (p.env.reconState === 'BLIND_STRIPPED') bluePhaseMult *= 0.55;
+        else if (p.env.reconState === 'SEEING_FIRST') bluePhaseMult *= 1.15;
+      }
     }
 
     const bGenAmmoMult = bGenAmmoStock >= 0.25 ? 1.0 : 0.40 + 0.60 * (bGenAmmoStock / 0.25);
@@ -5348,6 +5774,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       towedOpenB *
       obsCueBlue *
       breachFiresApertureB *
+      ambushBlueFiresMult *
       (isBreaching && !p.blueIsDefender ? 0.72 : 1.0);
     const effBu =
       Bu *
@@ -5359,13 +5786,19 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const rArmWeight = Ra / rManSum;
     const rInfWeight = Ri / rManSum;
 
+    const ambushVolleyBoostOnRed =
+      isAmbushMission && amb && t <= t_ambushVolleyEnd
+        ? (1.0 / Math.max(0.35, canalTempo)) * (0.95 + 0.75 * amb.qAmbush)
+        : 1.0;
     const dfToRa =
       kSq *
-      (effBa * 1.12 + effBi * infCloseAtBonus) *
+      ambushVolleyBoostOnRed *
+      (effBa * 1.12 + effBi * infCloseAtBonusBlue) *
       (0.35 + 0.65 * rArmWeight) *
       (Ra > 1e-5 ? 1 : 0);
     const dfToRi =
       kSq *
+      ambushVolleyBoostOnRed *
       (effBa * 0.88 * redExposedSoftMult + effBi * 1.08) *
       (0.35 + 0.65 * rInfWeight) *
       (Ri > 1e-5 ? 1 : 0);
@@ -5404,6 +5837,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       towedOpenR *
       obsCueRed *
       breachFiresApertureR *
+      ambushRedFiresDelayMult *
       (isBreaching && p.blueIsDefender ? 0.72 : 1.0);
     const effRu =
       Ru *
@@ -5415,13 +5849,23 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const bArmWeight = Ba / bManSum;
     const bInfWeight = Bi / bManSum;
 
+    const ambushPursuitBoostOnBlue =
+      isAmbushMission && amb
+        ? t <= t_ambushVolleyEnd
+          ? (t >= 5 ? (1.0 / Math.max(0.38, canalTempo)) * 1.65 : 1.18)
+          : amb.qEgress < 0.55
+            ? 1.05 + 0.90 * (1.0 - amb.qEgress)
+            : 1.0
+        : 1.0;
     const dfToBa =
       kSq *
-      (effRa * 1.12 + effRi * infCloseAtBonus) *
+      ambushPursuitBoostOnBlue *
+      (effRa * 1.12 + effRi * infCloseAtBonusRed) *
       (0.35 + 0.65 * bArmWeight) *
       (Ba > 1e-5 ? 1 : 0);
     const dfToBi =
       kSq *
+      ambushPursuitBoostOnBlue *
       (effRa * 0.88 * blueExposedSoftMult + effRi * 1.08) *
       (0.35 + 0.65 * bInfWeight) *
       (Bi > 1e-5 ? 1 : 0);
@@ -5450,7 +5894,19 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const dmgBu = totUasR * rUasUasShare + kSq * 0.08 * (effRa + effRi) * (Bu / Math.max(1, Btot));
 
     // Positivity-Preserving Saturated 2nd-Order Rational Step
-    const hMax = isBreaching ? dynamicHazardCap * 0.32 : dynamicHazardCap;
+    const hMaxBase = isBreaching ? dynamicHazardCap * 0.32 : dynamicHazardCap;
+    const hMaxRed =
+      isAmbushMission && amb && t <= t_ambushVolleyEnd
+        ? Math.max(hMaxBase, C.maxDomainHazardPerMin * (0.76 + 0.46 * amb.qAmbush))
+        : hMaxBase;
+    const hMaxBlue =
+      isAmbushMission && amb
+        ? t <= t_ambushVolleyEnd
+          ? 0.022 * (1.15 - 0.22 * amb.qAmbush)
+          : amb.qEgress >= 0.72
+            ? 0.010
+            : Math.max(hMaxBase, 0.0215 * (1.0 - 0.45 * amb.qEgress))
+        : hMaxBase;
     const rDen = 0.14 * Rtot + 1e-4;
     const bDen = 0.14 * Btot + 1e-4;
 
@@ -5464,15 +5920,15 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const rawHBf = dmgBf / (Bf + bDen);
     const rawHBu = dmgBu / (Bu + bDen);
 
-    const hRa = (hMax * rawHRa) / (hMax + rawHRa);
-    const hRi = (hMax * rawHRi) / (hMax + rawHRi);
-    const hRf = (hMax * rawHRf) / (hMax + rawHRf);
-    const hRu = (hMax * rawHRu) / (hMax + rawHRu);
+    const hRa = (hMaxRed * rawHRa) / (hMaxRed + rawHRa);
+    const hRi = (hMaxRed * rawHRi) / (hMaxRed + rawHRi);
+    const hRf = (hMaxRed * rawHRf) / (hMaxRed + rawHRf);
+    const hRu = (hMaxRed * rawHRu) / (hMaxRed + rawHRu);
 
-    const hBa = (hMax * rawHBa) / (hMax + rawHBa);
-    const hBi = (hMax * rawHBi) / (hMax + rawHBi);
-    const hBf = (hMax * rawHBf) / (hMax + rawHBf);
-    const hBu = (hMax * rawHBu) / (hMax + rawHBu);
+    const hBa = (hMaxBlue * rawHBa) / (hMaxBlue + rawHBa);
+    const hBi = (hMaxBlue * rawHBi) / (hMaxBlue + rawHBi);
+    const hBf = (hMaxBlue * rawHBf) / (hMaxBlue + rawHBf);
+    const hBu = (hMaxBlue * rawHBu) / (hMaxBlue + rawHBu);
 
     const prevRa = Ra;
     const prevBa = Ba;
@@ -5595,17 +6051,23 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     }
 
     if (bSaPct > 0 && Bi0 > 1e-4 && p.blueAgg.hasExplicitSmallArmsUbl) {
+      const maawsBurnBoost =
+        rKm <= 0.68 && redHulls0 > 0 ? 1.0 + 1.45 * (p.blueCloseHeatScale ?? 0) : 1.0;
       const closeFactor =
         gB_inf *
         (t <= t_closureMin ? 0.08 : isBreaching ? 0.35 : 1.0) *
-        (p.isMout || rKm <= 1.35 ? 1.05 : 0.62);
+        (p.isMout || rKm <= 1.35 ? 1.05 : 0.62) *
+        maawsBurnBoost;
       bSaPct = Math.max(0, bSaPct - Math.min(bSaPct, 0.36 * closeFactor));
     }
     if (rSaPct > 0 && Ri0 > 1e-4 && p.redAgg.hasExplicitSmallArmsUbl) {
+      const maawsBurnBoostR =
+        rKm <= 0.68 && blueHulls0 > 0 ? 1.0 + 1.45 * (p.redCloseHeatScale ?? 0) : 1.0;
       const closeFactor =
         gR_inf *
         (t <= t_closureMin ? 0.08 : isBreaching ? 0.35 : 1.0) *
-        (p.isMout || rKm <= 1.35 ? 1.05 : 0.62);
+        (p.isMout || rKm <= 1.35 ? 1.05 : 0.62) *
+        maawsBurnBoostR;
       rSaPct = Math.max(0, rSaPct - Math.min(rSaPct, 0.36 * closeFactor));
     }
 
@@ -5621,7 +6083,28 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const blueLossFrac = Math.max(0, 1.0 - Bnow / B0);
     const redLossFrac = Math.max(0, 1.0 - Rnow / R0);
 
-    if (t >= C.minDecisionMin) {
+    if (isAmbushMission && amb) {
+      if (blueLossFrac >= 0.43 && t >= 10) {
+        finalMin = t;
+        stopReason = 'DEFENDER_PENETRATED';
+        break;
+      }
+      if (redLossFrac >= C.breakpointAttackerHasty && t >= 10) {
+        finalMin = t;
+        stopReason = 'ATTACKER_CULMINATED';
+        break;
+      }
+      if (t >= t_ambushEgressEnd) {
+        finalMin = t;
+        stopReason =
+          amb.qEgress >= 0.45 && blueLossFrac < 0.24
+            ? 'AMBUSH_EGRESS_COMPLETE'
+            : blueLossFrac >= 0.26
+              ? 'DEFENDER_PENETRATED'
+              : 'AMBUSH_EGRESS_COMPLETE';
+        break;
+      }
+    } else if (t >= C.minDecisionMin) {
       const blueHit = blueLossFrac >= blueBreakFrac;
       const redHit = redLossFrac >= redBreakFrac;
       if (blueHit || redHit) {
@@ -5660,7 +6143,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
 
   return {
     estimatedDurationMin: finalMin,
-    durLow: Math.max(12, Math.round(finalMin * 0.85)),
+    durLow: Math.max(isAmbushMission ? 9 : 12, Math.round(finalMin * 0.85)),
     durHigh: Math.round(finalMin * 1.15),
     t_closureMin,
     t_breachMin,
@@ -5737,6 +6220,7 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   const isSymmetricMeeting = Boolean(
     missionMeta.isSymmetricMeeting || state.env.mission === 'MOVEMENT_TO_CONTACT',
   );
+  const isAmbush = Boolean(missionMeta.isAmbush || state.env.mission === 'AMBUSH_DEFILE');
   const isPreparedDef = Boolean(
     missionMeta.isPreparedDef ||
       state.env.mission === 'PREPARED_DEFENSE' ||
@@ -5885,27 +6369,76 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     (effectiveBlueJamming ? redJamProfileOnRed.firesMult : 1.0) *
     (towedCounterfireRed ? 1.0 - 0.32 * towedRedShare : 1.0);
 
+  // Close-Range (<= 0.68 km) 84mm MAAWS / Carl-G / AT4 / PF-98 / RPG-29 Plunge & Flank Kills
+  // (Strictly 0.0 when R_eng > 0.68 km; exact mirror-symmetric across Blue, Olvana & Donovia)
+  const redIsDismountedMirror = isSymmetricMeeting ? blueIsDismounted : true;
+  const blueCloseHeat = computeCloseRangeSquadHeatProfile(
+    blueAgg,
+    redAgg,
+    R_eng,
+    transect.deltaElevM,
+    transect.cragPct18,
+    effCragPct18,
+    transect.wadiMicroDefiladePct,
+    isMout,
+    blueIsDismounted,
+  );
+  const redCloseHeat = computeCloseRangeSquadHeatProfile(
+    redAgg,
+    blueAgg,
+    R_eng,
+    -transect.deltaElevM,
+    transect.cragPct18,
+    effCragPct18,
+    transect.wadiMicroDefiladePct,
+    isMout,
+    redIsDismountedMirror,
+  );
+
+  const ambushProfile = isAmbush
+    ? computeAmbushDefileProfile(
+        transect,
+        effCragPct18,
+        passAssoc?.throatWidth18M,
+        isMout,
+        R_eng,
+        state.env,
+        effectiveRedJamming,
+        effectiveBlueJamming,
+        blueAgg,
+        redAgg,
+        state.frontageOverrideM,
+      )
+    : null;
+
   const expectedAntiArmorKillsExact =
     blueAgg.expectedAtgmTankKillsRaw * atgmKillDamp +
     blueAgg.expectedLusKillsRaw * blueLusKillDamp +
-    blueAgg.expectedArtyAtKillsRaw * blueArtyKillDamp;
+    blueAgg.expectedArtyAtKillsRaw * blueArtyKillDamp +
+    blueCloseHeat.closeRangeHeatKills;
   const expectedAntiArmorKills = Number(expectedAntiArmorKillsExact.toFixed(1));
+  const closeRangeSquadHeatKills = Number(blueCloseHeat.closeRangeHeatKills.toFixed(1));
 
   const redExpectedAntiArmorKillsExact =
     redAgg.expectedAtgmTankKillsRaw * atgmKillDamp +
     redAgg.expectedLusKillsRaw * redLusKillDamp +
-    redAgg.expectedArtyAtKillsRaw * redArtyKillDamp;
+    redAgg.expectedArtyAtKillsRaw * redArtyKillDamp +
+    redCloseHeat.closeRangeHeatKills;
 
   // --- STAGE 3: LiDAR SWATH, RANGE-REACH, CRAG/PASS/MOUT, MIRROR ΔZ & HARD-ARMOR SATURATION ---
   const lidarNotes: string[] = [];
   const openFrac = transect.openBasinPct / 100;
 
+  const blueCloseHeatScale = blueCloseHeat.fCloseRange * blueCloseHeat.fPlungeFlank;
+  const redCloseHeatScale = redCloseHeat.fCloseRange * redCloseHeat.fPlungeFlank;
   const blueAA = computeAntiArmorFactors(
     redAgg,
     expectedAntiArmorKillsExact,
     effCragPct18,
     isMout,
     R_eng,
+    blueCloseHeatScale,
+    ambushProfile ? ambushProfile.trappedRedHulls : undefined,
   );
   const redAA = computeAntiArmorFactors(
     blueAgg,
@@ -5913,6 +6446,7 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     effCragPct18,
     isMout,
     R_eng,
+    redCloseHeatScale,
   );
 
   const blueIsCanalized = !isSymmetricMeeting && !missionMeta.blueIsDefender;
@@ -6002,6 +6536,11 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       (redAgg.domainReachCragWuv.ARMOR_AT + redAgg.domainReachCragWuv.INF_MANEUVER) / rManStart;
     lidarNotes.push(
       `${effCragPct18}% >18° crags (${blueIsDismounted && blueAgg.armoredHulls === 0 ? `${(1 + 0.32 * cragIntensity).toFixed(2)}× Blue dismount defilade, ` : ''}Red mobility ${rManCrag.toFixed(2)}×)`,
+    );
+  }
+  if (blueCloseHeat.closeRangeHeatKills >= 0.5) {
+    lidarNotes.push(
+      `Close-Range ≤680m MAAWS/AT4 Plunge (+${closeRangeSquadHeatKills} HEAT AT kills @ ${Math.round(R_eng * 1000)}m)`,
     );
   }
   if (isMout) {
@@ -6159,7 +6698,19 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
 
   // 5a. Orthogonal FM 6-0 Baseline (1.00x) + Defender Fortification Quality M_fort
   let fortificationMult = 1.0;
-  if (!isSymmetricMeeting) {
+  if (isAmbush && ambushProfile) {
+    bStage5ArmorMult *= ambushProfile.blueAmbushStage5Mult;
+    bStage5InfMult *= ambushProfile.blueAmbushStage5Mult;
+    bDom.INDIRECT_FIRES *= 0.90 + 0.22 * ambushProfile.qAmbush;
+    rStage5ArmorMult *= ambushProfile.redMarchShockMult;
+    rStage5InfMult *= ambushProfile.redMarchShockMult;
+    rDom.INDIRECT_FIRES *= ambushProfile.redFiresUncuedMult;
+    postNotes.push(
+      ambushProfile.qAmbush >= 0.55
+        ? `Ambush Surprise q=${ambushProfile.qAmbush.toFixed(2)} (Blue ${ambushProfile.blueAmbushStage5Mult.toFixed(2)}× / Red March ${ambushProfile.redMarchShockMult.toFixed(2)}×)`
+        : `COMPROMISED / EXPOSED AMBUSH q=${ambushProfile.qAmbush.toFixed(2)} (Blue ${ambushProfile.blueAmbushStage5Mult.toFixed(2)}× Flank Exposure!)`,
+    );
+  } else if (!isSymmetricMeeting) {
     const defAgg = missionMeta.blueIsDefender ? blueAgg : redAgg;
     const directWuv = Math.max(
       1,
@@ -6217,8 +6768,9 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   let isvSurvivabilityNote =
     'Dismounted in Crag/Wadi Defilade (ISVs hidden 400m rear behind IV lines — zero direct-fire vehicle exposure).';
   if (state.env.isvPosture === 'MOUNTED_EXPOSED_ISV' && blueAgg.isvHulls > 0) {
-    const isvExposureMult = missionMeta.blueIsDefender ? 0.74 : 0.82;
+    const isvExposureMult = isAmbush ? 0.72 : missionMeta.blueIsDefender ? 0.74 : 0.82;
     bStage5InfMult *= isvExposureMult;
+    if (isAmbush) bStage5ArmorMult *= 0.84;
     postNotes.push(`Mounted Unarmored ISVs exposed (${isvExposureMult.toFixed(2)}× Inf survivability)`);
     isvSurvivabilityNote = `WARNING — Mounted / Moving on ${blueAgg.isvHulls} Unarmored ISVs: 30mm autocannon & artillery fragments inflict ${isvExposureMult.toFixed(2)}× casualty drag. Dismount 400–800m short of LOS crest!`;
   }
@@ -6406,7 +6958,13 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   // Dynamic BREACH_FORTIFIED FM 6-0 Required Ratio Relief (5.0 -> 3.20 w/ 898th BEB, 2.90 w/ BEB + 155mm/MRL Smoke)
   let requiredRatioBlueToRed = missionMeta.reqBlueToRedRatio;
   let requiredDisplay = missionMeta.fm60Display;
-  if (state.env.mission === 'BREACH_FORTIFIED' && blueAgg.hasBreachOrSapper) {
+  if (isAmbush && ambushProfile) {
+    requiredRatioBlueToRed = Number(ambushProfile.ambushRequiredRatio.toFixed(2));
+    requiredDisplay =
+      requiredRatioBlueToRed >= 1.0
+        ? `${requiredRatioBlueToRed.toFixed(2)} : 1 Open-Terrain Ambush Penalty`
+        : `1 : ${(1 / requiredRatioBlueToRed).toFixed(2)} (${requiredRatioBlueToRed.toFixed(2)} : 1 ATP 3-21.8 KZ Ambush)`;
+  } else if (state.env.mission === 'BREACH_FORTIFIED' && blueAgg.hasBreachOrSapper) {
     const blueHas155OrMrlSmoke = blueAgg.fascamArtyWuv >= 10.0;
     if (blueHas155OrMrlSmoke) {
       requiredRatioBlueToRed = 2.90;
@@ -6506,9 +7064,12 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
         ? 'MARGINAL RISK'
         : 'UNFAVORABLE';
 
-  // Hard Anti-Armor Reload-Cliff Verdict Gate (Shard 1)
+  // Hard Anti-Armor Reload-Cliff Verdict Gate (Shard 1 + Shard 4 Kill-Zone Aperture)
   const redHulls = redAgg.armoredHulls;
-  const killRatio = redHulls > 0 ? expectedAntiArmorKillsExact / redHulls : 3.0;
+  const targetHullsForBudget =
+    isAmbush && ambushProfile && redHulls > 0 ? ambushProfile.trappedRedHulls : redHulls;
+  const killRatio =
+    targetHullsForBudget > 0 ? expectedAntiArmorKillsExact / targetHullsForBudget : 3.0;
   const killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK' =
     killRatio >= 1.30 ? 'GREEN' : killRatio >= 0.88 ? 'AMBER' : 'BLACK';
 
@@ -6518,13 +7079,34 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     (bDom.INDIRECT_FIRES + bDom.UAS_EW) / 100 >= 1.35 * redFinalFe * requiredRatioBlueToRed;
 
   let reloadGateExplanation = '';
-  if (redHulls >= 6 && !isMout && !isCragOrFiresRescued) {
+  if (targetHullsForBudget >= 6 && !isMout && (!isCragOrFiresRescued || (isAmbush && ambushProfile && ambushProfile.qAmbush < 0.25))) {
     if (killRatio < 0.55) {
       verdict = 'UNFAVORABLE';
-      reloadGateExplanation = ` [HARD ANTI-ARMOR RELOAD-CLIFF GATE: Only ${expectedAntiArmorKills} expected AT kills vs ${redHulls} Red armored hulls (${killRatio.toFixed(2)} kills/hull < 0.55) — Blue exhausts precision ATGMs and is overrun!]`;
+      reloadGateExplanation = ` [HARD ANTI-ARMOR RELOAD-CLIFF GATE: Only ${expectedAntiArmorKills} expected AT kills vs ${targetHullsForBudget} engaged Red hulls (${killRatio.toFixed(2)} kills/hull < 0.55) — Blue exhausts precision ATGMs and is overrun!]`;
     } else if (killRatio < 0.75 && verdict === 'FAVORABLE') {
       verdict = 'MARGINAL RISK';
-      reloadGateExplanation = ` [CLASS V RELOAD-CLIFF CAP: Capped at MARGINAL RISK because ${expectedAntiArmorKills} expected AT kills vs ${redHulls} Red armored hulls (${killRatio.toFixed(2)} kills/hull < 0.75) risks missile exhaustion before defeating Red armor!]`;
+      reloadGateExplanation = ` [CLASS V RELOAD-CLIFF CAP: Capped at MARGINAL RISK because ${expectedAntiArmorKills} expected AT kills vs ${targetHullsForBudget} engaged Red hulls (${killRatio.toFixed(2)} kills/hull < 0.75) risks missile exhaustion!]`;
+    }
+  }
+
+  // Negative-Control Ambush Foil Guarantee: Exposed open-desert (>2.4 km, <5% crag) OR Blind-Stripped OR Mounted-Exposed ISV Ambush
+  if (isAmbush && ambushProfile) {
+    const isOpenDesertFoil = ambushProfile.cTerrain < 0.15 && R_eng >= 2.2;
+    const isBlindCompromised = state.env.reconState === 'BLIND_STRIPPED';
+    const isMountedExposedFoil =
+      state.env.isvPosture === 'MOUNTED_EXPOSED_ISV' && blueAgg.isvHulls > 0;
+    if (isOpenDesertFoil) {
+      verdict = 'UNFAVORABLE';
+      reloadGateExplanation +=
+        ' [EXPOSED OPEN-DESERT AMBUSH FOIL: Zero crag/reverse-slope concealment & failed open-playa egress expose Blue to 3–5 km pursuit fires!]';
+    } else if (isBlindCompromised && isMountedExposedFoil) {
+      verdict = 'UNFAVORABLE';
+      reloadGateExplanation +=
+        ' [COMPROMISED MOUNTED AMBUSH FOIL: Recon stripped + exposed ISVs collapse ambush surprise (<0.80×)!]';
+    } else if ((isBlindCompromised || isMountedExposedFoil) && verdict === 'FAVORABLE') {
+      verdict = complianceFactor >= 0.88 ? 'MARGINAL RISK' : 'UNFAVORABLE';
+      reloadGateExplanation +=
+        ' [COMPROMISED AMBUSH CAP: Early Red detection or mounted ISV signature strips first-volley surprise!]';
     }
   }
 
@@ -6546,8 +7128,8 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     threatActor: state.threatActor,
     blueIsDefender: missionMeta.blueIsDefender,
     isSymmetricMeeting,
-    appliedBluePostureMult: missionMeta.bluePostureMult,
-    appliedRedPostureMult: missionMeta.redPostureMult,
+    appliedBluePostureMult: isAmbush && ambushProfile ? ambushProfile.blueAmbushStage5Mult : missionMeta.bluePostureMult,
+    appliedRedPostureMult: isAmbush && ambushProfile ? ambushProfile.redMarchShockMult : missionMeta.redPostureMult,
     effectiveRedJamming,
     effectiveBlueJamming,
     towedCounterfireBlue,
@@ -6557,6 +7139,9 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     uasSortieEnvMultBlue: blueLusKillDamp,
     uasSortieEnvMultRed: redLusKillDamp,
     effectiveTrp,
+    ambushProfile,
+    blueCloseHeatScale,
+    redCloseHeatScale,
   });
 
   const cliffTag =
@@ -6603,12 +7188,20 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       ? `Red outranges Blue by +${(redMaxEffDirectRangeKm - blueMaxEffDirectRangeKm).toFixed(1)} km (${redMaxEffDirectRangeKm} vs ${blueMaxEffDirectRangeKm} km) across open terrain! `
       : `Effective Standoff: Blue ${blueMaxEffDirectRangeKm} km vs Red ${redMaxEffDirectRangeKm} km (Vis Cap ${visCapKm} km). `;
 
+  const hullScopeLabel =
+    isAmbush && ambushProfile && redHulls > 0
+      ? `${ambushProfile.trappedRedHulls} KZ Hulls (${redHulls} Total)`
+      : `${redHulls} Red Armored Hulls`;
+  const heatBreakoutTag =
+    closeRangeSquadHeatKills >= 0.5
+      ? ` (incl. ${closeRangeSquadHeatKills} ≤680m MAAWS/AT4)`
+      : '';
   const killBudgetHeadline =
     killBudgetStatus === 'GREEN'
-      ? `CLASS V GREEN — ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Armored Hulls`
+      ? `CLASS V GREEN — ${expectedAntiArmorKills} Expected AT Kills${heatBreakoutTag} vs ${hullScopeLabel}`
       : killBudgetStatus === 'AMBER'
-        ? `CLASS V AMBER (RELOAD CLIFF${ode.reloadCliffMin !== null ? ` @ MIN ${ode.reloadCliffMin}` : ''}) — ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Hulls`
-        : `CLASS V BLACK (SHOT DEFICIT${ode.reloadCliffMin !== null ? ` · RELOAD CLIFF @ MIN ${ode.reloadCliffMin}` : ''}) — Only ${expectedAntiArmorKills} Expected AT Kills vs ${redHulls} Red Hulls`;
+        ? `CLASS V AMBER (RELOAD CLIFF${ode.reloadCliffMin !== null ? ` @ MIN ${ode.reloadCliffMin}` : ''}) — ${expectedAntiArmorKills} Expected AT Kills${heatBreakoutTag} vs ${hullScopeLabel}`
+        : `CLASS V BLACK (SHOT DEFICIT${ode.reloadCliffMin !== null ? ` · RELOAD CLIFF @ MIN ${ode.reloadCliffMin}` : ''}) — Only ${expectedAntiArmorKills} Expected AT Kills${heatBreakoutTag} vs ${hullScopeLabel}`;
 
   const killBudgetDetail =
     standoffWarn +
@@ -6622,11 +7215,15 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   const durationRangeLabel = `${ode.estimatedDurationMin} min (${ode.durLow}–${ode.durHigh} min)`;
 
   const durationReinforceNote =
-    (estimatedDurationMin >= 70
-      ? `Holds engagement for ~${estimatedDurationMin} min — provides S3 sufficient time window to commit BDE Reserve (45–60 min) & mass 2-146 FA fires.`
-      : estimatedDurationMin >= 42
-        ? `Moderate ${estimatedDurationMin}-min fight — BN Reserve can reinforce, but BDE Reserve must already be staged forward of Phase Line.`
-        : `Rapid ${estimatedDurationMin}-min high-tempo decision — engagement resolves BEFORE BDE Reserve can reposition; outcome depends strictly on forces currently in sector!`) +
+    (isAmbush && ambushProfile
+      ? ambushProfile.qEgress >= 0.65
+        ? `Hit-and-egress ambush window (~${estimatedDurationMin} min): First-volley surprise + close-range fires cripple kill-zone vanguard (${ambushProfile.trappedRedHulls}/${redHulls} hulls) before clean reverse-slope break-contact to hide-site ISVs.`
+        : `WARNING — Prolonged ~${estimatedDurationMin}-min exposed withdrawal (Egress q=${ambushProfile.qEgress.toFixed(2)}): Poor reverse-slope cover or mounted ISV signature exposes withdrawing ambush force to Red pursuit & counter-battery fires!`
+      : estimatedDurationMin >= 70
+        ? `Holds engagement for ~${estimatedDurationMin} min — provides S3 sufficient time window to commit BDE Reserve (45–60 min) & mass 2-146 FA fires.`
+        : estimatedDurationMin >= 42
+          ? `Moderate ${estimatedDurationMin}-min fight — BN Reserve can reinforce, but BDE Reserve must already be staged forward of Phase Line.`
+          : `Rapid ${estimatedDurationMin}-min high-tempo decision — engagement resolves BEFORE BDE Reserve can reposition; outcome depends strictly on forces currently in sector!`) +
     (ode.reloadCliffMin !== null
       ? ` WARNING: ATGM Reload Cliff reached at Min ${ode.reloadCliffMin}!`
       : '');
@@ -6791,6 +7388,10 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     blueMaxEffDirectRangeKm,
     redMaxEffDirectRangeKm,
     expectedAntiArmorKillsFromBasicLoad: expectedAntiArmorKills,
+    closeRangeSquadHeatKills,
+    ambushTrappedHulls: ambushProfile ? ambushProfile.trappedRedHulls : undefined,
+    ambushSurpriseScore: ambushProfile ? Number(ambushProfile.qAmbush.toFixed(2)) : undefined,
+    ambushEgressScore: ambushProfile ? Number(ambushProfile.qEgress.toFixed(2)) : undefined,
     killBudgetStatus,
     killBudgetHeadline,
     killBudgetDetail,
@@ -6930,6 +7531,7 @@ export function selectCofmVectorPreset(presetId: string): void {
       ..._cofmState.env,
       mission: hit.recommendedMission,
       obstacles: hit.recommendedObstacles,
+      obstacleDirectFireOverwatch: true,
     },
   };
   emitCofmChange();
