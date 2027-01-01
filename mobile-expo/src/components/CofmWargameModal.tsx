@@ -48,11 +48,13 @@ import {
   COFM_ROLE_CATEGORIES,
   COFM_VECTOR_PRESETS,
   COFM_WEATHER_OPTIONS,
+  computeProjectedRowEndStrength,
   createForceRow,
   deleteSavedCofmEntry,
   DONOVIA_TASK_ORG_PRESETS,
   evaluateCofmScenario,
   exportFullChronologicalCofmLogText,
+  exportMultiCorridorSyncMatrix,
   getAllCofmCatalogLandmarks,
   getCofmRoleMeta,
   getEffectiveSubElementQty,
@@ -64,14 +66,17 @@ import {
   resupplyBlueClassV,
   saveCurrentCofmAssessment,
   selectCofmVectorPreset,
+  setActiveCofmCorridor,
   setCofmActiveStep,
   updateCofmEnv,
   updateCofmState,
   useCofmStore,
   type CofmCatalogLandmark,
+  type CofmCorridorSlotId,
   type CofmEnvironmentConfig,
   type CofmEvaluationResult,
   type CofmForceRow,
+  type CofmLegacyModelColumn,
   type CofmRoleCategory,
   type CofmScenarioState,
   type CofmSwathTransect,
@@ -1294,7 +1299,8 @@ export function CofmWargameModal() {
     ? Math.max(380, Math.min(500, Math.round((modalPixelW - 40) * 0.44) - 26))
     : leftSvgAvailWidth;
 
-  const { modalOpen, activeStep, state, savedLog } = useCofmStore();
+  const { modalOpen, activeStep, activeCorridorIndex, corridorSlots, state, savedLog } =
+    useCofmStore();
 
   const [desktopFilter, setDesktopFilter] = useState<'ALL' | 1 | 2 | 3>('ALL');
   const [activeDropdown, setActiveDropdown] = useState<ActiveDropdownPayload | null>(null);
@@ -1322,6 +1328,20 @@ export function CofmWargameModal() {
   );
 
   const evalRes = useMemo(() => evaluateCofmScenario(state), [state]);
+  const corridorQuickSummaries = useMemo(
+    () =>
+      corridorSlots.map((slotState, idx) => {
+        const ev = idx === activeCorridorIndex ? evalRes : evaluateCofmScenario(slotState);
+        const dotColor =
+          ev.verdict === 'FAVORABLE'
+            ? '#34d399'
+            : ev.verdict === 'MARGINAL RISK'
+              ? '#fbbf24'
+              : '#f87171';
+        return { idx: idx as CofmCorridorSlotId, dotColor, turn: slotState.turnNumber };
+      }),
+    [corridorSlots, activeCorridorIndex, evalRes],
+  );
   const allLandmarks = useMemo(() => getAllCofmCatalogLandmarks(), []);
 
   const landmarkSearchMatched = useMemo(() => {
@@ -1739,6 +1759,72 @@ export function CofmWargameModal() {
                       </Pressable>
                     );
                   })}
+                </View>
+              ) : null}
+
+              {/* CALM 1-LINE 3-CORRIDOR PARALLEL WORKSPACE SWITCHER + MULTI-CORRIDOR SYNC EXPORT */}
+              {activeStep !== 'LOG' ? (
+                <View style={styles.corridorSwitcherBar} testID="cofm-corridor-switcher-bar">
+                  <View style={styles.corridorTabsGroup}>
+                    {corridorQuickSummaries.map((c) => {
+                      const isAct = activeCorridorIndex === c.idx;
+                      const lbl = isTwoColStep2
+                        ? `Corridor ${c.idx + 1}`
+                        : `Corr ${c.idx + 1}`;
+                      return (
+                        <Pressable
+                          key={`corr_${c.idx}`}
+                          testID={`cofm-corridor-tab-${c.idx + 1}`}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            triggerHaptic('selection');
+                            setActiveCofmCorridor(c.idx);
+                          }}
+                          style={[
+                            styles.corridorSegBtn,
+                            isAct && styles.corridorSegBtnActive,
+                          ]}>
+                          <View
+                            style={[
+                              styles.corridorVerdictDot,
+                              { backgroundColor: c.dotColor },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.corridorSegTxt,
+                              isAct && styles.corridorSegTxtActive,
+                            ]}
+                            numberOfLines={1}>
+                            {lbl}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  <View style={styles.corridorExportCluster}>
+                    <CalmActionButton
+                      label={isTwoColStep2 ? 'Sync CSV' : 'CSV'}
+                      compact
+                      testId="cofm-export-corridors-csv-btn"
+                      onPress={() => {
+                        copyTextCrossPlatform(exportMultiCorridorSyncMatrix('CSV'));
+                        triggerHaptic('success');
+                        showQuickToast('Copied 3-Corridor S3 COA Sync Matrix (CSV) to clipboard.');
+                      }}
+                    />
+                    <CalmActionButton
+                      label={isTwoColStep2 ? 'Sync Matrix' : 'Sync MD'}
+                      compact
+                      testId="cofm-export-corridors-md-btn"
+                      onPress={() => {
+                        copyTextCrossPlatform(exportMultiCorridorSyncMatrix('MARKDOWN'));
+                        triggerHaptic('success');
+                        showQuickToast('Copied 3-Corridor S3 COA Sync Matrix (Markdown) to clipboard.');
+                      }}
+                    />
+                  </View>
                 </View>
               ) : null}
 
@@ -2840,6 +2926,8 @@ function Step3ForceComposerPane({
               key={row.rowId}
               row={row}
               side="BLUE"
+              evalRes={evalRes}
+              customLossOverridePct={state.blueCustomLossOverridePct}
               isCompactMobile={isCompactMobile}
               onPatch={(fn) => updateRow('BLUE', row.rowId, fn)}
               onRemove={() => removeRow('BLUE', row.rowId)}
@@ -2891,6 +2979,8 @@ function Step3ForceComposerPane({
               key={row.rowId}
               row={row}
               side="RED"
+              evalRes={evalRes}
+              customLossOverridePct={state.redCustomLossOverridePct}
               isCompactMobile={isCompactMobile}
               onPatch={(fn) => updateRow('RED', row.rowId, fn)}
               onRemove={() => removeRow('RED', row.rowId)}
@@ -2905,12 +2995,16 @@ function Step3ForceComposerPane({
 function ForceUnitRowCard({
   row,
   side,
+  evalRes,
+  customLossOverridePct,
   isCompactMobile,
   onPatch,
   onRemove,
 }: {
   row: CofmForceRow;
   side: 'BLUE' | 'RED';
+  evalRes: CofmEvaluationResult;
+  customLossOverridePct: number | null;
   isCompactMobile: boolean;
   onPatch: (fn: (r: CofmForceRow) => CofmForceRow) => void;
   onRemove: () => void;
@@ -2922,6 +3016,26 @@ function ForceUnitRowCard({
     tpl.subElements.reduce((s, e) => s + getEffectiveSubElementQty(row, e) * e.wuvPerItem, 0) /
     100;
   const roleMeta = getCofmRoleMeta(tpl.roleCategory);
+  const proj = computeProjectedRowEndStrength(row, side, evalRes, customLossOverridePct);
+  const trafficStyle =
+    proj.trafficLight === 'GREEN'
+      ? styles.trafficChipGreen
+      : proj.trafficLight === 'AMBER'
+        ? styles.trafficChipAmber
+        : styles.trafficChipRed;
+  const trafficTxtColor =
+    proj.trafficLight === 'GREEN'
+      ? '#86efac'
+      : proj.trafficLight === 'AMBER'
+        ? '#fde68a'
+        : '#fca5a5';
+  const trafficChipLabel = proj.casUncontestedRtb
+    ? isCompactMobile
+      ? `${proj.startPct}%→${proj.endPct}% RTB`
+      : `${proj.startPct}% → ${proj.endPct}% Sortie RTB`
+    : proj.isCasSortie
+      ? `${proj.startPct}% → ${proj.endPct}% Air`
+      : `${proj.startPct}% → ${proj.endPct}%`;
 
   return (
     <View
@@ -3002,7 +3116,7 @@ function ForceUnitRowCard({
         </View>
       </View>
 
-      {/* LINE 2: CLEAN SINGLE-LINE STRENGTH % SLIDER */}
+      {/* LINE 2: CLEAN SINGLE-LINE STRENGTH % SLIDER + TRAFFIC-LIGHT START % -> END % CHIP */}
       <View style={styles.singleLineSliderRow}>
         <Text style={styles.sliderInlineLbl}>
           {`Str ${row.strengthPct}%${row.subElementOverrides ? '*' : ''}`}
@@ -3018,6 +3132,13 @@ function ForceUnitRowCard({
               onPatch((r) => ({ ...r, strengthPct: nextPct, subElementOverrides: undefined }))
             }
           />
+        </View>
+        <View
+          testID={`traffic-chip-${row.rowId}`}
+          style={[styles.trafficChipBase, trafficStyle]}>
+          <Text style={[styles.trafficChipTxt, { color: trafficTxtColor }]} numberOfLines={1}>
+            {trafficChipLabel}
+          </Text>
         </View>
         {row.strengthPct !== 100 || row.subElementOverrides ? (
           <Pressable
@@ -3105,9 +3226,11 @@ function CofmS3OutputPanel({
   isCompactMobile: boolean;
   onToast: (msg: string) => void;
 }) {
-  const [openDrawer, setOpenDrawer] = useState<'MODIFIERS' | 'AMMO' | 'DOMAINS' | null>(null);
+  const [openDrawer, setOpenDrawer] = useState<
+    'MODIFIERS' | 'AMMO' | 'DOMAINS' | 'EXCEL_COMPARE' | null
+  >(null);
 
-  const toggleDrawer = (id: 'MODIFIERS' | 'AMMO' | 'DOMAINS') => {
+  const toggleDrawer = (id: 'MODIFIERS' | 'AMMO' | 'DOMAINS' | 'EXCEL_COMPARE') => {
     triggerHaptic('selection');
     setOpenDrawer((cur) => (cur === id ? null : id));
   };
@@ -3199,6 +3322,21 @@ function CofmS3OutputPanel({
           <Text style={styles.heroTurnTag}>{`Turn ${state.turnNumber}`}</Text>
         </View>
 
+        {/* DUAL RECIPROCAL RATIO READOUT (Blue X : Y Red · Red Y : X Blue) */}
+        <View style={styles.reciprocalRatioBar} testID="cofm-reciprocal-ratio-bar">
+          <Text style={styles.reciprocalRatioTxt} numberOfLines={1}>
+            {evalRes.reciprocalRatioDisplay}
+          </Text>
+        </View>
+
+        {evalRes.maneuverMassShortfall ? (
+          <View style={styles.compactWarnBar} testID="cofm-maneuver-shortfall-banner">
+            <Text style={styles.compactWarnTxt} numberOfLines={2}>
+              {`Maneuver-Mass Floor Cap: Only ${Math.round(evalRes.blueGroundManeuverShare * 100)}% Ground Maneuver (${evalRes.groundManeuverRatio.toFixed(2)}:1 vs Red) — Fires/Air cannot fix or seize without ground mass!`}
+            </Text>
+          </View>
+        ) : null}
+
         {/* 4-METRIC EXECUTIVE GRID */}
         <View style={styles.execGrid4}>
           <View style={styles.execMetricBox}>
@@ -3285,6 +3423,11 @@ function CofmS3OutputPanel({
               ))}
               <Text style={styles.subDescTxt}>{`• ISV Posture: ${evalRes.isvSurvivabilityNote}`}</Text>
               <Text style={styles.subDescTxt}>{`• Obstacle Triad: ${evalRes.obstacleTriadNote}`}</Text>
+              {evalRes.maneuverMassWarning ? (
+                <View style={styles.compactWarnBar}>
+                  <Text style={styles.compactWarnTxt}>{evalRes.maneuverMassWarning}</Text>
+                </View>
+              ) : null}
               {evalRes.counterfireExposureWarning ? (
                 <View style={styles.compactWarnBar}>
                   <Text style={styles.compactWarnTxt}>{evalRes.counterfireExposureWarning}</Text>
@@ -3505,6 +3648,130 @@ function CofmS3OutputPanel({
                     onToast('Reset COFM Wargame to Turn 1 baseline.');
                   }}
                 />
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        {/* ACCORDION 4: LEGACY ARMY EXCEL COFM VS. 81ST LIDAR COMPARISON (COLLAPSED BY DEFAULT) */}
+        <View style={styles.accordionCard}>
+          <Pressable
+            testID="cofm-accordion-excel-compare"
+            accessibilityRole="button"
+            onPress={() => toggleDrawer('EXCEL_COMPARE')}
+            style={styles.accordionHeader}>
+            <Text style={styles.accordionTitle} numberOfLines={1}>
+              {`${openDrawer === 'EXCEL_COMPARE' ? '▾' : '▸'} Legacy Army Excel COFM vs. 81st LiDAR Comparison`}
+            </Text>
+            <TacticalBadge
+              label={
+                evalRes.excelComparison.cgsc1999.verdict !== evalRes.verdict ||
+                evalRes.excelComparison.cgsocTrac2023.verdict !== evalRes.verdict
+                  ? 'Diverges'
+                  : '3 Models'
+              }
+              tone={
+                evalRes.excelComparison.cgsc1999.verdict !== evalRes.verdict ||
+                evalRes.excelComparison.cgsocTrac2023.verdict !== evalRes.verdict
+                  ? 'amber'
+                  : 'cyan'
+              }
+            />
+          </Pressable>
+
+          {openDrawer === 'EXCEL_COMPARE' ? (
+            <View style={styles.accordionBody} testID="cofm-excel-compare-body">
+              <View style={styles.rowBetween}>
+                <Text style={[styles.subDescTxt, { flex: 1, minWidth: 160 }]}>
+                  Side-by-side audit of active forces across 3 Army COFM generations:
+                </Text>
+                <CalmActionButton
+                  label='Load "Fix BDE 193rd" Foil'
+                  compact
+                  ember={state.selectedPresetId !== 'PRESET_FIX_BDE_193RD_FOIL'}
+                  active={state.selectedPresetId === 'PRESET_FIX_BDE_193RD_FOIL'}
+                  testId="cofm-load-193rd-foil-btn"
+                  onPress={() => {
+                    selectCofmVectorPreset('PRESET_FIX_BDE_193RD_FOIL');
+                    triggerHaptic('success');
+                    onToast('Loaded "Fix BDE 193rd" Excel Audit Foil (Donovia 193rd BDE).');
+                  }}
+                />
+              </View>
+
+              <View style={styles.excelCompareGrid}>
+                {(
+                  [
+                    evalRes.excelComparison.cgsc1999,
+                    evalRes.excelComparison.cgsocTrac2023,
+                    evalRes.excelComparison.lidarCofmV25,
+                  ] as CofmLegacyModelColumn[]
+                ).map((col) => {
+                  const isOurModel = col.modelId === 'LIDAR_COFM_V25';
+                  const colTone: BadgeTone =
+                    col.verdict === 'FAVORABLE'
+                      ? 'emerald'
+                      : col.verdict === 'MARGINAL RISK'
+                        ? 'amber'
+                        : 'crimson';
+                  return (
+                    <View
+                      key={col.modelId}
+                      testID={`cofm-excel-col-${col.modelId}`}
+                      style={[
+                        styles.excelColCard,
+                        isOurModel && styles.excelColCardHighlight,
+                        isCompactMobile && { minWidth: '100%' },
+                      ]}>
+                      <Text style={styles.excelColTitle} numberOfLines={1}>
+                        {col.modelTitle}
+                      </Text>
+                      <Text style={styles.excelColSub} numberOfLines={1}>
+                        {col.modelSubtitle}
+                      </Text>
+
+                      <View style={{ alignSelf: 'flex-start', marginVertical: 2 }}>
+                        <TacticalBadge label={col.verdict} tone={colTone} />
+                      </View>
+
+                      <Text style={styles.excelColRatio} numberOfLines={1}>
+                        {col.ratioDisplay}
+                      </Text>
+                      <Text style={styles.excelColStat} numberOfLines={1}>
+                        {`B ${col.blueFe.toFixed(2)} vs R ${col.redFe.toFixed(2)} ${col.feUnitLabel}`}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.excelColStat,
+                          col.formulaCrashError ? { color: '#fca5a5' } : null,
+                        ]}
+                        numberOfLines={2}>
+                        {col.formulaCrashError && col.blueLossPct === null
+                          ? col.formulaCrashError
+                          : `Loss: B -${col.blueLossPct}% · R -${col.redLossPct}%${col.formulaCrashError ? ` (${col.formulaCrashError})` : ''}`}
+                      </Text>
+                      {col.casAppliesGroundAttritionBug && col.blueLossPct !== null ? (
+                        <Text style={styles.excelCasBugTxt} numberOfLines={1}>
+                          {`⚠ Docks CAS -${col.blueLossPct}% ground loss!`}
+                        </Text>
+                      ) : null}
+                      <Text style={styles.excelColFoot} numberOfLines={2}>
+                        {col.blindSpotsSummary}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+
+              <View style={styles.excelDivergenceBox}>
+                <Text style={styles.excelDivergenceHdr}>
+                  Why 81st LiDAR COFM v2.5 Diverges on This Battle
+                </Text>
+                {evalRes.excelComparison.divergenceReasons.map((reason, rIdx) => (
+                  <Text key={`div_r_${rIdx}`} style={styles.subDescTxt}>
+                    {`• ${reason}`}
+                  </Text>
+                ))}
               </View>
             </View>
           ) : null}
@@ -4652,5 +4919,163 @@ const styles = StyleSheet.create({
     color: '#fde68a',
     fontSize: 12,
     fontWeight: '700',
+  },
+  corridorSwitcherBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 11,
+    backgroundColor: 'rgba(18, 16, 13, 0.90)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  corridorTabsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+    minWidth: 0,
+  },
+  corridorSegBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    flexShrink: 1,
+  },
+  corridorSegBtnActive: {
+    backgroundColor: 'rgba(14, 116, 144, 0.45)',
+    borderColor: '#38bdf8',
+  },
+  corridorVerdictDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    flexShrink: 0,
+  },
+  corridorSegTxt: {
+    color: '#cbd5e1',
+    fontSize: 11.9,
+    fontWeight: '700',
+  },
+  corridorSegTxtActive: {
+    color: '#ffffff',
+    fontWeight: '800',
+  },
+  corridorExportCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 0,
+  },
+  reciprocalRatioBar: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    backgroundColor: '#12100d',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.28)',
+  },
+  reciprocalRatioTxt: {
+    color: '#e0f2fe',
+    fontSize: 12.1,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  trafficChipBase: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  trafficChipGreen: {
+    backgroundColor: 'rgba(22, 101, 52, 0.44)',
+    borderColor: 'rgba(74, 222, 128, 0.68)',
+  },
+  trafficChipAmber: {
+    backgroundColor: 'rgba(120, 53, 15, 0.48)',
+    borderColor: 'rgba(251, 191, 36, 0.70)',
+  },
+  trafficChipRed: {
+    backgroundColor: 'rgba(127, 29, 29, 0.48)',
+    borderColor: 'rgba(248, 113, 113, 0.72)',
+  },
+  trafficChipTxt: {
+    fontSize: 11.8,
+    fontWeight: '800',
+  },
+  excelCompareGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  excelColCard: {
+    flex: 1,
+    minWidth: 142,
+    padding: 9,
+    borderRadius: 10,
+    backgroundColor: '#12100d',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    gap: 3,
+  },
+  excelColCardHighlight: {
+    backgroundColor: 'rgba(12, 42, 58, 0.42)',
+    borderColor: 'rgba(56, 189, 248, 0.65)',
+  },
+  excelColTitle: {
+    color: '#ffffff',
+    fontSize: 12.2,
+    fontWeight: '800',
+  },
+  excelColSub: {
+    color: '#94a3b8',
+    fontSize: 11.8,
+    fontWeight: '700',
+  },
+  excelColRatio: {
+    color: '#fde68a',
+    fontSize: 13.4,
+    fontWeight: '800',
+  },
+  excelColStat: {
+    color: '#e2e8f0',
+    fontSize: 11.9,
+    fontWeight: '700',
+    lineHeight: 15.8,
+  },
+  excelCasBugTxt: {
+    color: '#fbbf24',
+    fontSize: 11.8,
+    fontWeight: '800',
+  },
+  excelColFoot: {
+    color: '#94a3b8',
+    fontSize: 11.8,
+    lineHeight: 15.6,
+    marginTop: 2,
+  },
+  excelDivergenceBox: {
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: 'rgba(12, 11, 9, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 191, 36, 0.34)',
+    gap: 5,
+  },
+  excelDivergenceHdr: {
+    color: '#fde68a',
+    fontSize: 12.2,
+    fontWeight: '800',
   },
 });

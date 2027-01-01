@@ -6,6 +6,7 @@ import { sampleCofmOfflineDem } from './s2CofmDemGrid';
 import {
   getThreatActor,
   S2_CATALOG,
+  setThreatActor,
   subscribeThreatActor,
   type ThreatActorId,
 } from './s2Store';
@@ -52,6 +53,12 @@ export interface CofmSubElementSpec {
   ammoCategory?: CofmAmmoCategory;
   ublRoundsPerItem?: number;
   antiArmorPk?: number;
+  /** Fixed-wing CAS sortie flag (damped by enemy SHORAD & dust/wind; immune to ground hull attrition). */
+  isFixedWingCas?: boolean;
+  /** Expected precision anti-armor kills per CAS aircraft sortie (Maverick / GBU-53). */
+  casAntiArmorKillsPerItem?: number;
+  /** Rotary-wing attack aviation flag (AH-64E / Ka-52 / WZ-10 — air asset damped by enemy SHORAD, excluded from ground maneuver mass floor). */
+  isRotaryAttackAvn?: boolean;
 }
 
 export interface CofmUnitTemplate {
@@ -181,9 +188,13 @@ export type CofmWeatherId =
 export type CofmMissionId =
   | 'PREPARED_DEFENSE'
   | 'HASTY_DEFENSE'
+  | 'DELAY'
   | 'AMBUSH_DEFILE'
   | 'MOVEMENT_TO_CONTACT'
+  | 'COUNTERATTACK_FLANK'
+  | 'FIX_ATTACK'
   | 'HASTY_ATTACK'
+  | 'DELIBERATE_ATK_HASTY_DEF'
   | 'DELIBERATE_ATTACK'
   | 'BREACH_FORTIFIED';
 
@@ -244,6 +255,10 @@ export interface CofmVectorPreset {
   corridorBadge: string;
   recommendedMission: CofmMissionId;
   recommendedObstacles: CofmObstacleId;
+  recommendedThreatActor?: ThreatActorId;
+  recommendedEnv?: Partial<CofmEnvironmentConfig>;
+  buildBlueForces?: () => CofmForceRow[];
+  buildRedForces?: () => CofmForceRow[];
   origin: CofmPoint;
   objective: CofmPoint;
   tacticalSummary: string;
@@ -509,7 +524,56 @@ export const COFM_VECTOR_PRESETS: CofmVectorPreset[] = [
     tacticalSummary:
       'Incised wadi micro-defilade & flank shoulders channelize Red Southern-flank serials into pre-registered 155mm & mortar kill zones.',
   },
+  {
+    id: 'PRESET_FIX_BDE_193RD_FOIL',
+    title: '"Fix BDE 193rd" (193rd Excel Audit Foil — Fires-Swamping vs Armor Bde)',
+    shortPill: '"Fix BDE 193rd" Foil',
+    corridorBadge: '1999 CGSC EXCEL FOIL · 90% FIRES/AIR ILLUSION',
+    recommendedMission: 'FIX_ATTACK',
+    recommendedObstacles: 'NONE',
+    recommendedThreatActor: 'DONOVIA',
+    recommendedEnv: {
+      illumination: 'DAY_CLEAR',
+      weather: 'CLEAR_MILD',
+      reconState: 'CONTESTED',
+      isvPosture: 'DISMOUNTED_CRAG_DEFILADE',
+      obstacles: 'NONE',
+      obstacleDirectFireOverwatch: true,
+      obstaclePreRegIndirectTrp: false,
+      redJammingBlue: false,
+      blueJammingRed: false,
+      redIcpKineticKilled: false,
+    },
+    buildBlueForces: () => [
+      createForceRow('BLUE_BN_3_161_IN', 1, 85, 'SBCT / ISV Inf Bn (193rd Foil)'),
+      createForceRow('BLUE_BN_2_146_FA', 1, 85, '155(T) FA Bn (18× Guns)'),
+      createForceRow('BLUE_BN_DIV_HIMARS', 1, 100, 'MLRS / HIMARS Rocket Bn'),
+      createForceRow('BLUE_SLICE_1_229_AWT', 4, 100, 'Atk Helo Co (8× AH-64 · 0.33 Bn)'),
+    ],
+    buildRedForces: () => [
+      createForceRow('DON_BN_211_BTR_MRB', 3, 80, 'BTR-80/82A Inf Bn (193rd BDE)'),
+      createForceRow('DON_BN_214_TANK', 1, 80, 'T-90 Tank Bn (193rd BDE)'),
+      createForceRow('DON_BN_21_FA', 1, 80, '2S19 152mm FA Bn (193rd BDE)'),
+      createForceRow('DON_BTRY_2S19M1', 1, 80, '2S19 152mm Btry (0.33 Bn)'),
+    ],
+    origin: makeCofmPointFromUtm(
+      534200,
+      3904450,
+      'Central Corridor SBF (Bicycle Lake N)',
+      'SBF_CENTRAL_193',
+    ),
+    objective: makeCofmPointFromUtm(
+      536400,
+      3904550,
+      'Central Valley EA (193rd BDE Hasty Def)',
+      'EA_193RD_BDE',
+    ),
+    tacticalSummary:
+      'Audit Foil from COA COFM Fix BDE 193rd.xlsx: 1× SBCT/ISV Bn (85%) stacked with MLRS (4.50 FE in ST 100-3) + AH-64 + 155(T) attempting to fix 3× BTR Bns + 1× T-90 Bn + 1.33× 2S19 Bn (80%). Exposes 1999 Excel 2.49:1 Fires-Swamping illusion vs TRAC & 81st COFM v2.5 Maneuver-Mass Shortfall.',
+  },
 ];
+
+export const COFM_PRESET_SCENARIOS = COFM_VECTOR_PRESETS;
 
 let _cachedLandmarks: CofmCatalogLandmark[] | null = null;
 let _cachedLandmarkPassCount = -1;
@@ -1767,6 +1831,7 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         ammoCategory: 'ATGM_MISSILE',
         ublRoundsPerItem: 8,
         antiArmorPk: 0.82,
+        isRotaryAttackAvn: true,
       },
     ],
   },
@@ -1823,6 +1888,72 @@ export const BLUE_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         ammoCategory: 'ARTILLERY_ROUND',
         ublRoundsPerItem: 12,
         antiArmorPk: 0.42,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SLICE_MSHORAD_CUAS',
+    faction: 'BLUE',
+    name: '+ Div M-SHORAD / Avenger C-UAS Plt (4× M-SHORAD + Stinger Teams)',
+    shortName: '+ Div M-SHORAD / Avenger Plt',
+    echelon: 'PLATOON',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'EW_ADA_ENGR',
+    searchKeywords:
+      'm-shorad shorad avenger stinger ada air defense c-uas counter-uas sam stryker loitering lancet ch-901 helicopter cas',
+    doctrinalFrontageM: 600,
+    notes:
+      '4× Stryker M-SHORAD / AN/TWQ-1 Avenger air-defense vehicles (FIM-92 Stinger + 30mm XM914 proximity C-UAS + MHR radar) + 2× dismounted Stinger MANPADS teams damping Red loitering munitions (0.76×), Ka-52/WZ-10 gunships, and CAS.',
+    subElements: [
+      {
+        id: 'blue_mshorad_veh',
+        label: 'M-SHORAD / Avenger Air-Defense Vehicles (Stinger + 30mm C-UAS)',
+        shortLabel: 'M-SHORAD',
+        authQty: 4,
+        wuvPerItem: 1.85,
+        domain: 'UAS_EW',
+        maxRangeKm: 8.0,
+        armoredHullPerItem: 1,
+        maxSlopeDeg: 20,
+      },
+      {
+        id: 'blue_stinger_tm',
+        label: 'FIM-92 Stinger MANPADS C-UAS Teams (6.0 km)',
+        shortLabel: 'Stinger Tm',
+        authQty: 2,
+        wuvPerItem: 0.90,
+        domain: 'UAS_EW',
+        maxRangeKm: 6.0,
+        maxSlopeDeg: 45,
+      },
+    ],
+  },
+
+  {
+    id: 'BLUE_SLICE_JOINT_CAS',
+    faction: 'BLUE',
+    name: '+ Joint CAS Sortie (2× A-10C / F-35A)',
+    shortName: '+ Joint CAS Sortie (2×)',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'joint cas close air support sortie fixed-wing aircraft aviation a-10 a-10c warthog f-35 f-35a gbu maverick jtac strike',
+    doctrinalFrontageM: 1800,
+    notes:
+      'TRAC-calibrated 2-ship fixed-wing Joint CAS sortie (2× A-10C / F-35A w/ JTAC terminal control, AGM-65 Maverick & GBU-39/53 precision anti-armor strike; ~0.22 FE raw; damped by Red SHORAD & <1.5km dust/>25kt wind; excluded from ground maneuver hull attrition).',
+    subElements: [
+      {
+        id: 'blue_cas_flight',
+        label: 'A-10C / F-35A Joint CAS Aircraft (AGM-65 Maverick / GBU-53)',
+        shortLabel: 'A-10C/F-35A',
+        authQty: 2,
+        wuvPerItem: 11.00,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+        isFixedWingCas: true,
+        casAntiArmorKillsPerItem: 3.1,
       },
     ],
   },
@@ -2624,6 +2755,7 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         wuvPerItem: 5.85,
         domain: 'ARMOR_AT',
         maxRangeKm: 7.0,
+        isRotaryAttackAvn: true,
       },
     ],
   },
@@ -2725,6 +2857,34 @@ export const OLVANA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         wuvPerItem: 2.05,
         domain: 'UAS_EW',
         maxRangeKm: 35.0,
+      },
+    ],
+  },
+
+  {
+    id: 'OLV_SLICE_CAS_PAIR',
+    faction: 'OLVANA',
+    name: '+ OPAA JH-7A Fixed-Wing CAS Pair',
+    shortName: '+ OPAA JH-7A CAS Pair',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'opaa olvana olvanan jh-7 jh-7a fixed-wing cas close air support sortie strike fighter bomber lgb aviation',
+    doctrinalFrontageM: 1800,
+    notes:
+      '2× Olvanan OPAA JH-7A fixed-wing strike aircraft delivering laser-guided munitions & rocket/cannon runs; damped by Blue M-SHORAD / Stinger & Mojave <1.5km dust/>25kt wind; immune to ground maneuver hull attrition.',
+    subElements: [
+      {
+        id: 'olv_jh7a_cas',
+        label: 'OPAA JH-7A Fixed-Wing CAS Aircraft (LGB / Precision Strike)',
+        shortLabel: 'JH-7A CAS',
+        authQty: 2,
+        wuvPerItem: 9.80,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+        isFixedWingCas: true,
+        casAntiArmorKillsPerItem: 2.6,
       },
     ],
   },
@@ -3420,6 +3580,7 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         wuvPerItem: 6.10,
         domain: 'ARMOR_AT',
         maxRangeKm: 8.0,
+        isRotaryAttackAvn: true,
       },
     ],
   },
@@ -3519,6 +3680,34 @@ export const DONOVIA_UNIT_TEMPLATES: CofmUnitTemplate[] = [
         wuvPerItem: 2.85,
         domain: 'UAS_EW',
         maxRangeKm: 30.0,
+      },
+    ],
+  },
+
+  {
+    id: 'DON_SLICE_SU25_CAS',
+    faction: 'DONOVIA',
+    name: '+ DGF Su-25SM Frogfoot CAS Pair',
+    shortName: '+ DGF Su-25SM CAS Pair',
+    echelon: 'SECTION',
+    categoryGroup: 'PLATOONS_SLICES',
+    roleCategory: 'AVN_UAS',
+    searchKeywords:
+      'dgf donovia donovian su-25 su-25sm frogfoot fixed-wing cas close air support sortie attack jet kh-25 s-13 aviation',
+    doctrinalFrontageM: 1800,
+    notes:
+      '2× Donovian DGF Su-25SM Frogfoot armored close-air-support jets firing Kh-25ML laser-guided missiles & S-13 122mm rockets; damped by Blue M-SHORAD / Stinger & Mojave <1.5km dust/>25kt wind; immune to ground maneuver hull attrition.',
+    subElements: [
+      {
+        id: 'don_su25_cas',
+        label: 'DGF Su-25SM Frogfoot CAS Jets (Kh-25ML / S-13 Strike)',
+        shortLabel: 'Su-25SM CAS',
+        authQty: 2,
+        wuvPerItem: 9.65,
+        domain: 'UAS_EW',
+        maxRangeKm: 35.0,
+        isFixedWingCas: true,
+        casAntiArmorKillsPerItem: 2.5,
       },
     ],
   },
@@ -3828,6 +4017,8 @@ export interface CofmMissionOptionMeta {
   isSymmetricMeeting?: boolean;
   isPreparedDef?: boolean;
   isAmbush?: boolean;
+  isDelay?: boolean;
+  isFlankCounterattack?: boolean;
   /** Required Blue : Red Adjusted Combat Power Ratio per FM 6-0 Table 9-2 (orthogonal 1.00× baseline posture). */
   reqBlueToRedRatio: number;
   fm60Display: string;
@@ -3861,6 +4052,19 @@ export const COFM_MISSION_OPTIONS: CofmMissionOptionMeta[] = [
     redPostureMult: 1.00,
   },
   {
+    id: 'DELAY',
+    label: 'Delay / Cav Screen (FM 6-0 Req 1 : 6.0 · Space-for-Time)',
+    shortLabel: 'Delay / Cav Screen (1:6)',
+    blueIsDefender: true,
+    isSymmetricMeeting: false,
+    isPreparedDef: false,
+    isDelay: true,
+    reqBlueToRedRatio: 1 / 6.0,
+    fm60Display: '1 : 6.0 (≥0.17 : 1 Blue:Red · Space-for-Time)',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
     id: 'AMBUSH_DEFILE',
     label: 'Ambush / Flank Defile (Hit & Egress · Req 1:2.5 KZ)',
     shortLabel: 'Ambush / Flank ABF (1:2.5 KZ)',
@@ -3886,6 +4090,31 @@ export const COFM_MISSION_OPTIONS: CofmMissionOptionMeta[] = [
     redPostureMult: 1.00,
   },
   {
+    id: 'COUNTERATTACK_FLANK',
+    label: 'Counterattack — Assailable Flank (FM 6-0 Req 1 : 1.0)',
+    shortLabel: 'Counterattack Flank (1:1)',
+    blueIsDefender: false,
+    isSymmetricMeeting: false,
+    isPreparedDef: false,
+    isFlankCounterattack: true,
+    reqBlueToRedRatio: 1.0,
+    fm60Display: '1.0 : 1 Blue:Red (Assailable Flank)',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'FIX_ATTACK',
+    label: 'Fix / Pin Enemy (FM 6-0 Req 2.0 : 1 · Maneuver Pinning Gate)',
+    shortLabel: 'Fix / Pin Enemy (2.0:1)',
+    blueIsDefender: false,
+    isSymmetricMeeting: false,
+    isPreparedDef: false,
+    reqBlueToRedRatio: 2.0,
+    fm60Display: '2.0 : 1 Blue:Red (+ Maneuver Pinning Gate)',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
     id: 'HASTY_ATTACK',
     label: 'Hasty Attack (FM 6-0 Req 2.5 : 1)',
     shortLabel: 'Hasty Atk (2.5:1)',
@@ -3894,6 +4123,18 @@ export const COFM_MISSION_OPTIONS: CofmMissionOptionMeta[] = [
     isPreparedDef: false,
     reqBlueToRedRatio: 2.5,
     fm60Display: '2.5 : 1 Blue:Red',
+    bluePostureMult: 1.00,
+    redPostureMult: 1.00,
+  },
+  {
+    id: 'DELIBERATE_ATK_HASTY_DEF',
+    label: 'Deliberate Attack vs Hasty Def (Req 2.5 : 1 · Unfortified Red)',
+    shortLabel: 'Delib Atk vs Hasty Def (2.5:1)',
+    blueIsDefender: false,
+    isSymmetricMeeting: false,
+    isPreparedDef: false,
+    reqBlueToRedRatio: 2.5,
+    fm60Display: '2.5 : 1 Blue:Red (vs Unfortified Red Hasty Def)',
     bluePostureMult: 1.00,
     redPostureMult: 1.00,
   },
@@ -3996,6 +4237,35 @@ export interface CofmDomainBreakdownRow {
   redSharePct: number;
 }
 
+export interface CofmLegacyModelColumn {
+  modelId: 'CGSC_1999' | 'CGSOC_TRAC_2023' | 'LIDAR_COFM_V25';
+  modelTitle: string;
+  modelSubtitle: string;
+  posturePairLabel: string;
+  blueFe: number;
+  redFe: number;
+  feUnitLabel: string;
+  rawTracBluePts?: number;
+  rawTracRedPts?: number;
+  ratioBlueToRed: number;
+  ratioDisplay: string;
+  reciprocalDisplay: string;
+  requiredRatio: number;
+  verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE' | 'FORMULA #N/A';
+  formulaCrashError: string | null;
+  blueLossPct: number | null;
+  redLossPct: number | null;
+  casAppliesGroundAttritionBug?: boolean;
+  blindSpotsSummary: string;
+}
+
+export interface CofmExcelComparisonResult {
+  cgsc1999: CofmLegacyModelColumn;
+  cgsocTrac2023: CofmLegacyModelColumn;
+  lidarCofmV25: CofmLegacyModelColumn;
+  divergenceReasons: string[];
+}
+
 export interface CofmEvaluationResult {
   transect: CofmSwathTransect;
   inferredFrontageM: number;
@@ -4018,9 +4288,16 @@ export interface CofmEvaluationResult {
   adjustedRatioBlueToRed: number;
   requiredRatioBlueToRed: number;
   ratioDisplay: string;
+  reciprocalRatioDisplay: string;
   requiredDisplay: string;
   verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE';
   verdictDetail: string;
+
+  // Fires-Swamping / Maneuver-Mass Floor Guardrail (v2.5 #711)
+  blueGroundManeuverShare: number;
+  groundManeuverRatio: number;
+  maneuverMassShortfall: boolean;
+  maneuverMassWarning: string | null;
 
   // 4-Domain Breakdown
   domains: CofmDomainBreakdownRow[];
@@ -4054,11 +4331,14 @@ export interface CofmEvaluationResult {
     | 'DEFENDER_PENETRATED'
     | 'MUTUAL_CULMINATION'
     | 'PROTRACTED_STALEMATE_180M'
-    | 'AMBUSH_EGRESS_COMPLETE';
+    | 'AMBUSH_EGRESS_COMPLETE'
+    | 'DELAY_PHASE_LINE_DISENGAGE';
   effectiveBlueJamming?: boolean;
   effectiveRedJamming?: boolean;
   blueDomainSurvival?: Record<CofmDomainId, number>;
   redDomainSurvival?: Record<CofmDomainId, number>;
+  blueCasSurvival?: number;
+  redCasSurvival?: number;
   blueLossPct: number;
   redLossPct: number;
   blueEndStrengthPct: number;
@@ -4069,6 +4349,9 @@ export interface CofmEvaluationResult {
   // Explicit Class V Ammo Ledger (#598)
   ammoLedger: CofmAmmoLedgerRow[];
   overallClassVStatus: 'GREEN' | 'AMBER' | 'BLACK';
+
+  // Live 3-Model Army Excel Comparator (v2.5 #711 + #712)
+  excelComparison: CofmExcelComparisonResult;
 
   // Formatted S3 MDMP Readout
   s3MdmpReadout: string;
@@ -4320,9 +4603,10 @@ const EW_JAMMER_RE =
   /tls-bct|mfrc_tls|sl_tls|csz-181|olv_csz_jam|zhitel|krasukha|pole-21/i;
 const BREACH_ENGR_RE =
   /gsl-130|gcz-112|imr-3|bat-2|ur-77|beb_sap|898_sapper|mine-breach|miclic/i;
-const SHORAD_RE = /pgz-09|hq-17|sa-22|pantsir|tor-m2|shorad/i;
+const SHORAD_RE =
+  /pgz-09|hq-17|sa-22|pantsir|tor-m2|tunguska|2s6|shorad|m-shorad|mshorad|avenger|stinger|manpads/i;
 const GROUND_SENSOR_EW_RE =
-  /tls-bct|tpq-53|bl-904|ylc-48|zoopark|snar-10|prp-4|csz-181|zhitel|krasukha|pgz-09|hq-17|sa-22|tor-m2|jy-17|credo|brm-3k|tigr/i;
+  /tls-bct|tpq-53|bl-904|ylc-48|zoopark|snar-10|prp-4|csz-181|zhitel|krasukha|pgz-09|hq-17|sa-22|pantsir|tor-m2|tunguska|2s6|shorad|m-shorad|mshorad|avenger|stinger|manpads|jy-17|credo|brm-3k|tigr/i;
 const LOITER_RE = /ch-901|asn-301|lancet|fpv|loiter|lus|switchblade/i;
 
 function inferFallbackAntiArmorKills(
@@ -4388,6 +4672,11 @@ export interface AggregatedSideTotalsV2 {
   organicReconGsrWuv: number;
   shoradWuv: number;
   airborneUasReachWuv: number;
+  fixedWingCasStartWuv: number;
+  fixedWingCasReachWuv: number;
+  rotaryAvnStartWuv: number;
+  rotaryAvnReachWuv: number;
+  expectedCasKillsRaw: number;
   mortarReachWuv: number;
   artyReachWuv: number;
   lusStrikeWuv: number;
@@ -4458,6 +4747,11 @@ function aggregateSideV2(
     organicReconGsrWuv: 0,
     shoradWuv: 0,
     airborneUasReachWuv: 0,
+    fixedWingCasStartWuv: 0,
+    fixedWingCasReachWuv: 0,
+    rotaryAvnStartWuv: 0,
+    rotaryAvnReachWuv: 0,
+    expectedCasKillsRaw: 0,
     mortarReachWuv: 0,
     artyReachWuv: 0,
     lusStrikeWuv: 0,
@@ -4696,6 +4990,10 @@ function aggregateSideV2(
       if (isReconTpl) out.organicReconGsrWuv += itemWuv;
 
       if (se.domain === 'ARMOR_AT') {
+        if (se.isRotaryAttackAvn) {
+          out.rotaryAvnStartWuv += itemWuv;
+          out.rotaryAvnReachWuv += reachCragWuv;
+        }
         if (se.maxRangeKm > out.maxDirectRangeKm) out.maxDirectRangeKm = se.maxRangeKm;
         if (se.maxRangeKm >= 3.8) out.armorWuvGt38 += itemWuv;
         else if (se.maxRangeKm >= 2.6) out.armorWuv26to38 += itemWuv;
@@ -4715,14 +5013,20 @@ function aggregateSideV2(
           else out.artyTubesTotal += survQty;
         }
       } else if (se.domain === 'UAS_EW') {
-        if (!GROUND_SENSOR_EW_RE.test(seTag)) {
-          out.airborneUasReachWuv += reachCragWuv;
-        }
-        if (se.ammoCategory === 'LOITERING_MUNITION' || LOITER_RE.test(seTag)) {
-          out.lusStrikeWuv += itemWuv;
-          out.lusTeamsTotal += survQty;
-        } else if (!EW_JAMMER_RE.test(seTag) && !SHORAD_RE.test(seTag)) {
-          out.organicReconGsrWuv += itemWuv;
+        if (se.isFixedWingCas) {
+          out.fixedWingCasStartWuv += itemWuv;
+          out.fixedWingCasReachWuv += reachCragWuv;
+          out.expectedCasKillsRaw += survQty * (se.casAntiArmorKillsPerItem ?? 2.6) * fReach;
+        } else {
+          if (!GROUND_SENSOR_EW_RE.test(seTag)) {
+            out.airborneUasReachWuv += reachCragWuv;
+          }
+          if (se.ammoCategory === 'LOITERING_MUNITION' || LOITER_RE.test(seTag)) {
+            out.lusStrikeWuv += itemWuv;
+            out.lusTeamsTotal += survQty;
+          } else if (!EW_JAMMER_RE.test(seTag) && !SHORAD_RE.test(seTag)) {
+            out.organicReconGsrWuv += itemWuv;
+          }
         }
       }
 
@@ -5275,6 +5579,8 @@ export interface CofmOdeInput {
   ambushProfile?: CofmAmbushPhysicsProfile | null;
   blueCloseHeatScale?: number;
   redCloseHeatScale?: number;
+  blueCasWuv0?: number;
+  redCasWuv0?: number;
 }
 
 export interface CofmOdeOutput {
@@ -5289,7 +5595,8 @@ export interface CofmOdeOutput {
     | 'DEFENDER_PENETRATED'
     | 'MUTUAL_CULMINATION'
     | 'PROTRACTED_STALEMATE_180M'
-    | 'AMBUSH_EGRESS_COMPLETE';
+    | 'AMBUSH_EGRESS_COMPLETE'
+    | 'DELAY_PHASE_LINE_DISENGAGE';
   reloadCliffMin: number | null;
   blueLossPct: number;
   redLossPct: number;
@@ -5297,6 +5604,8 @@ export interface CofmOdeOutput {
   redLossFracExact: number;
   blueDomainSurvival: Record<CofmDomainId, number>;
   redDomainSurvival: Record<CofmDomainId, number>;
+  blueCasSurvival: number;
+  redCasSurvival: number;
   ammoRemaining: {
     atgm: number;
     burnedAtgm: number;
@@ -5343,15 +5652,20 @@ function directInfRangeFrac(rangeKm: number, sLong: number, sClose: number): num
 export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
   const C = COFM_UNIFIED_V2_CONSTANTS.ODE;
 
+  const Bcas0 = Math.max(0, Math.min(p.bDom.UAS_EW, p.blueCasWuv0 ?? 0));
+  const Rcas0 = Math.max(0, Math.min(p.rDom.UAS_EW, p.redCasWuv0 ?? 0));
+
   let Ba = Math.max(0, p.bDom.ARMOR_AT);
   let Bi = Math.max(0, p.bDom.INF_MANEUVER);
   let Bf = Math.max(0, p.bDom.INDIRECT_FIRES);
-  let Bu = Math.max(0, p.bDom.UAS_EW);
+  let Bu = Math.max(0, p.bDom.UAS_EW - Bcas0);
+  let Bcas = Bcas0;
 
   let Ra = Math.max(0, p.rDom.ARMOR_AT);
   let Ri = Math.max(0, p.rDom.INF_MANEUVER);
   let Rf = Math.max(0, p.rDom.INDIRECT_FIRES);
-  let Ru = Math.max(0, p.rDom.UAS_EW);
+  let Ru = Math.max(0, p.rDom.UAS_EW - Rcas0);
+  let Rcas = Rcas0;
 
   const Ba0 = Ba,
     Bi0 = Bi,
@@ -5361,8 +5675,10 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     Ri0 = Ri,
     Rf0 = Rf,
     Ru0 = Ru;
-  const B0 = Math.max(1e-4, Ba0 + Bi0 + Bf0 + Bu0);
-  const R0 = Math.max(1e-4, Ra0 + Ri0 + Rf0 + Ru0);
+  const B0_ground = Ba0 + Bi0 + Bf0 + Bu0;
+  const R0_ground = Ra0 + Ri0 + Rf0 + Ru0;
+  const B0 = Math.max(1e-4, B0_ground + Bcas0);
+  const R0 = Math.max(1e-4, R0_ground + Rcas0);
 
   const startAtgm = p.blueAgg.ammoUbl.ATGM_MISSILE + p.blueAgg.ammoUbl.TANK_MAIN_GUN;
   const startLus = p.blueAgg.ammoUbl.LOITERING_MUNITION;
@@ -5401,14 +5717,19 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     p.blueAgg.hasExplicitAtgmUbl && startAtgm === 0 && redHulls0 > 0 ? 1 : null;
 
   const isAmbushMission = p.env.mission === 'AMBUSH_DEFILE' && Boolean(p.ambushProfile);
+  const isDelayMission = p.env.mission === 'DELAY';
   const amb = p.ambushProfile ?? null;
 
   let targetBlueDef = 1.0;
   let targetRedDef = 1.0;
   if (p.env.mission === 'PREPARED_DEFENSE') targetBlueDef = 2.30;
   else if (p.env.mission === 'HASTY_DEFENSE') targetBlueDef = 1.65;
+  else if (isDelayMission) targetBlueDef = 1.95;
   else if (isAmbushMission && amb) targetBlueDef = 0.95 + 1.05 * amb.qAmbush;
+  else if (p.env.mission === 'COUNTERATTACK_FLANK') targetRedDef = 1.08;
+  else if (p.env.mission === 'FIX_ATTACK') targetRedDef = 1.55;
   else if (p.env.mission === 'HASTY_ATTACK') targetRedDef = 1.60;
+  else if (p.env.mission === 'DELIBERATE_ATK_HASTY_DEF') targetRedDef = 1.50;
   else if (p.env.mission === 'DELIBERATE_ATTACK') targetRedDef = 2.25;
   else if (p.env.mission === 'BREACH_FORTIFIED') targetRedDef = 2.55;
 
@@ -5441,11 +5762,20 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
   const rMortarShare = p.redAgg.mortarReachWuv / rFirTot;
   const rArtyShare = p.redAgg.artyReachWuv / rFirTot;
 
-  const bUasTot = Math.max(1e-4, p.blueAgg.domainStartWuv.UAS_EW);
-  const bLusShare = p.blueAgg.lusStrikeWuv / bUasTot;
+  const bUasTot = Math.max(1e-4, p.blueAgg.domainStartWuv.UAS_EW - p.blueAgg.fixedWingCasStartWuv);
+  const bLusShare = clampCofm(p.blueAgg.lusStrikeWuv / bUasTot, 0, 1);
 
-  const rUasTot = Math.max(1e-4, p.redAgg.domainStartWuv.UAS_EW);
-  const rLusShare = p.redAgg.lusStrikeWuv / rUasTot;
+  const rUasTot = Math.max(1e-4, p.redAgg.domainStartWuv.UAS_EW - p.redAgg.fixedWingCasStartWuv);
+  const rLusShare = clampCofm(p.redAgg.lusStrikeWuv / rUasTot, 0, 1);
+
+  const bRotaryArmShare =
+    p.blueAgg.domainStartWuv.ARMOR_AT > 1e-4
+      ? clampCofm(p.blueAgg.rotaryAvnStartWuv / p.blueAgg.domainStartWuv.ARMOR_AT, 0, 1)
+      : 0;
+  const rRotaryArmShare =
+    p.redAgg.domainStartWuv.ARMOR_AT > 1e-4
+      ? clampCofm(p.redAgg.rotaryAvnStartWuv / p.redAgg.domainStartWuv.ARMOR_AT, 0, 1)
+      : 0;
 
   // Phase 1: Dead-Zone Closure + Obstacle Breach Delay (reduced 45% with Breach Platoon)
   const R_eng = Math.min(p.transect.distKm, p.visCapKm);
@@ -5554,11 +5884,16 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     (p.env.obstacles === 'FASCAM_4HR' || p.env.obstacles === 'MINE_FASCAM_48HR');
   const blueBreakFrac = p.isSymmetricMeeting
     ? C.breakpointAttackerHasty
-    : p.blueIsDefender
-      ? C.breakpointDefenderPen
-      : p.env.mission === 'DELIBERATE_ATTACK' || p.env.mission === 'BREACH_FORTIFIED'
-        ? C.breakpointAttackerDelib
-        : C.breakpointAttackerHasty;
+    : isDelayMission
+      ? 0.18
+      : p.blueIsDefender
+        ? C.breakpointDefenderPen
+        : p.env.mission === 'DELIBERATE_ATTACK' ||
+            p.env.mission === 'DELIBERATE_ATK_HASTY_DEF' ||
+            p.env.mission === 'FIX_ATTACK' ||
+            p.env.mission === 'BREACH_FORTIFIED'
+          ? C.breakpointAttackerDelib
+          : C.breakpointAttackerHasty;
   const redBreakFrac = p.isSymmetricMeeting
     ? C.breakpointAttackerHasty
     : !p.blueIsDefender
@@ -5756,17 +6091,26 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const towedOpenR =
       p.towedCounterfireRed && t <= 4 ? 1.0 + 0.47 * p.towedRedShare : 1.0;
 
-    const obsCueBlue = Bu > 0.20 * (Bu0 + 0.1) && !p.effectiveRedJamming ? 1.08 : 0.94;
+    const obsCueBlue =
+      Bu + Bcas > 0.20 * (Bu0 + Bcas0 + 0.1) && !p.effectiveRedJamming ? 1.08 : 0.94;
     const obsCueRed =
-      Ru > 0.20 * (Ru0 + 0.1) && !p.effectiveBlueJamming && !p.env.redIcpKineticKilled ? 1.08 : 0.94;
+      Ru + Rcas > 0.20 * (Ru0 + Rcas0 + 0.1) &&
+      !p.effectiveBlueJamming &&
+      !p.env.redIcpKineticKilled
+        ? 1.08
+        : 0.94;
 
-    const Btot = Ba + Bi + Bf + Bu;
-    const Rtot = Ra + Ri + Rf + Ru;
+    const Btot = Ba + Bi + Bf + Bu + Bcas;
+    const Rtot = Ra + Ri + Rf + Ru + Rcas;
+
+    const casSortieWindowMult = t <= 35 ? 1.0 : 0.45;
+    const bRotaryShoradOdeDamp = 1.0 - (1.0 - redShoradDamp) * bRotaryArmShare;
+    const rRotaryShoradOdeDamp = 1.0 - (1.0 - blueShoradDamp) * rRotaryArmShare;
 
     // Blue -> Red Attrition
     const breachFiresApertureB =
       isBreaching && p.blueIsDefender ? vanguardAperture * (p.effectiveTrp ? 1.45 : 1.10) : 1.0;
-    const effBa = Ba * gB_arm * bAtgmMult * resBluePost * bluePhaseMult;
+    const effBa = Ba * gB_arm * bAtgmMult * resBluePost * bluePhaseMult * bRotaryShoradOdeDamp;
     const effBi = Bi * gB_inf * bSaMult * resBluePost * bluePhaseMult;
     const effBf =
       Bf *
@@ -5781,6 +6125,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       bLusMult *
       redShoradDamp *
       (isBreaching ? (p.blueIsDefender ? 0.65 : 0.75) : 1.0);
+    const totCasB = Bcas > 0 ? kUas * 1.18 * Bcas * casSortieWindowMult : 0;
 
     const rManSum = Math.max(1e-4, Ra + Ri);
     const rArmWeight = Ra / rManSum;
@@ -5821,15 +6166,19 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const bUasInfShare = 0.14 * (1 - bLusShare);
     const bUasUasShare = 0.10 + 0.02 * bLusShare;
 
-    const dmgRa = dfToRa + ifToRa + totUasB * bUasArmorShare;
-    const dmgRi = dfToRi + ifToRi + totUasB * bUasInfShare;
-    const dmgRf = ifToRf + totUasB * bUasFiresShare;
+    const bCasArmorShare = Ra > 0.2 ? 0.55 : 0.10;
+    const bCasFiresShare = Rf > 0.2 ? 0.25 : 0.10;
+    const bCasInfShare = Ri > 0.1 ? 1.0 - bCasArmorShare - bCasFiresShare : 0.0;
+
+    const dmgRa = dfToRa + ifToRa + totUasB * bUasArmorShare + totCasB * bCasArmorShare;
+    const dmgRi = dfToRi + ifToRi + totUasB * bUasInfShare + totCasB * bCasInfShare;
+    const dmgRf = ifToRf + totUasB * bUasFiresShare + totCasB * bCasFiresShare;
     const dmgRu = totUasB * bUasUasShare + kSq * 0.08 * (effBa + effBi) * (Ru / Math.max(1, Rtot));
 
     // Red -> Blue Attrition (Exact Symmetric Form!)
     const breachFiresApertureR =
       isBreaching && !p.blueIsDefender ? vanguardAperture * (p.effectiveTrp ? 1.45 : 1.10) : 1.0;
-    const effRa = Ra * gR_arm * rAtgmMult * resRedPost * redPhaseMult;
+    const effRa = Ra * gR_arm * rAtgmMult * resRedPost * redPhaseMult * rRotaryShoradOdeDamp;
     const effRi = Ri * gR_inf * rSaMult * resRedPost * redPhaseMult;
     const effRf =
       Rf *
@@ -5844,6 +6193,7 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       rLusMult *
       blueShoradDamp *
       (isBreaching ? (!p.blueIsDefender ? 0.65 : 0.75) : 1.0);
+    const totCasR = Rcas > 0 ? kUas * 1.18 * Rcas * casSortieWindowMult : 0;
 
     const bManSum = Math.max(1e-4, Ba + Bi);
     const bArmWeight = Ba / bManSum;
@@ -5888,9 +6238,13 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     const rUasInfShare = 0.14 * (1 - rLusShare);
     const rUasUasShare = 0.10 + 0.02 * rLusShare;
 
-    const dmgBa = dfToBa + ifToBa + totUasR * rUasArmorShare;
-    const dmgBi = dfToBi + ifToBi + totUasR * rUasInfShare;
-    const dmgBf = ifToBf + totUasR * rUasFiresShare;
+    const rCasArmorShare = Ba > 0.2 ? 0.55 : 0.10;
+    const rCasFiresShare = Bf > 0.2 ? 0.25 : 0.10;
+    const rCasInfShare = Bi > 0.1 ? 1.0 - rCasArmorShare - rCasFiresShare : 0.0;
+
+    const dmgBa = dfToBa + ifToBa + totUasR * rUasArmorShare + totCasR * rCasArmorShare;
+    const dmgBi = dfToBi + ifToBi + totUasR * rUasInfShare + totCasR * rCasInfShare;
+    const dmgBf = ifToBf + totUasR * rUasFiresShare + totCasR * rCasFiresShare;
     const dmgBu = totUasR * rUasUasShare + kSq * 0.08 * (effRa + effRi) * (Bu / Math.max(1, Btot));
 
     // Positivity-Preserving Saturated 2nd-Order Rational Step
@@ -5941,6 +6295,20 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     Bi = Bi / (1.0 + hBi + 0.5 * hBi * hBi);
     Bf = Bf / (1.0 + hBf + 0.5 * hBf * hBf);
     Bu = Bu / (1.0 + hBu + 0.5 * hBu * hBu);
+
+    // Fixed-wing CAS is immune to ground direct/indirect maneuver hull attrition; ONLY active enemy SHORAD attrits air
+    if (Bcas > 0 && p.redAgg.shoradWuv >= 3.0 && t <= 35) {
+      const hBcas =
+        (p.effectiveBlueJamming || p.env.redIcpKineticKilled ? 0.0022 : 0.0042) *
+        clampCofm(p.redAgg.shoradWuv / 8.6, 0.5, 1.8);
+      Bcas = Bcas / (1.0 + hBcas + 0.5 * hBcas * hBcas);
+    }
+    if (Rcas > 0 && p.blueAgg.shoradWuv >= 3.0 && t <= 35) {
+      const hRcas =
+        (p.effectiveRedJamming ? 0.0022 : 0.0042) *
+        clampCofm(p.blueAgg.shoradWuv / 8.6, 0.5, 1.8);
+      Rcas = Rcas / (1.0 + hRcas + 0.5 * hRcas * hRcas);
+    }
 
     // Minute-by-Minute Class V Expenditure
     const survBaFrac = Ba0 > 1e-4 ? Ba / Ba0 : 0;
@@ -6078,10 +6446,18 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     bGenAmmoStock = Math.max(0, bGenAmmoStock - 0.0082 * bFireLoad);
     rGenAmmoStock = Math.max(0, rGenAmmoStock - 0.0082 * rFireLoad);
 
-    const Bnow = Ba + Bi + Bf + Bu;
-    const Rnow = Ra + Ri + Rf + Ru;
-    const blueLossFrac = Math.max(0, 1.0 - Bnow / B0);
-    const redLossFrac = Math.max(0, 1.0 - Rnow / R0);
+    const Bnow_ground = Ba + Bi + Bf + Bu;
+    const Rnow_ground = Ra + Ri + Rf + Ru;
+    const Bnow = Bnow_ground + Bcas;
+    const Rnow = Rnow_ground + Rcas;
+    const blueLossFrac =
+      B0_ground > 1.0
+        ? Math.max(0, 1.0 - Bnow_ground / B0_ground)
+        : Math.max(0, 1.0 - Bnow / B0);
+    const redLossFrac =
+      R0_ground > 1.0
+        ? Math.max(0, 1.0 - Rnow_ground / R0_ground)
+        : Math.max(0, 1.0 - Rnow / R0);
 
     if (isAmbushMission && amb) {
       if (blueLossFrac >= 0.43 && t >= 10) {
@@ -6102,6 +6478,22 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
             : blueLossFrac >= 0.26
               ? 'DEFENDER_PENETRATED'
               : 'AMBUSH_EGRESS_COMPLETE';
+        break;
+      }
+    } else if (isDelayMission && t >= Math.max(22, t_approachBreach + 16)) {
+      const delayWindowComplete =
+        t >= Math.max(30, t_approachBreach + 24) || blueLossFrac >= blueBreakFrac;
+      if (redLossFrac >= redBreakFrac) {
+        finalMin = t;
+        stopReason = 'ATTACKER_CULMINATED';
+        break;
+      }
+      if (delayWindowComplete) {
+        finalMin = t;
+        stopReason =
+          blueLossFrac >= C.breakpointDefenderPen
+            ? 'DEFENDER_PENETRATED'
+            : 'DELAY_PHASE_LINE_DISENGAGE';
         break;
       }
     } else if (t >= C.minDecisionMin) {
@@ -6128,12 +6520,22 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
     }
   }
 
-  const Bend = Ba + Bi + Bf + Bu;
-  const Rend = Ra + Ri + Rf + Ru;
-  const blueLossFracExact = Math.max(0, 1.0 - Bend / B0);
-  const redLossFracExact = Math.max(0, 1.0 - Rend / R0);
-  const blueLossPct = Math.max(1, Math.min(92, Math.round(blueLossFracExact * 100)));
-  const redLossPct = Math.max(1, Math.min(92, Math.round(redLossFracExact * 100)));
+  const Bend_ground = Ba + Bi + Bf + Bu;
+  const Rend_ground = Ra + Ri + Rf + Ru;
+  const Bend = Bend_ground + Bcas;
+  const Rend = Rend_ground + Rcas;
+  const blueLossFracExact =
+    B0_ground > 1.0 ? Math.max(0, 1.0 - Bend_ground / B0_ground) : Math.max(0, 1.0 - Bend / B0);
+  const redLossFracExact =
+    R0_ground > 1.0 ? Math.max(0, 1.0 - Rend_ground / R0_ground) : Math.max(0, 1.0 - Rend / R0);
+  const blueLossPct =
+    Bcas0 > 0 && B0_ground <= 1.0 && blueLossFracExact < 0.005
+      ? 0
+      : Math.max(1, Math.min(92, Math.round(blueLossFracExact * 100)));
+  const redLossPct =
+    Rcas0 > 0 && R0_ground <= 1.0 && redLossFracExact < 0.005
+      ? 0
+      : Math.max(1, Math.min(92, Math.round(redLossFracExact * 100)));
 
   const remAtgm = Math.max(0, Math.round(bAmmoAtgm));
   const remLus = Math.max(0, Math.round(bAmmoLus));
@@ -6158,14 +6560,16 @@ export function solveLanchesterOde1Min(p: CofmOdeInput): CofmOdeOutput {
       ARMOR_AT: Ba0 > 1e-4 ? Ba / Ba0 : 1.0,
       INF_MANEUVER: Bi0 > 1e-4 ? Bi / Bi0 : 1.0,
       INDIRECT_FIRES: Bf0 > 1e-4 ? Bf / Bf0 : 1.0,
-      UAS_EW: Bu0 > 1e-4 ? Bu / Bu0 : 1.0,
+      UAS_EW: Bu0 > 1e-4 ? Bu / Bu0 : Bcas0 > 1e-4 ? Bcas / Bcas0 : 1.0,
     },
     redDomainSurvival: {
       ARMOR_AT: Ra0 > 1e-4 ? Ra / Ra0 : 1.0,
       INF_MANEUVER: Ri0 > 1e-4 ? Ri / Ri0 : 1.0,
       INDIRECT_FIRES: Rf0 > 1e-4 ? Rf / Rf0 : 1.0,
-      UAS_EW: Ru0 > 1e-4 ? Ru / Ru0 : 1.0,
+      UAS_EW: Ru0 > 1e-4 ? Ru / Ru0 : Rcas0 > 1e-4 ? Rcas / Rcas0 : 1.0,
     },
+    blueCasSurvival: Bcas0 > 1e-4 ? Bcas / Bcas0 : 1.0,
+    redCasSurvival: Rcas0 > 1e-4 ? Rcas / Rcas0 : 1.0,
     ammoRemaining: {
       atgm: remAtgm,
       burnedAtgm: Math.max(0, startAtgm - remAtgm),
@@ -6411,10 +6815,28 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       )
     : null;
 
+  const casWeatherKillDamp =
+    state.env.weather === 'BLOWING_DUST'
+      ? 0.38
+      : state.env.weather === 'HIGH_WINDS'
+        ? 0.72
+        : state.env.weather === 'AUG_SEP_HEAT_DA'
+          ? 0.94
+          : 1.0;
+  const blueCasShoradDamp =
+    redAgg.shoradWuv >= 3.0
+      ? effectiveBlueJamming || state.env.redIcpKineticKilled
+        ? 0.76
+        : 0.62
+      : 1.0;
+  const redCasShoradDamp =
+    blueAgg.shoradWuv >= 3.0 ? (effectiveRedJamming ? 0.76 : 0.62) : 1.0;
+
   const expectedAntiArmorKillsExact =
     blueAgg.expectedAtgmTankKillsRaw * atgmKillDamp +
     blueAgg.expectedLusKillsRaw * blueLusKillDamp +
     blueAgg.expectedArtyAtKillsRaw * blueArtyKillDamp +
+    blueAgg.expectedCasKillsRaw * casWeatherKillDamp * blueCasShoradDamp +
     blueCloseHeat.closeRangeHeatKills;
   const expectedAntiArmorKills = Number(expectedAntiArmorKillsExact.toFixed(1));
   const closeRangeSquadHeatKills = Number(blueCloseHeat.closeRangeHeatKills.toFixed(1));
@@ -6423,6 +6845,7 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     redAgg.expectedAtgmTankKillsRaw * atgmKillDamp +
     redAgg.expectedLusKillsRaw * redLusKillDamp +
     redAgg.expectedArtyAtKillsRaw * redArtyKillDamp +
+    redAgg.expectedCasKillsRaw * casWeatherKillDamp * redCasShoradDamp +
     redCloseHeat.closeRangeHeatKills;
 
   // --- STAGE 3: LiDAR SWATH, RANGE-REACH, CRAG/PASS/MOUT, MIRROR ΔZ & HARD-ARMOR SATURATION ---
@@ -6618,6 +7041,14 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     redAgg.domainReachCragWuv.UAS_EW > 1e-4
       ? clampCofm(redAgg.airborneUasReachWuv / redAgg.domainReachCragWuv.UAS_EW, 0, 1)
       : 0;
+  const blueCasUasShare =
+    blueAgg.domainReachCragWuv.UAS_EW > 1e-4
+      ? clampCofm(blueAgg.fixedWingCasReachWuv / blueAgg.domainReachCragWuv.UAS_EW, 0, 1)
+      : 0;
+  const redCasUasShare =
+    redAgg.domainReachCragWuv.UAS_EW > 1e-4
+      ? clampCofm(redAgg.fixedWingCasReachWuv / redAgg.domainReachCragWuv.UAS_EW, 0, 1)
+      : 0;
   const blueMortarShareStage4 =
     blueAgg.domainReachCragWuv.INDIRECT_FIRES > 1e-4
       ? clampCofm(blueAgg.mortarReachWuv / blueAgg.domainReachCragWuv.INDIRECT_FIRES, 0, 1)
@@ -6627,9 +7058,14 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       ? clampCofm(redAgg.mortarReachWuv / redAgg.domainReachCragWuv.INDIRECT_FIRES, 0, 1)
       : 0;
 
+  let bCasFinalWuv = blueAgg.fixedWingCasReachWuv;
+  let rCasFinalWuv = redAgg.fixedWingCasReachWuv;
+
   if (state.env.weather === 'AUG_SEP_HEAT_DA') {
-    bDom.UAS_EW *= 1.0 - 0.26 * blueAirborneUasShare;
-    rDom.UAS_EW *= 1.0 - 0.26 * redAirborneUasShare;
+    bDom.UAS_EW *= 1.0 - 0.26 * blueAirborneUasShare - 0.06 * blueCasUasShare;
+    rDom.UAS_EW *= 1.0 - 0.26 * redAirborneUasShare - 0.06 * redCasUasShare;
+    bCasFinalWuv *= 0.94;
+    rCasFinalWuv *= 0.94;
     if (isSymmetricMeeting) {
       bDom.INF_MANEUVER *= 0.90;
       rDom.INF_MANEUVER *= 0.90;
@@ -6642,16 +7078,24 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     }
     envNotes.push('NTC Aug–Sep 106°F / >6,500ft DA: airborne sUAS ×0.74, dismount assault ×0.88');
   } else if (state.env.weather === 'HIGH_WINDS') {
-    // Airborne-only 0.25x damping (ground EW/radar vehicles preserved!) + 0.88x crosswind mortar dispersion
-    bDom.UAS_EW *= 1.0 - 0.75 * blueAirborneUasShare;
-    rDom.UAS_EW *= 1.0 - 0.75 * redAirborneUasShare;
+    // Airborne-only 0.25x damping (ground EW/radar vehicles preserved, CAS ×0.72!) + 0.88x crosswind mortar dispersion
+    bDom.UAS_EW *= 1.0 - 0.75 * blueAirborneUasShare - 0.28 * blueCasUasShare;
+    rDom.UAS_EW *= 1.0 - 0.75 * redAirborneUasShare - 0.28 * redCasUasShare;
+    bCasFinalWuv *= 0.72;
+    rCasFinalWuv *= 0.72;
     bDom.INDIRECT_FIRES *= 1.0 - 0.12 * blueMortarShareStage4;
     rDom.INDIRECT_FIRES *= 1.0 - 0.12 * redMortarShareStage4;
-    envNotes.push('High Winds >25 kt: airborne sUAS/LUS ×0.25 (ground EW/CBR intact), mortars ×0.88');
+    envNotes.push(
+      blueCasUasShare > 0 || redCasUasShare > 0
+        ? 'High Winds >25 kt: sUAS/LUS ×0.25, Fixed-Wing CAS ×0.72, mortars ×0.88'
+        : 'High Winds >25 kt: airborne sUAS/LUS ×0.25 (ground EW/CBR intact), mortars ×0.88',
+    );
   } else if (state.env.weather === 'BLOWING_DUST') {
-    // Airborne-only 0.35x damping + <1.5 km dust standoff stripping on >3.5 km armor optics
-    bDom.UAS_EW *= 1.0 - 0.65 * blueAirborneUasShare;
-    rDom.UAS_EW *= 1.0 - 0.65 * redAirborneUasShare;
+    // Airborne-only 0.35x damping (CAS ×0.38 brownout ceiling) + <1.5 km dust standoff stripping on >3.5 km armor optics
+    bDom.UAS_EW *= 1.0 - 0.65 * blueAirborneUasShare - 0.62 * blueCasUasShare;
+    rDom.UAS_EW *= 1.0 - 0.65 * redAirborneUasShare - 0.62 * redCasUasShare;
+    bCasFinalWuv *= 0.38;
+    rCasFinalWuv *= 0.38;
     if (transect.distKm > 1.6) {
       const bArmTotNow = Math.max(1e-4, bArmorRes.armoredWuv + bArmorRes.unarmoredWuv);
       const rArmTotNow = Math.max(1e-4, rArmorRes.armoredWuv + rArmorRes.unarmoredWuv);
@@ -6663,9 +7107,17 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
         const bHullFrac = clampCofm(bArmorRes.armoredWuv / bArmTotNow, 0, 1);
         bDom.ARMOR_AT *= 1.0 - 0.26 * bHullFrac;
       }
-      envNotes.push('Blowing Dust <1.5 km Vis: strips >3.5km armor standoff & airborne sUAS ×0.35');
+      envNotes.push(
+        blueCasUasShare > 0 || redCasUasShare > 0
+          ? 'Blowing Dust <1.5 km Vis: strips >3.5km armor standoff, CAS ×0.38 & sUAS ×0.35'
+          : 'Blowing Dust <1.5 km Vis: strips >3.5km armor standoff & airborne sUAS ×0.35',
+      );
     } else {
-      envNotes.push('Blowing Dust <1.5 km Vis: airborne sUAS ×0.35');
+      envNotes.push(
+        blueCasUasShare > 0 || redCasUasShare > 0
+          ? 'Blowing Dust <1.5 km Vis: CAS ×0.38 & airborne sUAS ×0.35'
+          : 'Blowing Dust <1.5 km Vis: airborne sUAS ×0.35',
+      );
     }
   } else if (state.env.weather === 'MONSOON_WADI_SILT') {
     if (transect.wadiMicroDefiladePct >= 15 || openFrac >= 0.40) {
@@ -6728,7 +7180,13 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       1.0,
     );
 
-    if (isPreparedDef) {
+    if (missionMeta.isFlankCounterattack || state.env.mission === 'COUNTERATTACK_FLANK') {
+      fortificationMult = clampCofm(
+        0.76 + 0.14 * terrainCover + 0.10 * armorShare,
+        0.76,
+        0.96,
+      );
+    } else if (isPreparedDef) {
       fortificationMult = clampCofm(
         0.78 + 0.30 * terrainCover + 0.24 * armorShare + 0.22 * engrCredit,
         0.78,
@@ -6746,21 +7204,33 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       bStage5ArmorMult *= fortificationMult;
       bStage5InfMult *= fortificationMult;
       bDom.INDIRECT_FIRES *= 1 + 0.25 * (fortificationMult - 1);
-      postNotes.push(`Blue Fortification M_fort ${fortificationMult.toFixed(2)}×`);
+      postNotes.push(
+        state.env.mission === 'DELAY'
+          ? `Blue Delay Phase-Line Defilade ${fortificationMult.toFixed(2)}×`
+          : `Blue Fortification M_fort ${fortificationMult.toFixed(2)}×`,
+      );
     } else {
       rStage5ArmorMult *= fortificationMult;
       rStage5InfMult *= fortificationMult;
       rDom.INDIRECT_FIRES *= 1 + 0.25 * (fortificationMult - 1);
-      postNotes.push(`Red Fortification M_fort ${fortificationMult.toFixed(2)}×`);
+      postNotes.push(
+        state.env.mission === 'COUNTERATTACK_FLANK'
+          ? `Red Assailable Flank Exposure ${fortificationMult.toFixed(2)}×`
+          : state.env.mission === 'DELIBERATE_ATK_HASTY_DEF'
+            ? `Unfortified Red Hasty Def M_fort ${fortificationMult.toFixed(2)}×`
+            : `Red Fortification M_fort ${fortificationMult.toFixed(2)}×`,
+      );
     }
   }
 
   // 5b. RAND Arroyo Center NTC Reconnaissance ("Seeing First") State
   if (reconMeta.blueMult !== 1.0) {
+    const bReconUasMult = 1 + (reconMeta.blueMult - 1) * 0.48;
     bStage5ArmorMult *= reconMeta.blueMult;
     bStage5InfMult *= reconMeta.blueMult;
     bDom.INDIRECT_FIRES *= 1 + (reconMeta.blueMult - 1) * 0.85;
-    bDom.UAS_EW *= 1 + (reconMeta.blueMult - 1) * 0.48;
+    bDom.UAS_EW *= bReconUasMult;
+    bCasFinalWuv *= bReconUasMult;
     postNotes.push(`RAND NTC Recon (${reconMeta.shortLabel})`);
   }
 
@@ -6874,9 +7344,13 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   rDom.ARMOR_AT *= rStage5ArmorMult;
   rDom.INF_MANEUVER *= rStage5InfMult;
 
-  // 5e. Idempotent Domain-Scoped Bi-Directional EW, ICP Systems-Paralysis & Towed-Only Counterfire
+  // 5e. Idempotent Domain-Scoped Bi-Directional EW, ICP Systems-Paralysis, SHORAD Air Damping & Towed-Only Counterfire
   if (effectiveRedJamming) {
-    bDom.UAS_EW *= blueJamProfileOnBlue.uasMult;
+    const bCasShareS5 =
+      bDom.UAS_EW > 1e-4 ? clampCofm(bCasFinalWuv / bDom.UAS_EW, 0, 1) : 0;
+    bDom.UAS_EW *=
+      (1.0 - bCasShareS5) * blueJamProfileOnBlue.uasMult + bCasShareS5 * 0.88;
+    bCasFinalWuv *= 0.88;
     bDom.INDIRECT_FIRES *= blueJamProfileOnBlue.firesMult;
     bDom.ARMOR_AT *= blueJamProfileOnBlue.maneuverMult;
     bDom.INF_MANEUVER *= blueJamProfileOnBlue.maneuverMult;
@@ -6917,11 +7391,56 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     );
   }
 
-  rDom.UAS_EW *= combineDualCema(redJamUasMult, redIcpUasMult);
+  const netRedUasCema = combineDualCema(redJamUasMult, redIcpUasMult);
+  const netRedCasCema = 1.0 - 0.25 * (1.0 - netRedUasCema);
+  const rCasShareS5 =
+    rDom.UAS_EW > 1e-4 ? clampCofm(rCasFinalWuv / rDom.UAS_EW, 0, 1) : 0;
+  rDom.UAS_EW *= (1.0 - rCasShareS5) * netRedUasCema + rCasShareS5 * netRedCasCema;
+  rCasFinalWuv *= netRedCasCema;
   rDom.INDIRECT_FIRES *= combineDualCema(redJamFiresMult, redIcpFiresMult);
   const netRedManCema = combineDualCema(redJamManeuverMult, redIcpManeuverMult);
   rDom.ARMOR_AT *= netRedManCema;
   rDom.INF_MANEUVER *= netRedManCema;
+
+  // SHORAD Air-Defense Damping on Fixed-Wing CAS & Rotary-Wing Attack Aviation (M-SHORAD / HQ-17A / SA-22 / Tor-M2)
+  const blueRotaryShareRaw =
+    blueAgg.domainReachCragWuv.ARMOR_AT > 1e-4
+      ? clampCofm(blueAgg.rotaryAvnReachWuv / blueAgg.domainReachCragWuv.ARMOR_AT, 0, 1)
+      : 0;
+  const redRotaryShareRaw =
+    redAgg.domainReachCragWuv.ARMOR_AT > 1e-4
+      ? clampCofm(redAgg.rotaryAvnReachWuv / redAgg.domainReachCragWuv.ARMOR_AT, 0, 1)
+      : 0;
+  let bRotShoradStage5Mult = 1.0;
+  let rRotShoradStage5Mult = 1.0;
+
+  if (redAgg.shoradWuv >= 3.0) {
+    if (bCasFinalWuv > 0) {
+      bDom.UAS_EW = Math.max(0, bDom.UAS_EW - bCasFinalWuv * (1.0 - blueCasShoradDamp));
+      bCasFinalWuv *= blueCasShoradDamp;
+      postNotes.push(`Red SHORAD Damps Blue CAS ×${blueCasShoradDamp.toFixed(2)}`);
+    }
+    if (blueRotaryShareRaw > 0) {
+      bRotShoradStage5Mult =
+        effectiveBlueJamming || state.env.redIcpKineticKilled ? 0.86 : 0.76;
+      bDom.ARMOR_AT *= 1.0 - (1.0 - bRotShoradStage5Mult) * blueRotaryShareRaw;
+      postNotes.push(`Red SHORAD Damps Blue Attack Avn ×${bRotShoradStage5Mult.toFixed(2)}`);
+    }
+  }
+  if (blueAgg.shoradWuv >= 3.0) {
+    if (rCasFinalWuv > 0) {
+      rDom.UAS_EW = Math.max(0, rDom.UAS_EW - rCasFinalWuv * (1.0 - redCasShoradDamp));
+      rCasFinalWuv *= redCasShoradDamp;
+      postNotes.push(`Blue M-SHORAD Damps Red CAS ×${redCasShoradDamp.toFixed(2)}`);
+    }
+    if (redRotaryShareRaw > 0) {
+      rRotShoradStage5Mult = effectiveRedJamming ? 0.86 : 0.76;
+      rDom.ARMOR_AT *= 1.0 - (1.0 - rRotShoradStage5Mult) * redRotaryShareRaw;
+      postNotes.push(`Blue M-SHORAD Damps Red Attack Avn ×${rRotShoradStage5Mult.toFixed(2)}`);
+    } else if (redAgg.lusStrikeWuv > 0) {
+      postNotes.push('Blue M-SHORAD / Stinger C-UAS Active (0.76× Red Loitering ODE Lethality)');
+    }
+  }
 
   // Towed-Only 0.68x CALL NTC Counterfire Penalty (never penalizes HIMARS or mortars!)
   let counterfireExposureWarning: string | null = null;
@@ -7055,6 +7574,7 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     adjustedRatioBlueToRed >= 1.0
       ? `${adjustedRatioBlueToRed.toFixed(2)} : 1 (Blue : Red)`
       : `1 : ${(1 / adjustedRatioBlueToRed).toFixed(2)} (${adjustedRatioBlueToRed.toFixed(2)} : 1 Blue:Red)`;
+  const reciprocalRatioDisplay = formatDualReciprocalRatio(adjustedRatioBlueToRed);
 
   const complianceFactor = adjustedRatioBlueToRed / Math.max(0.05, requiredRatioBlueToRed);
   let verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE' =
@@ -7064,10 +7584,17 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
         ? 'MARGINAL RISK'
         : 'UNFAVORABLE';
 
-  // Hard Anti-Armor Reload-Cliff Verdict Gate (Shard 1 + Shard 4 Kill-Zone Aperture)
+  // Hard Anti-Armor Reload-Cliff Verdict Gate (Shard 1 + Shard 4 Kill-Zone Aperture + Delay Vanguard Aperture)
   const redHulls = redAgg.armoredHulls;
+  const isDelayTask = state.env.mission === 'DELAY';
+  const delayVanguardHulls =
+    isDelayTask && redHulls > 0 ? Math.max(6, Math.round(redHulls * 0.40)) : redHulls;
   const targetHullsForBudget =
-    isAmbush && ambushProfile && redHulls > 0 ? ambushProfile.trappedRedHulls : redHulls;
+    isAmbush && ambushProfile && redHulls > 0
+      ? ambushProfile.trappedRedHulls
+      : isDelayTask && redHulls > 6
+        ? Math.min(redHulls, delayVanguardHulls)
+        : redHulls;
   const killRatio =
     targetHullsForBudget > 0 ? expectedAntiArmorKillsExact / targetHullsForBudget : 3.0;
   const killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK' =
@@ -7087,6 +7614,43 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
       verdict = 'MARGINAL RISK';
       reloadGateExplanation = ` [CLASS V RELOAD-CLIFF CAP: Capped at MARGINAL RISK because ${expectedAntiArmorKills} expected AT kills vs ${targetHullsForBudget} engaged Red hulls (${killRatio.toFixed(2)} kills/hull < 0.75) risks missile exhaustion!]`;
     }
+  }
+
+  // Fires-Swamping / Maneuver-Mass Floor Guardrail (#711 "Fix BDE 193rd" Pathology)
+  const postShoradBlueRotShare =
+    blueRotaryShareRaw > 0
+      ? (blueRotaryShareRaw * bRotShoradStage5Mult) /
+        Math.max(1e-4, 1.0 - blueRotaryShareRaw + blueRotaryShareRaw * bRotShoradStage5Mult)
+      : 0;
+  const postShoradRedRotShare =
+    redRotaryShareRaw > 0
+      ? (redRotaryShareRaw * rRotShoradStage5Mult) /
+        Math.max(1e-4, 1.0 - redRotaryShareRaw + redRotaryShareRaw * rRotShoradStage5Mult)
+      : 0;
+  const blueManeuverAdj =
+    (bDom.ARMOR_AT / 100) * (1.0 - postShoradBlueRotShare) + bDom.INF_MANEUVER / 100;
+  const redManeuverAdj =
+    (rDom.ARMOR_AT / 100) * (1.0 - postShoradRedRotShare) + rDom.INF_MANEUVER / 100;
+  const blueGroundManeuverShare = clampCofm(blueManeuverAdj / Math.max(0.01, blueFinalFe), 0, 1);
+  const groundManeuverRatio = blueManeuverAdj / Math.max(0.01, redManeuverAdj);
+
+  const isOffensiveOrFixingTask =
+    state.env.mission === 'HASTY_ATTACK' ||
+    state.env.mission === 'DELIBERATE_ATK_HASTY_DEF' ||
+    state.env.mission === 'DELIBERATE_ATTACK' ||
+    state.env.mission === 'FIX_ATTACK' ||
+    state.env.mission === 'BREACH_FORTIFIED';
+  const maneuverMassShortfall =
+    isOffensiveOrFixingTask &&
+    blueGroundManeuverShare < 0.28 &&
+    groundManeuverRatio < 0.55;
+  let maneuverMassWarning: string | null = null;
+  if (maneuverMassShortfall) {
+    if (verdict === 'FAVORABLE') {
+      verdict = 'MARGINAL RISK';
+    }
+    maneuverMassWarning = `FIRES-SWAMPING / MANEUVER-MASS SHORTFALL: Only ${Math.round(blueGroundManeuverShare * 100)}% of Blue Adj FE is Ground Maneuver (${groundManeuverRatio.toFixed(2)}:1 ground ratio vs Red ${redManeuverAdj.toFixed(2)} FE) — indirect fires & aviation cannot physically seize terrain or fix an armored formation without minimum ground maneuver pinning mass (≥28% share or ≥0.55:1 ground ratio)!`;
+    reloadGateExplanation += ` [${maneuverMassWarning}]`;
   }
 
   // Negative-Control Ambush Foil Guarantee: Exposed open-desert (>2.4 km, <5% crag) OR Blind-Stripped OR Mounted-Exposed ISV Ambush
@@ -7142,6 +7706,8 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     ambushProfile,
     blueCloseHeatScale,
     redCloseHeatScale,
+    blueCasWuv0: bCasFinalWuv,
+    redCasWuv0: rCasFinalWuv,
   });
 
   const cliffTag =
@@ -7191,7 +7757,9 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
   const hullScopeLabel =
     isAmbush && ambushProfile && redHulls > 0
       ? `${ambushProfile.trappedRedHulls} KZ Hulls (${redHulls} Total)`
-      : `${redHulls} Red Armored Hulls`;
+      : isDelayTask && redHulls > 6
+        ? `${targetHullsForBudget} Lead Vanguard Hulls (${redHulls} Total)`
+        : `${redHulls} Red Armored Hulls`;
   const heatBreakoutTag =
     closeRangeSquadHeatKills >= 0.5
       ? ` (incl. ${closeRangeSquadHeatKills} ≤680m MAAWS/AT4)`
@@ -7338,6 +7906,36 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     })
     .join(' + ');
 
+  const excelComparison = computeLegacyExcelComparison({
+    state,
+    blueFinalFe: Number(blueFinalFe.toFixed(2)),
+    redFinalFe: Number(redFinalFe.toFixed(2)),
+    adjustedRatioBlueToRed,
+    requiredRatioBlueToRed,
+    verdict,
+    blueLossPct,
+    redLossPct,
+    estimatedDurationMin,
+    reloadCliffMin: ode.reloadCliffMin,
+    killBudgetStatus,
+    expectedAntiArmorKills,
+    targetHullsForBudget,
+    maneuverMassShortfall,
+    blueGroundManeuverShare,
+    groundManeuverRatio,
+    transect,
+    effCragPct18,
+    passThroatWidth18M: passAssoc?.throatWidth18M,
+    isMout,
+    visCapKm,
+    effectiveBlueJamming,
+    effectiveRedJamming,
+    towedCounterfireBlue,
+    blueShoradActive: blueAgg.shoradWuv >= 3.0,
+    redShoradActive: redAgg.shoradWuv >= 3.0,
+    hasFixedWingCas: blueAgg.fixedWingCasStartWuv > 0 || redAgg.fixedWingCasStartWuv > 0,
+  });
+
   const s3MdmpReadout = [
     `[81ST MBCT (ISV) S2/S3 MDMP STEP 4 COFM WARGAME READOUT — TURN ${state.turnNumber}]`,
     `Title: ${state.assessmentTitle || `Turn ${state.turnNumber} Engagement`}`,
@@ -7350,10 +7948,12 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     `2. Conditions: ${missionMeta.label} | ${weatherMeta.shortLabel} | ${COFM_ILLUM_OPTIONS.find((i) => i.id === state.env.illumination)?.shortLabel} | Recon: ${reconMeta.shortLabel} | ISVs: ${blueIsDismounted ? 'Dismounted Crag Defilade' : 'Mounted Exposed'}`,
     `   Obstacles & EW: ${obstacleTriadNote} | Red Jamming Blue: ${effectiveRedJamming ? 'ON' : 'OFF'} | Blue TLS-BCT Jamming Red: ${effectiveBlueJamming ? 'ON' : 'OFF'} | Red ICP Killed: ${state.env.redIcpKineticKilled ? 'YES' : 'NO'}`,
     `3. Forces: BLUE [${blueForceSummary || 'None'}] (${blueRawFe.toFixed(2)} Raw -> ${blueFinalFe.toFixed(2)} Adj FE) vs RED [${redForceSummary || 'None'}] (${redRawFe.toFixed(2)} Raw -> ${redFinalFe.toFixed(2)} Adj FE)`,
-    `4. Verdict: ${verdict} — Adjusted Ratio ${ratioDisplay} vs FM 6-0 Req ${requiredDisplay}`,
+    `4. Verdict: ${verdict} — Reciprocal Ratios [${reciprocalRatioDisplay}] vs FM 6-0 Req ${requiredDisplay}`,
+    maneuverMassWarning ? `   Maneuver-Mass Alert: ${maneuverMassWarning}` : null,
     `   Est. Battle Duration: ${durationRangeLabel}${ode.reloadCliffMin !== null ? ` | Reload Cliff @ Min ${ode.reloadCliffMin}` : ''} (${durationReinforceNote})`,
     `   Turn ${state.turnNumber} Attrition: Blue -${blueLossPct}% (End ${blueEndStrengthPct}% · ${classifyCulmination(blueEndStrengthPct)}) | Red -${redLossPct}% (End ${redEndStrengthPct}% · ${classifyCulmination(redEndStrengthPct)})`,
     `   Anti-Armor & Class V (${overallClassVStatus}): ${killBudgetHeadline} | ATGM Rem: ${remAtgm}/${startAtgm} (${pctAtgm}% UBL) | LUS Rem: ${remLus}/${startLus} | Mtr Rem: ${remMtr}/${startMtr} | FA Rem: ${remArty}/${startArty} | Small Arms: ${remSaPct}% UBL`,
+    `   3-Model Army Excel Check: 1999 CGSC [${excelComparison.cgsc1999.ratioDisplay} · ${excelComparison.cgsc1999.verdict}] | 2023 CGSOC/TRAC [${excelComparison.cgsocTrac2023.ratioDisplay} · ${excelComparison.cgsocTrac2023.verdict}] | 81st LiDAR v2.5 [${excelComparison.lidarCofmV25.ratioDisplay} · ${verdict}]`,
     counterfireExposureWarning ? `   Counterfire Alert: ${counterfireExposureWarning}` : null,
   ]
     .filter(Boolean)
@@ -7377,9 +7977,14 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     adjustedRatioBlueToRed: Number(adjustedRatioBlueToRed.toFixed(2)),
     requiredRatioBlueToRed: Number(requiredRatioBlueToRed.toFixed(2)),
     ratioDisplay,
+    reciprocalRatioDisplay,
     requiredDisplay,
     verdict,
     verdictDetail,
+    blueGroundManeuverShare: Number(blueGroundManeuverShare.toFixed(3)),
+    groundManeuverRatio: Number(groundManeuverRatio.toFixed(2)),
+    maneuverMassShortfall,
+    maneuverMassWarning,
     domains,
     redSurvivingArmoredHulls: redHulls,
     blueSurvivingArmoredHulls: blueAgg.armoredHulls,
@@ -7407,6 +8012,8 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     effectiveRedJamming,
     blueDomainSurvival: ode.blueDomainSurvival,
     redDomainSurvival: ode.redDomainSurvival,
+    blueCasSurvival: Number(ode.blueCasSurvival.toFixed(3)),
+    redCasSurvival: Number(ode.redCasSurvival.toFixed(3)),
     blueLossPct,
     redLossPct,
     blueEndStrengthPct,
@@ -7415,13 +8022,711 @@ export function evaluateCofmScenario(state: CofmScenarioState): CofmEvaluationRe
     redCulmination: classifyCulmination(redEndStrengthPct),
     ammoLedger,
     overallClassVStatus,
+    excelComparison,
     s3MdmpReadout,
   };
 }
 
 // ============================================================================
-// 8. GLOBAL REACTIVE COFM STORE, TURN CARRYOVER & PERSISTENT SAVED WARGAME LOG
+// 7D. DUAL RECIPROCAL RATIO, PER-UNIT TRAFFIC-LIGHT SURVIVAL & LIVE 3-MODEL
+//     LEGACY ARMY EXCEL COMPARATOR (1999 CGSC v4.0 vs 2023 CGSOC/TRAC vs v2.5)
 // ============================================================================
+
+export function formatDualReciprocalRatio(ratioBlueToRed: number): string {
+  const r = Math.max(0.005, ratioBlueToRed);
+  if (r >= 1.0) {
+    return `Blue ${r.toFixed(2)} : 1 Red · Red 1 : ${r.toFixed(2)} Blue`;
+  }
+  const inv = 1 / r;
+  return `Blue 1 : ${inv.toFixed(2)} Red · Red ${inv.toFixed(2)} : 1 Blue`;
+}
+
+export interface CofmRowProjectedSurvival {
+  startPct: number;
+  endPct: number;
+  rowSurvivalFactor: number;
+  isCasSortie: boolean;
+  casUncontestedRtb: boolean;
+  trafficLight: 'GREEN' | 'AMBER' | 'RED';
+}
+
+export function computeProjectedRowEndStrength(
+  row: CofmForceRow,
+  side: 'BLUE' | 'RED',
+  evalRes: Pick<
+    CofmEvaluationResult,
+    | 'blueDomainSurvival'
+    | 'redDomainSurvival'
+    | 'blueCasSurvival'
+    | 'redCasSurvival'
+    | 'blueLossPct'
+    | 'redLossPct'
+  >,
+  customLossOverridePct: number | null = null,
+): CofmRowProjectedSurvival {
+  const tpl = ALL_COFM_TEMPLATES[row.templateId];
+  const isCasSortie = Boolean(
+    tpl && tpl.subElements.length > 0 && tpl.subElements.every((se) => Boolean(se.isFixedWingCas)),
+  );
+  const fallbackLossPct =
+    customLossOverridePct !== null
+      ? customLossOverridePct
+      : side === 'BLUE'
+        ? evalRes.blueLossPct
+        : evalRes.redLossPct;
+  const fallbackFactor = Math.max(0.08, 1 - fallbackLossPct / 100);
+
+  let rowFactor = fallbackFactor;
+  let casUncontestedRtb = false;
+
+  if (isCasSortie) {
+    const casSurv =
+      side === 'BLUE' ? (evalRes.blueCasSurvival ?? 1.0) : (evalRes.redCasSurvival ?? 1.0);
+    rowFactor = clampCofm(casSurv, 0.10, 1.0);
+    casUncontestedRtb = casSurv >= 0.995;
+  } else {
+    const domSurv = side === 'BLUE' ? evalRes.blueDomainSurvival : evalRes.redDomainSurvival;
+    if (tpl && domSurv && customLossOverridePct === null) {
+      let wSum = 0;
+      let survSum = 0;
+      for (const se of tpl.subElements) {
+        const w = se.authQty * se.wuvPerItem;
+        wSum += w;
+        const sf = se.isFixedWingCas
+          ? side === 'BLUE'
+            ? (evalRes.blueCasSurvival ?? 1.0)
+            : (evalRes.redCasSurvival ?? 1.0)
+          : (domSurv[se.domain] ?? fallbackFactor);
+        survSum += w * sf;
+      }
+      if (wSum > 0) rowFactor = Math.max(0.08, survSum / wSum);
+    }
+  }
+
+  const endPct = casUncontestedRtb
+    ? row.strengthPct
+    : Math.max(5, Math.min(100, Math.round(row.strengthPct * rowFactor)));
+  const trafficLight: 'GREEN' | 'AMBER' | 'RED' =
+    endPct >= 75 ? 'GREEN' : endPct >= 50 ? 'AMBER' : 'RED';
+
+  return {
+    startPct: row.strengthPct,
+    endPct,
+    rowSurvivalFactor: rowFactor,
+    isCasSortie,
+    casUncontestedRtb,
+    trafficLight,
+  };
+}
+
+// 1999 CGSC ST 100-3 / COA COFM Fix BDE 193rd.xlsx Force Equivalents (1.00 FE = 44x M2 Bn / 40x T-80 Bn)
+const ST_100_3_FE_BY_TEMPLATE: Record<string, number> = {
+  // Blue
+  BLUE_SQDN_1_303_CAV: 0.52,
+  BLUE_CO_A_3_161: 0.10,
+  BLUE_CO_B_3_161: 0.10,
+  BLUE_CO_C_3_161: 0.10,
+  BLUE_CO_A_1_161: 0.10,
+  BLUE_CO_B_1_161: 0.10,
+  BLUE_CO_C_1_161: 0.10,
+  BLUE_CO_A_1_204: 0.10,
+  BLUE_CO_ISV_GENERIC: 0.10,
+  BLUE_MPC_3_161: 0.18,
+  BLUE_MPC_1_161: 0.18,
+  BLUE_MPC_1_204: 0.18,
+  BLUE_CO_MFRC: 0.17,
+  BLUE_TRP_LIGHT_CAV: 0.17,
+  BLUE_CO_M1A2_ATTACHED: 0.43,
+  BLUE_BN_3_161_IN: 0.93,
+  BLUE_BN_1_161_IN: 0.93,
+  BLUE_BN_1_204_IN: 0.93,
+  BLUE_BN_2_146_FA: 1.05,
+  BLUE_BN_DIV_HIMARS: 4.50,
+  BLUE_BTRY_105_M119: 0.25,
+  BLUE_BTRY_155_M777: 0.35,
+  BLUE_PLT_MPC_JAV: 0.09,
+  BLUE_PLT_MPC_81MM: 0.06,
+  BLUE_SEC_120MM_MTR: 0.05,
+  BLUE_PLT_MPC_LUS: 0.04,
+  BLUE_PLT_SCOUT: 0.05,
+  BLUE_SLICE_MFRC_EW: 0.00,
+  BLUE_PLT_898_SAPPER: 0.06,
+  BLUE_SLICE_1_229_AWT: 0.4125,
+  BLUE_PLT_M1A2_SLICE: 0.12,
+  BLUE_SLICE_HIMARS: 0.50,
+  BLUE_SLICE_MSHORAD_CUAS: 0.05,
+  BLUE_SLICE_JOINT_CAS: 0.35,
+  // Olvana
+  OLV_BN_DIV_RECON: 0.20,
+  OLV_BN_CAB_RECON: 0.24,
+  OLV_BN_62_1_MED_CAB: 0.56,
+  OLV_BN_62_2_HVY_CAB: 0.86,
+  OLV_BN_62_3_MTN_CAB: 0.62,
+  OLV_BN_PCL181_FA: 1.35,
+  OLV_BN_PHL11_MRL: 3.50,
+  OLV_CO_ARMED_RECON: 0.10,
+  OLV_CO_ZTZ99A: 0.265,
+  OLV_CO_ZBD04A: 0.215,
+  OLV_CO_ZBL08: 0.12,
+  OLV_CO_ZTQ15: 0.22,
+  OLV_CO_CSK181: 0.11,
+  OLV_BTRY_PCL181: 0.4455,
+  OLV_BTRY_PHL11: 1.155,
+  OLV_PLT_CRAG_GSR_RECON: 0.05,
+  OLV_PLT_AFT10: 0.12,
+  OLV_PLT_ZTZ99A_SLICE: 0.106,
+  OLV_PLT_LOITER_SWARM: 0.04,
+  OLV_SLICE_WZ10_WZ19: 0.2915,
+  OLV_PLT_SHORAD: 0.05,
+  OLV_PLT_GSL130_BREACH: 0.06,
+  OLV_SLICE_CSZ181_INEW: 0.00,
+  OLV_SLICE_CAS_PAIR: 0.30,
+  // Donovia
+  DON_BN_DTG_RECON: 0.20,
+  DON_BN_211_BTR_MRB: 0.36,
+  DON_BN_111_BMP3_MRB: 0.91,
+  DON_BN_214_TANK: 1.06,
+  DON_BN_21_FA: 1.35,
+  DON_BN_BM27_MRL: 3.50,
+  DON_CO_BTG_RECON: 0.07,
+  DON_CO_T90M: 0.265,
+  DON_CO_BMP3M: 0.215,
+  DON_CO_BTR82A: 0.12,
+  DON_BTRY_2S19M1: 0.4455,
+  DON_BTRY_BM27: 1.155,
+  DON_PLT_BRM3K_SCOUT: 0.05,
+  DON_SLICE_SNAR_PRP4: 0.02,
+  DON_PLT_KORNET_D: 0.12,
+  DON_PLT_T90M_SLICE: 0.08,
+  DON_PLT_LANCET: 0.04,
+  DON_SLICE_KA52: 0.2915,
+  DON_PLT_SHORAD: 0.05,
+  DON_PLT_IMR3_BREACH: 0.06,
+  DON_SLICE_ZHITEL_KRASUKHA: 0.00,
+  DON_SLICE_SU25_CAS: 0.30,
+};
+
+// 2017-2023 CGSOC / TRAC FY17 & DATE Points (Wargame_COFM_GUI.xlsm 'Data'!A3:E92; 37.24 pts = 1.00 CAB-FE)
+const TRAC_CAB_ANCHOR_PTS = 37.24;
+const TRAC_FY17_PTS_BY_TEMPLATE: Record<string, number> = {
+  // Blue
+  BLUE_SQDN_1_303_CAV: 23.40,
+  BLUE_CO_A_3_161: 2.70,
+  BLUE_CO_B_3_161: 2.70,
+  BLUE_CO_C_3_161: 2.70,
+  BLUE_CO_A_1_161: 2.70,
+  BLUE_CO_B_1_161: 2.70,
+  BLUE_CO_C_1_161: 2.70,
+  BLUE_CO_A_1_204: 2.70,
+  BLUE_CO_ISV_GENERIC: 2.70,
+  BLUE_MPC_3_161: 4.38,
+  BLUE_MPC_1_161: 4.38,
+  BLUE_MPC_1_204: 4.38,
+  BLUE_CO_MFRC: 6.20,
+  BLUE_TRP_LIGHT_CAV: 5.01,
+  BLUE_CO_M1A2_ATTACHED: 10.92,
+  BLUE_BN_3_161_IN: 19.09,
+  BLUE_BN_1_161_IN: 19.09,
+  BLUE_BN_1_204_IN: 19.09,
+  BLUE_BN_2_146_FA: 20.51,
+  BLUE_BN_DIV_HIMARS: 10.48,
+  BLUE_BTRY_105_M119: 3.31,
+  BLUE_BTRY_155_M777: 4.10,
+  BLUE_PLT_MPC_JAV: 2.20,
+  BLUE_PLT_MPC_81MM: 1.45,
+  BLUE_SEC_120MM_MTR: 1.10,
+  BLUE_PLT_MPC_LUS: 1.50,
+  BLUE_PLT_SCOUT: 1.65,
+  BLUE_SLICE_MFRC_EW: 0.50,
+  BLUE_PLT_898_SAPPER: 2.23,
+  BLUE_SLICE_1_229_AWT: 1.31,
+  BLUE_PLT_M1A2_SLICE: 3.12,
+  BLUE_SLICE_HIMARS: 1.40,
+  BLUE_SLICE_MSHORAD_CUAS: 1.50,
+  BLUE_SLICE_JOINT_CAS: 16.00,
+  // Olvana
+  OLV_BN_DIV_RECON: 30.52,
+  OLV_BN_CAB_RECON: 26.60,
+  OLV_BN_62_1_MED_CAB: 46.50,
+  OLV_BN_62_2_HVY_CAB: 44.68,
+  OLV_BN_62_3_MTN_CAB: 34.20,
+  OLV_BN_PCL181_FA: 21.42,
+  OLV_BN_PHL11_MRL: 17.95,
+  OLV_CO_ARMED_RECON: 8.87,
+  OLV_CO_ZTZ99A: 6.34,
+  OLV_CO_ZBD04A: 8.30,
+  OLV_CO_ZBL08: 8.67,
+  OLV_CO_ZTQ15: 5.80,
+  OLV_CO_CSK181: 5.57,
+  OLV_BTRY_PCL181: 4.26,
+  OLV_BTRY_PHL11: 3.00,
+  OLV_PLT_CRAG_GSR_RECON: 2.95,
+  OLV_PLT_AFT10: 4.95,
+  OLV_PLT_ZTZ99A_SLICE: 2.54,
+  OLV_PLT_LOITER_SWARM: 1.80,
+  OLV_SLICE_WZ10_WZ19: 1.12,
+  OLV_PLT_SHORAD: 3.43,
+  OLV_PLT_GSL130_BREACH: 5.10,
+  OLV_SLICE_CSZ181_INEW: 0.50,
+  OLV_SLICE_CAS_PAIR: 14.00,
+  // Donovia
+  DON_BN_DTG_RECON: 30.52,
+  DON_BN_211_BTR_MRB: 42.90,
+  DON_BN_111_BMP3_MRB: 47.16,
+  DON_BN_214_TANK: 28.01,
+  DON_BN_21_FA: 21.42,
+  DON_BN_BM27_MRL: 16.92,
+  DON_CO_BTG_RECON: 8.87,
+  DON_CO_T90M: 6.04,
+  DON_CO_BMP3M: 8.30,
+  DON_CO_BTR82A: 8.67,
+  DON_BTRY_2S19M1: 4.26,
+  DON_BTRY_BM27: 2.70,
+  DON_PLT_BRM3K_SCOUT: 2.95,
+  DON_SLICE_SNAR_PRP4: 1.50,
+  DON_PLT_KORNET_D: 4.29,
+  DON_PLT_T90M_SLICE: 1.81,
+  DON_PLT_LANCET: 1.80,
+  DON_SLICE_KA52: 1.12,
+  DON_PLT_SHORAD: 3.43,
+  DON_PLT_IMR3_BREACH: 5.10,
+  DON_SLICE_ZHITEL_KRASUKHA: 0.50,
+  DON_SLICE_SU25_CAS: 14.00,
+};
+
+type LegacyPosturePairKey =
+  | 'DA_VS_DD'
+  | 'DA_VS_HD'
+  | 'DD_VS_DA'
+  | 'DD_VS_HA'
+  | 'HA_VS_DD'
+  | 'HA_VS_HD'
+  | 'HD_VS_DA'
+  | 'HD_VS_HA'
+  | 'ME_VS_ME';
+
+const CGSC_1999_BRACKETS = [0.25, 0.33, 0.50, 1.0, 2.0, 3.0, 4.0] as const;
+const CGSC_1999_BCTP_TABLE: Record<LegacyPosturePairKey, readonly [number, number][]> = {
+  DA_VS_DD: [[60, 10], [50, 10], [40, 15], [30, 20], [25, 25], [15, 40], [10, 50]],
+  DA_VS_HD: [[50, 15], [40, 15], [40, 20], [30, 30], [25, 40], [15, 50], [10, 65]],
+  DD_VS_DA: [[50, 10], [40, 15], [25, 25], [20, 30], [15, 40], [10, 50], [10, 60]],
+  DD_VS_HA: [[40, 20], [25, 25], [20, 30], [15, 40], [15, 50], [10, 60], [5, 70]],
+  HA_VS_DD: [[50, 20], [35, 10], [50, 10], [50, 25], [25, 30], [25, 40], [20, 50]],
+  HA_VS_HD: [[60, 10], [40, 10], [30, 15], [15, 15], [15, 30], [10, 50], [10, 60]],
+  HD_VS_DA: [[65, 10], [50, 15], [40, 25], [30, 30], [20, 40], [15, 40], [15, 50]],
+  HD_VS_HA: [[60, 10], [40, 10], [25, 15], [15, 15], [15, 30], [10, 40], [10, 60]],
+  ME_VS_ME: [[40, 10], [30, 10], [25, 15], [20, 20], [15, 25], [10, 30], [10, 40]],
+};
+
+function mapMissionToLegacyPosture(mission: CofmMissionId): {
+  pairKey: LegacyPosturePairKey;
+  label: string;
+  excelReqRatio: number;
+} {
+  switch (mission) {
+    case 'PREPARED_DEFENSE':
+      return { pairKey: 'DD_VS_DA', label: 'Delib Def vs Delib Atk', excelReqRatio: 1 / 3.0 };
+    case 'HASTY_DEFENSE':
+      return { pairKey: 'HD_VS_DA', label: 'Hasty Def vs Delib Atk', excelReqRatio: 0.40 };
+    case 'DELAY':
+      return {
+        pairKey: 'HD_VS_DA',
+        label: 'Hasty Def vs Delib Atk (no Delay row)',
+        excelReqRatio: 1 / 6.0,
+      };
+    case 'AMBUSH_DEFILE':
+      return {
+        pairKey: 'HD_VS_HA',
+        label: 'Hasty Def vs Hasty Atk (no Ambush row)',
+        excelReqRatio: 0.40,
+      };
+    case 'MOVEMENT_TO_CONTACT':
+      return { pairKey: 'ME_VS_ME', label: 'Meeting Engagement vs ME', excelReqRatio: 1.0 };
+    case 'COUNTERATTACK_FLANK':
+      return {
+        pairKey: 'HA_VS_HD',
+        label: 'Hasty Atk vs Hasty Def (no Flank row)',
+        excelReqRatio: 1.0,
+      };
+    case 'FIX_ATTACK':
+      return {
+        pairKey: 'DA_VS_HD',
+        label: 'Delib Atk vs Hasty Def (no Fix row)',
+        excelReqRatio: 2.5,
+      };
+    case 'HASTY_ATTACK':
+      return { pairKey: 'HA_VS_HD', label: 'Hasty Atk vs Hasty Def', excelReqRatio: 2.5 };
+    case 'DELIBERATE_ATK_HASTY_DEF':
+      return { pairKey: 'DA_VS_HD', label: 'Delib Atk vs Hasty Def', excelReqRatio: 2.5 };
+    case 'DELIBERATE_ATTACK':
+      return { pairKey: 'DA_VS_DD', label: 'Delib Atk vs Delib Def', excelReqRatio: 3.0 };
+    case 'BREACH_FORTIFIED':
+      return {
+        pairKey: 'DA_VS_DD',
+        label: 'Delib Atk vs Delib Def (no Breach row)',
+        excelReqRatio: 3.0,
+      };
+  }
+}
+
+function computeRowEffectiveScale(row: CofmForceRow): number {
+  if (!row.subElementOverrides) {
+    return Math.max(0, row.count) * clampCofm(row.strengthPct / 100, 0, 2);
+  }
+  const tpl = ALL_COFM_TEMPLATES[row.templateId];
+  if (!tpl) return Math.max(0, row.count) * clampCofm(row.strengthPct / 100, 0, 2);
+  let auth1xWuv = 0;
+  let survWuv = 0;
+  for (const se of tpl.subElements) {
+    auth1xWuv += se.authQty * se.wuvPerItem;
+    survWuv += getEffectiveSubElementQty(row, se) * se.wuvPerItem;
+  }
+  return auth1xWuv > 1e-4 ? survWuv / auth1xWuv : Math.max(0, row.count) * (row.strengthPct / 100);
+}
+
+function evaluateSpurlinCgsocLosses(
+  pairKey: LegacyPosturePairKey,
+  ratioBlueToRed: number,
+): { blueLossPct: number; redLossPct: number } {
+  const r = clampCofm(ratioBlueToRed, 0.20, 5.00);
+  if (pairKey === 'ME_VS_ME') {
+    const lBlue = clampCofm(Math.max(0.05, 0.1849 * Math.pow(r, -0.8375)), 0.05, 0.95);
+    const lRed =
+      r >= 4.75 ? 0.78 : clampCofm(Math.max(0.05, 0.1849 * Math.pow(r, 0.8375)), 0.05, 0.80);
+    return { blueLossPct: Math.round(lBlue * 100), redLossPct: Math.round(lRed * 100) };
+  }
+
+  const blueIsAttacker =
+    pairKey === 'DA_VS_DD' ||
+    pairKey === 'DA_VS_HD' ||
+    pairKey === 'HA_VS_DD' ||
+    pairKey === 'HA_VS_HD';
+  const rAtk = blueIsAttacker ? r : clampCofm(1 / r, 0.20, 5.00);
+  let lAtk = 0.30;
+  let lDef = 0.25;
+
+  if (pairKey === 'DA_VS_DD' || pairKey === 'DD_VS_DA') {
+    lAtk = clampCofm(0.3772 * Math.pow(rAtk, -0.5978), 0.01, 0.99);
+    lDef = clampCofm(0.2111 + 0.1248 * Math.log(rAtk), 0.01, 0.99);
+  } else if (pairKey === 'DA_VS_HD' || pairKey === 'HD_VS_DA') {
+    lAtk = clampCofm(0.2272 * Math.pow(rAtk, -0.5960), 0.01, 0.99);
+    lDef = clampCofm(0.3111 + 0.1248 * Math.log(rAtk), 0.01, 0.99);
+  } else if (pairKey === 'HA_VS_DD' || pairKey === 'DD_VS_HA') {
+    lAtk = clampCofm(0.5051 - 0.1829 * Math.log(rAtk), 0.01, 0.99);
+    lDef = clampCofm(Math.max(0, 0.1353 + 0.0978 * Math.log(rAtk)), 0.0, 0.99);
+  } else {
+    lAtk = clampCofm(0.4051 - 0.1829 * Math.log(rAtk), 0.01, 0.99);
+    lDef = clampCofm(0.2826 + 0.1011 * Math.log(rAtk), 0.01, 0.99);
+  }
+
+  return blueIsAttacker
+    ? { blueLossPct: Math.round(lAtk * 100), redLossPct: Math.round(lDef * 100) }
+    : { blueLossPct: Math.round(lDef * 100), redLossPct: Math.round(lAtk * 100) };
+}
+
+interface InternalExcelCompareContext {
+  state: CofmScenarioState;
+  blueFinalFe: number;
+  redFinalFe: number;
+  adjustedRatioBlueToRed: number;
+  requiredRatioBlueToRed: number;
+  verdict: 'FAVORABLE' | 'MARGINAL RISK' | 'UNFAVORABLE';
+  blueLossPct: number;
+  redLossPct: number;
+  estimatedDurationMin: number;
+  reloadCliffMin: number | null;
+  killBudgetStatus: 'GREEN' | 'AMBER' | 'BLACK';
+  expectedAntiArmorKills: number;
+  targetHullsForBudget: number;
+  maneuverMassShortfall: boolean;
+  blueGroundManeuverShare: number;
+  groundManeuverRatio: number;
+  transect: CofmSwathTransect;
+  effCragPct18: number;
+  passThroatWidth18M?: number;
+  isMout: boolean;
+  visCapKm: number;
+  effectiveBlueJamming: boolean;
+  effectiveRedJamming: boolean;
+  towedCounterfireBlue: boolean;
+  blueShoradActive: boolean;
+  redShoradActive: boolean;
+  hasFixedWingCas: boolean;
+}
+
+export function computeLegacyExcelComparison(
+  stateOrCtx: CofmScenarioState | InternalExcelCompareContext,
+): CofmExcelComparisonResult {
+  if ('turnNumber' in stateOrCtx && 'blueForces' in stateOrCtx) {
+    return evaluateCofmScenario(stateOrCtx).excelComparison;
+  }
+  const ctx = stateOrCtx;
+  const { state } = ctx;
+  const posture = mapMissionToLegacyPosture(state.env.mission);
+
+  // 1. Sum 1999 CGSC ST 100-3 & 2023 TRAC FY17 Force Equivalents across active Blue & Red rows
+  let cgscBlue = 0;
+  let cgscRed = 0;
+  let tracBluePts = 0;
+  let tracRedPts = 0;
+  let hasRocketMrlInflation = false;
+
+  for (const r of state.blueForces) {
+    const tpl = ALL_COFM_TEMPLATES[r.templateId];
+    if (!tpl || r.count <= 0) continue;
+    const scale = computeRowEffectiveScale(r);
+    const fallbackFe =
+      tpl.subElements.reduce((s, e) => s + e.authQty * e.wuvPerItem, 0) / 100;
+    const stBase = ST_100_3_FE_BY_TEMPLATE[r.templateId] ?? fallbackFe;
+    cgscBlue += scale * stBase;
+    if (r.templateId === 'BLUE_BN_DIV_HIMARS' || r.templateId === 'BLUE_SLICE_HIMARS') {
+      hasRocketMrlInflation = true;
+    }
+
+    let trBase = TRAC_FY17_PTS_BY_TEMPLATE[r.templateId] ?? fallbackFe * TRAC_CAB_ANCHOR_PTS;
+    if (
+      (r.templateId === 'BLUE_BN_3_161_IN' ||
+        r.templateId === 'BLUE_BN_1_161_IN' ||
+        r.templateId === 'BLUE_BN_1_204_IN') &&
+      r.customTitle &&
+      /sbct|stryker/i.test(r.customTitle)
+    ) {
+      trBase = 33.45;
+    } else if (
+      r.templateId === 'BLUE_BN_DIV_HIMARS' &&
+      r.customTitle &&
+      /mlrs|m270/i.test(r.customTitle)
+    ) {
+      trBase = 13.08;
+    }
+    tracBluePts += scale * trBase;
+  }
+
+  for (const r of state.redForces) {
+    const tpl = ALL_COFM_TEMPLATES[r.templateId];
+    if (!tpl || r.count <= 0) continue;
+    const scale = computeRowEffectiveScale(r);
+    const fallbackFe =
+      tpl.subElements.reduce((s, e) => s + e.authQty * e.wuvPerItem, 0) / 100;
+    const stBase = ST_100_3_FE_BY_TEMPLATE[r.templateId] ?? fallbackFe;
+    cgscRed += scale * stBase;
+    if (r.templateId === 'DON_BN_BM27_MRL' || r.templateId === 'OLV_BN_PHL11_MRL') {
+      hasRocketMrlInflation = true;
+    }
+
+    const trBase = TRAC_FY17_PTS_BY_TEMPLATE[r.templateId] ?? fallbackFe * TRAC_CAB_ANCHOR_PTS;
+    tracRedPts += scale * trBase;
+  }
+
+  cgscBlue = Math.max(0.01, cgscBlue);
+  cgscRed = Math.max(0.01, cgscRed);
+  tracBluePts = Math.max(0.1, tracBluePts);
+  tracRedPts = Math.max(0.1, tracRedPts);
+
+  // Model 1: 1999 CGSC v4.0 (ST 100-3 / COA COFM Fix BDE 193rd.xlsx)
+  const cgscRatio = cgscBlue / cgscRed;
+  let cgscCrash: string | null = null;
+  let cgscBlueLoss: number | null = null;
+  let cgscRedLoss: number | null = null;
+  let cgscVerdict: CofmLegacyModelColumn['verdict'];
+
+  if (cgscRatio < 0.25) {
+    cgscCrash = '#N/A (<1:4 MATCH Crash)';
+    cgscVerdict = 'FORMULA #N/A';
+  } else if (posture.pairKey === 'ME_VS_ME') {
+    // Workbook-scoped DamageTable stops at $A$2:$O$18, omitting Row 19!
+    cgscCrash = 'N/A (Row 19 Range Bug)';
+    let bIdx = 0;
+    for (let i = 0; i < CGSC_1999_BRACKETS.length; i++) {
+      if (cgscRatio >= CGSC_1999_BRACKETS[i]) bIdx = i;
+    }
+    const [bl, rl] = CGSC_1999_BCTP_TABLE.ME_VS_ME[bIdx];
+    cgscBlueLoss = bl;
+    cgscRedLoss = rl;
+    const cf = cgscRatio / Math.max(0.05, posture.excelReqRatio);
+    cgscVerdict = cf >= 1.15 ? 'FAVORABLE' : cf >= 0.85 ? 'MARGINAL RISK' : 'UNFAVORABLE';
+  } else {
+    let bIdx = 0;
+    for (let i = 0; i < CGSC_1999_BRACKETS.length; i++) {
+      if (cgscRatio >= CGSC_1999_BRACKETS[i]) bIdx = i;
+    }
+    const [bl, rl] = CGSC_1999_BCTP_TABLE[posture.pairKey][bIdx];
+    cgscBlueLoss = bl;
+    cgscRedLoss = rl;
+    const cf = cgscRatio / Math.max(0.05, posture.excelReqRatio);
+    cgscVerdict = cf >= 1.05 ? 'FAVORABLE' : cf >= 0.85 ? 'MARGINAL RISK' : 'UNFAVORABLE';
+  }
+
+  const cgsc1999: CofmLegacyModelColumn = {
+    modelId: 'CGSC_1999',
+    modelTitle: '1999 CGSC v4.0 (ST 100-3)',
+    modelSubtitle: 'COA COFM Fix BDE 193rd.xlsx',
+    posturePairLabel: posture.label,
+    blueFe: Number(cgscBlue.toFixed(2)),
+    redFe: Number(cgscRed.toFixed(2)),
+    feUnitLabel: 'ST 100-3 FE',
+    ratioBlueToRed: Number(cgscRatio.toFixed(2)),
+    ratioDisplay:
+      cgscRatio >= 1.0
+        ? `${cgscRatio.toFixed(2)} : 1`
+        : `1 : ${(1 / cgscRatio).toFixed(2)} (${cgscRatio.toFixed(2)}:1)`,
+    reciprocalDisplay: `${(1 / cgscRatio).toFixed(2)} : 1 Red:Blue`,
+    requiredRatio: Number(posture.excelReqRatio.toFixed(2)),
+    verdict: cgscVerdict,
+    formulaCrashError: cgscCrash,
+    blueLossPct: cgscBlueLoss,
+    redLossPct: cgscRedLoss,
+    blindSpotsSummary: '0 Terrain · 0 Dust/EW · 4.50 FE MLRS Inflation · <1:4 #N/A Crash',
+  };
+
+  // Model 2: 2023 CGSOC / TRAC (Wargame_COFM_GUI.xlsm + Dr. Spurlin 33-Bracket Equations)
+  const tracRatio = tracBluePts / tracRedPts;
+  const tracBlueCabFe = tracBluePts / TRAC_CAB_ANCHOR_PTS;
+  const tracRedCabFe = tracRedPts / TRAC_CAB_ANCHOR_PTS;
+  let tracCrash: string | null = null;
+  let tracBlueLoss: number | null = null;
+  let tracRedLoss: number | null = null;
+  let tracVerdict: CofmLegacyModelColumn['verdict'];
+
+  if (tracRatio < 0.20) {
+    tracCrash = '#N/A (<1:5 MATCH Crash)';
+    tracVerdict = 'FORMULA #N/A';
+  } else {
+    const sp = evaluateSpurlinCgsocLosses(posture.pairKey, tracRatio);
+    tracBlueLoss = sp.blueLossPct;
+    tracRedLoss = sp.redLossPct;
+    const cf = tracRatio / Math.max(0.05, posture.excelReqRatio);
+    tracVerdict = cf >= 1.05 ? 'FAVORABLE' : cf >= 0.85 ? 'MARGINAL RISK' : 'UNFAVORABLE';
+  }
+
+  const cgsocTrac2023: CofmLegacyModelColumn = {
+    modelId: 'CGSOC_TRAC_2023',
+    modelTitle: '2023 CGSOC / TRAC FY17',
+    modelSubtitle: 'Wargame_COFM_GUI.xlsm',
+    posturePairLabel: posture.label,
+    blueFe: Number(tracBlueCabFe.toFixed(2)),
+    redFe: Number(tracRedCabFe.toFixed(2)),
+    feUnitLabel: 'CAB-FE',
+    rawTracBluePts: Number(tracBluePts.toFixed(1)),
+    rawTracRedPts: Number(tracRedPts.toFixed(1)),
+    ratioBlueToRed: Number(tracRatio.toFixed(2)),
+    ratioDisplay:
+      tracRatio >= 1.0
+        ? `${tracRatio.toFixed(2)} : 1`
+        : `1 : ${(1 / tracRatio).toFixed(2)} (${tracRatio.toFixed(2)}:1)`,
+    reciprocalDisplay: `${(1 / tracRatio).toFixed(2)} : 1 Red:Blue`,
+    requiredRatio: Number(posture.excelReqRatio.toFixed(2)),
+    verdict: tracVerdict,
+    formulaCrashError: tracCrash,
+    blueLossPct: tracBlueLoss,
+    redLossPct: tracRedLoss,
+    casAppliesGroundAttritionBug: ctx.hasFixedWingCas,
+    blindSpotsSummary: '0 LiDAR Terrain · 0 Class V Cliff · Flat % Loss on CAS/FA',
+  };
+
+  // Model 3: 81st S2 Bare-Earth LiDAR COFM v2.5
+  const v25Ratio = ctx.adjustedRatioBlueToRed;
+  const lidarCofmV25: CofmLegacyModelColumn = {
+    modelId: 'LIDAR_COFM_V25',
+    modelTitle: '81st S2 LiDAR COFM v2.5',
+    modelSubtitle: '5×32 Bare-Earth + 1-Min ODE',
+    posturePairLabel:
+      COFM_MISSION_OPTIONS.find((m) => m.id === state.env.mission)?.shortLabel || state.env.mission,
+    blueFe: ctx.blueFinalFe,
+    redFe: ctx.redFinalFe,
+    feUnitLabel: 'LiDAR Adj FE',
+    ratioBlueToRed: Number(v25Ratio.toFixed(2)),
+    ratioDisplay:
+      v25Ratio >= 1.0
+        ? `${v25Ratio.toFixed(2)} : 1`
+        : `1 : ${(1 / v25Ratio).toFixed(2)} (${v25Ratio.toFixed(2)}:1)`,
+    reciprocalDisplay: `${(1 / Math.max(0.005, v25Ratio)).toFixed(2)} : 1 Red:Blue`,
+    requiredRatio: Number(ctx.requiredRatioBlueToRed.toFixed(2)),
+    verdict: ctx.verdict,
+    formulaCrashError: null,
+    blueLossPct: ctx.blueLossPct,
+    redLossPct: ctx.redLossPct,
+    blindSpotsSummary: `${ctx.estimatedDurationMin}m ODE · Class V ${ctx.killBudgetStatus}${ctx.maneuverMassShortfall ? ' · Maneuver Floor Cap' : ''}`,
+  };
+
+  // Dynamic Battle-Specific Divergence Takeaways (2–4 crisp reasons)
+  const reasons: string[] = [];
+
+  if (ctx.maneuverMassShortfall || hasRocketMrlInflation) {
+    reasons.push(
+      ctx.maneuverMassShortfall
+        ? `Fires-Swamping Illusion Exposed: 1999 ST 100-3 weights Rocket/MLRS Bns at 4.50 FE & AH-64s at 1.65 FE/Co (${cgsc1999.ratioDisplay} vs TRAC ${cgsocTrac2023.ratioDisplay}); 81st COFM v2.5 flags Maneuver-Mass Shortfall (${Math.round(ctx.blueGroundManeuverShare * 100)}% Blue ground share, ${ctx.groundManeuverRatio.toFixed(2)}:1 ground ratio) so Fires/Air cannot spoof an unsupported armor fix or attack.`
+        : `Fires & Aviation Re-Calibration: 1999 ST 100-3 inflates MRL/MLRS Bns to 3.50–4.50 FE (${cgsc1999.ratioDisplay}), whereas TRAC FY17 (${cgsocTrac2023.ratioDisplay}) and 81st COFM v2.5 (${lidarCofmV25.ratioDisplay}) compress indirect fires to ~0.55–0.76 FE so artillery cannot replace maneuver mass.`,
+    );
+  }
+
+  if (cgscCrash || tracCrash) {
+    reasons.push(
+      `Excel Lookup Crash vs Continuous Physics: ${cgscCrash ? `1999 Excel crashes with ${cgscCrash}` : `2023 Excel crashes with ${tracCrash}`} at ${state.env.mission === 'DELAY' ? 'doctrinal 1:6 Delay ratios' : 'asymmetric <1:4 company/screen odds'}, whereas 81st COFM v2.5 integrates continuous 1-min Lanchester attrition (${ctx.estimatedDurationMin} min).`,
+    );
+  }
+
+  if (
+    Math.abs(ctx.transect.deltaElevM) >= 12 ||
+    ctx.effCragPct18 >= 12 ||
+    ctx.passThroatWidth18M !== undefined ||
+    ctx.isMout ||
+    state.env.mission === 'AMBUSH_DEFILE'
+  ) {
+    const dzSign = ctx.transect.deltaElevM >= 0 ? '+' : '';
+    reasons.push(
+      `Bare-Earth LiDAR vs Flat-Earth Excel: Both Excel sheets apply 0 terrain modifiers; 81st 5×32 LiDAR swath prices ${dzSign}${Math.round(ctx.transect.deltaElevM)}m ΔZ, ${ctx.effCragPct18}% >18° crag slope caps${ctx.passThroatWidth18M ? `, and ${ctx.passThroatWidth18M}m pass throat canalization` : ''}${ctx.isMout ? ' + ≤1.2km MOUT compression' : ''}.`,
+    );
+  }
+
+  if (ctx.hasFixedWingCas || ctx.blueShoradActive || ctx.redShoradActive) {
+    reasons.push(
+      ctx.hasFixedWingCas
+        ? `CAS Ground-Attrition Bug & SHORAD Physics: Wargame_COFM_GUI.xlsm uniformly docks CAS aircraft by ground casualty % (D8=B8*(1-D4)) with 0 air-defense interaction; 81st COFM v2.5 keeps CAS at 100% Sortie RTB against ground fire while damping air sorties under SHORAD & <1.5km dust/>25kt wind.`
+        : `Active C-UAS / SHORAD Umbrella: Both Excel sheets ignore air-defense interactions; 81st COFM v2.5 applies 0.76×–0.62× SHORAD damping against enemy loitering swarms, attack helicopters, and CAS.`,
+    );
+  }
+
+  if (
+    reasons.length < 4 &&
+    (ctx.killBudgetStatus !== 'GREEN' || ctx.reloadCliffMin !== null || ctx.targetHullsForBudget >= 10)
+  ) {
+    reasons.push(
+      `Class V Anti-Armor Shot Budget: Legacy spreadsheets assume infinite missiles; 81st COFM v2.5 audits ${ctx.expectedAntiArmorKills} expected AT kills vs ${ctx.targetHullsForBudget} engaged Red hulls (${ctx.killBudgetStatus}${ctx.reloadCliffMin !== null ? ` · Reload Cliff @ Min ${ctx.reloadCliffMin}` : ''}).`,
+    );
+  }
+
+  if (
+    reasons.length < 4 &&
+    (state.env.weather !== 'CLEAR_MILD' ||
+      ctx.effectiveBlueJamming ||
+      ctx.effectiveRedJamming ||
+      ctx.towedCounterfireBlue)
+  ) {
+    reasons.push(
+      `Mojave Weather, CEMA & Towed Counterfire: Excel sheets apply 0 spectrum or environmental physics; 81st COFM v2.5 prices ≤${ctx.visCapKm}km visibility${ctx.effectiveBlueJamming || ctx.effectiveRedJamming ? ', domain-scoped EW jamming' : ''}${ctx.towedCounterfireBlue ? ', and 210s towed FA counterfire exposure' : ''}.`,
+    );
+  }
+
+  if (reasons.length < 2) {
+    reasons.push(
+      `Heterogeneous 1-Min Lanchester ODE vs Static Table Lookup: 81st COFM v2.5 resolves domain-specific survival across ${ctx.estimatedDurationMin} min (${ctx.transect.distKm} km range) instead of applying a flat uniform % loss across tanks, infantry, artillery, and aircraft.`,
+    );
+  }
+
+  return {
+    cgsc1999,
+    cgsocTrac2023,
+    lidarCofmV25,
+    divergenceReasons: reasons.slice(0, 4),
+  };
+}
+
+// ============================================================================
+// 8. GLOBAL REACTIVE COFM STORE, 3-CORRIDOR WORKSPACE, TURN CARRYOVER & LOG
+// ============================================================================
+
+export type CofmCorridorSlotId = 0 | 1 | 2;
 
 export function buildDefaultEnvironment(): CofmEnvironmentConfig {
   return {
@@ -7468,34 +8773,205 @@ export function buildDefaultCofmState(actor: ThreatActorId = getThreatActor()): 
   };
 }
 
+function buildInitialCorridorSlots(
+  actor: ThreatActorId = getThreatActor(),
+): [CofmScenarioState, CofmScenarioState, CofmScenarioState] {
+  const c1 = buildDefaultCofmState(actor);
+  const pGranite =
+    COFM_VECTOR_PRESETS.find((p) => p.id === 'PRESET_GRANITE_PASS_SADDLE') || COFM_VECTOR_PRESETS[0];
+  const c2: CofmScenarioState = {
+    ...buildDefaultCofmState(actor),
+    assessmentTitle: `Turn 1 · ${pGranite.shortPill}`,
+    selectedPresetId: pGranite.id,
+    origin: pGranite.origin,
+    objective: pGranite.objective,
+    env: {
+      ...buildDefaultEnvironment(),
+      mission: pGranite.recommendedMission,
+      obstacles: pGranite.recommendedObstacles,
+    },
+    blueForces: BLUE_TASK_ORG_PRESETS[1].buildRows(),
+    redForces:
+      actor === 'OLVANA'
+        ? OLVANA_TASK_ORG_PRESETS[1].buildRows()
+        : DONOVIA_TASK_ORG_PRESETS[1].buildRows(),
+  };
+  const pAmbush =
+    COFM_VECTOR_PRESETS.find((p) => p.id === 'WEST_GRANITE_450M_AMBUSH') || COFM_VECTOR_PRESETS[0];
+  const c3: CofmScenarioState = {
+    ...buildDefaultCofmState(actor),
+    assessmentTitle: `Turn 1 · ${pAmbush.shortPill}`,
+    selectedPresetId: pAmbush.id,
+    origin: pAmbush.origin,
+    objective: pAmbush.objective,
+    env: {
+      ...buildDefaultEnvironment(),
+      mission: pAmbush.recommendedMission,
+      obstacles: pAmbush.recommendedObstacles,
+    },
+    blueForces: [createForceRow('BLUE_CO_A_3_161', 1, 100)],
+    redForces:
+      actor === 'OLVANA'
+        ? [createForceRow('OLV_BN_62_1_MED_CAB', 1, 74)]
+        : [createForceRow('DON_BN_211_BTR_MRB', 1, 80)],
+  };
+  return [c1, c2, c3];
+}
+
 let _cofmModalOpen = false;
 let _cofmActiveStep: 1 | 2 | 3 | 4 | 'LOG' = 1;
-let _cofmState: CofmScenarioState = buildDefaultCofmState();
+let _activeCorridorIdx: CofmCorridorSlotId = 0;
+let _corridorSlots: [CofmScenarioState, CofmScenarioState, CofmScenarioState] =
+  buildInitialCorridorSlots();
+let _cofmState: CofmScenarioState = _corridorSlots[0];
 const _cofmListeners = new Set<() => void>();
 
+function syncActiveCorridorSlot(): void {
+  _corridorSlots[_activeCorridorIdx] = _cofmState;
+}
+
 function emitCofmChange(): void {
+  syncActiveCorridorSlot();
   _cofmListeners.forEach((fn) => fn());
 }
 
 // Keep threatActor & Red task-org synced cleanly when user toggles OLVANA <-> DONOVIA
 subscribeThreatActor((nextActor) => {
-  if (_cofmState.threatActor !== nextActor) {
-    const hasWrongSide = _cofmState.redForces.some((r) => {
-      const tpl = ALL_COFM_TEMPLATES[r.templateId];
-      return !tpl || tpl.faction !== nextActor;
-    });
-    _cofmState = {
-      ..._cofmState,
-      threatActor: nextActor,
-      redForces: hasWrongSide
-        ? nextActor === 'OLVANA'
-          ? OLVANA_TASK_ORG_PRESETS[1].buildRows()
-          : DONOVIA_TASK_ORG_PRESETS[1].buildRows()
-        : _cofmState.redForces,
-    };
-    emitCofmChange();
+  let changed = false;
+  for (let i = 0; i < 3; i++) {
+    const slot = _corridorSlots[i];
+    if (slot.threatActor !== nextActor) {
+      const hasWrongSide = slot.redForces.some((r) => {
+        const tpl = ALL_COFM_TEMPLATES[r.templateId];
+        return !tpl || tpl.faction !== nextActor;
+      });
+      _corridorSlots[i] = {
+        ...slot,
+        threatActor: nextActor,
+        redForces: hasWrongSide
+          ? nextActor === 'OLVANA'
+            ? OLVANA_TASK_ORG_PRESETS[1].buildRows()
+            : DONOVIA_TASK_ORG_PRESETS[1].buildRows()
+          : slot.redForces,
+      };
+      changed = true;
+    }
+  }
+  if (changed) {
+    _cofmState = _corridorSlots[_activeCorridorIdx];
+    _cofmListeners.forEach((fn) => fn());
   }
 });
+
+export function getActiveCofmCorridorIndex(): CofmCorridorSlotId {
+  return _activeCorridorIdx;
+}
+
+export function getCofmCorridorSlots(): readonly [
+  CofmScenarioState,
+  CofmScenarioState,
+  CofmScenarioState,
+] {
+  syncActiveCorridorSlot();
+  return _corridorSlots;
+}
+
+export function setActiveCofmCorridor(idx: CofmCorridorSlotId): void {
+  syncActiveCorridorSlot();
+  _activeCorridorIdx = idx;
+  _cofmState = _corridorSlots[idx];
+  _cofmListeners.forEach((fn) => fn());
+}
+
+export function resetAllCofmCorridors(): void {
+  _corridorSlots = buildInitialCorridorSlots(getThreatActor());
+  _activeCorridorIdx = 0;
+  _cofmState = _corridorSlots[0];
+  _cofmListeners.forEach((fn) => fn());
+}
+
+export function exportMultiCorridorSyncMatrix(format: 'MARKDOWN' | 'CSV' = 'MARKDOWN'): string {
+  syncActiveCorridorSlot();
+  const slotRows = _corridorSlots.map((st, idx) => {
+    const ev = evaluateCofmScenario(st);
+    const missionLbl =
+      COFM_MISSION_OPTIONS.find((m) => m.id === st.env.mission)?.shortLabel || st.env.mission;
+    const blueUnits = st.blueForces
+      .map((r) => `${r.count > 1 ? `${r.count}x ` : ''}${r.customTitle || ALL_COFM_TEMPLATES[r.templateId]?.shortName || r.templateId} (${r.strengthPct}%)`)
+      .join(' + ');
+    const redUnits = st.redForces
+      .map((r) => `${r.count > 1 ? `${r.count}x ` : ''}${r.customTitle || ALL_COFM_TEMPLATES[r.templateId]?.shortName || r.templateId} (${r.strengthPct}%)`)
+      .join(' + ');
+    return {
+      corridorLabel: `Corridor ${idx + 1}`,
+      turn: st.turnNumber,
+      title: st.assessmentTitle || `Corridor ${idx + 1}`,
+      vector: `${ev.transect.origin.label} (${ev.transect.origin.mgrs}) -> ${ev.transect.objective.label} (${ev.transect.objective.mgrs})`,
+      mission: missionLbl,
+      blueUnits: blueUnits || 'None',
+      redUnits: redUnits || 'None',
+      fePair: `B ${ev.blueStartFe.toFixed(2)}->${ev.blueFinalFe.toFixed(2)} / R ${ev.redStartFe.toFixed(2)}->${ev.redFinalFe.toFixed(2)} FE`,
+      reciprocal: ev.reciprocalRatioDisplay,
+      verdict: ev.maneuverMassShortfall ? `${ev.verdict} (MANEUVER FLOOR CAP)` : ev.verdict,
+      durationCliff: `${ev.estimatedDurationMin}m${ev.reloadCliffMin !== null ? ` (Cliff @ ${ev.reloadCliffMin}m)` : ''}`,
+      endStr: `B ${ev.blueEndStrengthPct}% (-${ev.blueLossPct}%) / R ${ev.redEndStrengthPct}% (-${ev.redLossPct}%)`,
+      classV: `${ev.overallClassVStatus} (${ev.expectedAntiArmorKillsFromBasicLoad}/${ev.redSurvivingArmoredHulls} AT)`,
+    };
+  });
+
+  if (format === 'CSV') {
+    const csvEsc = (s: string | number) => `"${String(s).replace(/"/g, '""')}"`;
+    const hdr = [
+      'Corridor',
+      'Turn',
+      'Engagement Title',
+      'LiDAR Vector & MGRS',
+      'Mission Posture',
+      'Blue Task-Org',
+      'Red Task-Org',
+      'Start -> Adj FE',
+      'Reciprocal Force Ratios',
+      'FM 6-0 Verdict',
+      'Duration & Reload Cliff',
+      'Post-Turn End Strength',
+      'Class V & AT Budget',
+    ]
+      .map(csvEsc)
+      .join(',');
+    const lines = slotRows.map((r) =>
+      [
+        r.corridorLabel,
+        r.turn,
+        r.title,
+        r.vector,
+        r.mission,
+        r.blueUnits,
+        r.redUnits,
+        r.fePair,
+        r.reciprocal,
+        r.verdict,
+        r.durationCliff,
+        r.endStr,
+        r.classV,
+      ]
+        .map(csvEsc)
+        .join(','),
+    );
+    return [hdr, ...lines].join('\n');
+  }
+
+  const mdHdr = [
+    '# 81st MBCT (ISV) S3 Multi-Corridor COA Synchronization Matrix (COFM v2.5)',
+    '',
+    '| Corridor | Turn | Vector & MGRS | Mission | Blue vs Red Forces | Adj FE & Reciprocal Ratios | Verdict | Duration / Cliff | End Str % | Class V |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+  ];
+  const mdLines = slotRows.map(
+    (r) =>
+      `| **${r.corridorLabel}** | T${r.turn} | ${r.vector} | ${r.mission} | **B:** ${r.blueUnits}<br>**R:** ${r.redUnits} | ${r.fePair}<br>${r.reciprocal} | **${r.verdict}** | ${r.durationCliff} | ${r.endStr} | ${r.classV} |`,
+  );
+  return [...mdHdr, ...mdLines].join('\n');
+}
 
 export function getCofmState(): CofmScenarioState {
   return _cofmState;
@@ -7520,18 +8996,37 @@ export function updateCofmEnv(patch: Partial<CofmEnvironmentConfig>): void {
 export function selectCofmVectorPreset(presetId: string): void {
   const hit = COFM_VECTOR_PRESETS.find((p) => p.id === presetId);
   if (!hit) return;
+  const targetActor = hit.recommendedThreatActor ?? _cofmState.threatActor;
+  if (hit.recommendedThreatActor && hit.recommendedThreatActor !== getThreatActor()) {
+    // Update active corridor first so threatActor subscription preserves explicit preset rows
+    _cofmState = {
+      ..._cofmState,
+      threatActor: targetActor,
+      ...(hit.buildRedForces ? { redForces: hit.buildRedForces() } : {}),
+    };
+    syncActiveCorridorSlot();
+    try {
+      setThreatActor(targetActor);
+    } catch {
+      // Safe fallback in headless test harnesses
+    }
+  }
   _cofmState = {
     ..._cofmState,
+    threatActor: targetActor,
     selectedPresetId: hit.id,
     origin: hit.origin,
     objective: hit.objective,
     liveMapTransect: null,
     assessmentTitle: `Turn ${_cofmState.turnNumber} · ${hit.shortPill}`,
+    ...(hit.buildBlueForces ? { blueForces: hit.buildBlueForces() } : {}),
+    ...(hit.buildRedForces ? { redForces: hit.buildRedForces() } : {}),
     env: {
       ..._cofmState.env,
       mission: hit.recommendedMission,
       obstacles: hit.recommendedObstacles,
       obstacleDirectFireOverwatch: true,
+      ...(hit.recommendedEnv || {}),
     },
   };
   emitCofmChange();
@@ -7614,32 +9109,25 @@ export function applyTurnAttritionAndAdvance(): void {
 
   const scaleSideRows = (
     rows: CofmForceRow[],
-    domSurv: Record<CofmDomainId, number> | undefined,
-    fallbackLossPct: number,
-    useCustomOverride: boolean,
+    side: 'BLUE' | 'RED',
+    customOverridePct: number | null,
   ): CofmForceRow[] => {
-    const fallbackFactor = Math.max(0.08, 1 - fallbackLossPct / 100);
+    const domSurv = side === 'BLUE' ? ev.blueDomainSurvival : ev.redDomainSurvival;
+    const casSurv = side === 'BLUE' ? (ev.blueCasSurvival ?? 1.0) : (ev.redCasSurvival ?? 1.0);
     return rows.map((r) => {
       const tpl = ALL_COFM_TEMPLATES[r.templateId];
-      let rowFactor = fallbackFactor;
-      if (tpl && domSurv && !useCustomOverride) {
-        let wSum = 0;
-        let survSum = 0;
-        for (const se of tpl.subElements) {
-          const w = se.authQty * se.wuvPerItem;
-          wSum += w;
-          survSum += w * (domSurv[se.domain] ?? fallbackFactor);
-        }
-        if (wSum > 0) rowFactor = Math.max(0.08, survSum / wSum);
-      }
-      const nextPct = Math.max(5, Math.round(r.strengthPct * rowFactor));
+      const proj = computeProjectedRowEndStrength(r, side, ev, customOverridePct);
+      const nextPct = proj.endPct;
       let nextOverrides: Record<string, number> | undefined = undefined;
       if (r.subElementOverrides) {
         nextOverrides = {};
         for (const [k, v] of Object.entries(r.subElementOverrides)) {
           const se = tpl?.subElements.find((s) => s.id === k);
-          const f =
-            se && domSurv && !useCustomOverride ? domSurv[se.domain] ?? rowFactor : rowFactor;
+          const f = se?.isFixedWingCas
+            ? casSurv
+            : se && domSurv && customOverridePct === null
+              ? domSurv[se.domain] ?? proj.rowSurvivalFactor
+              : proj.rowSurvivalFactor;
           nextOverrides[k] = Math.max(0, Math.round(v * f));
         }
       }
@@ -7653,15 +9141,13 @@ export function applyTurnAttritionAndAdvance(): void {
 
   const nextBlueForces = scaleSideRows(
     _cofmState.blueForces,
-    ev.blueDomainSurvival,
-    ev.blueLossPct,
-    _cofmState.blueCustomLossOverridePct !== null,
+    'BLUE',
+    _cofmState.blueCustomLossOverridePct,
   );
   const nextRedForces = scaleSideRows(
     _cofmState.redForces,
-    ev.redDomainSurvival,
-    ev.redLossPct,
-    _cofmState.redCustomLossOverridePct !== null,
+    'RED',
+    _cofmState.redCustomLossOverridePct,
   );
 
   // Compute exact surviving launcher full-UBL capacity so remainingAfterTurn rounds carry over 1:1 (NO phantom Math.max(5,...) free ammo!)
@@ -7911,15 +9397,20 @@ export function exportFullChronologicalCofmLogText(): string {
 interface CofmStoreSnapshot {
   modalOpen: boolean;
   activeStep: 1 | 2 | 3 | 4 | 'LOG';
+  activeCorridorIndex: CofmCorridorSlotId;
+  corridorSlots: readonly [CofmScenarioState, CofmScenarioState, CofmScenarioState];
   state: CofmScenarioState;
   savedLog: SavedCofmLogEntry[];
 }
 
 function buildCofmStoreSnapshot(): CofmStoreSnapshot {
   hydrateSavedLogIfNeeded();
+  syncActiveCorridorSlot();
   return {
     modalOpen: _cofmModalOpen,
     activeStep: _cofmActiveStep,
+    activeCorridorIndex: _activeCorridorIdx,
+    corridorSlots: _corridorSlots,
     state: _cofmState,
     savedLog: _savedLog,
   };
