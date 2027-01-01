@@ -4426,6 +4426,156 @@ def merge_weg_staging_into_catalogs(
     return dgf_merged, updated_olvana_pack
 
 
+def merge_orbat_full_staging_into_catalogs(
+    base_orbat_raw: list[dict[str, Any]],
+    dgf_vehicles: list[dict[str, Any]],
+    olvana_pack: dict[str, Any],
+    olvana_pack_path: Path,
+    olvana_ts_path: Path,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Idempotently merge complete multi-echelon Companies/Batteries/Troops/HHCs & Specialty Sections ORBAT staging."""
+    staging_path = COMPILER_ROOT / "data" / "orbat_full_companies_and_sections_staging.json"
+    assert staging_path.is_file(), f"Missing ORBAT staging file: {staging_path}"
+    stg = json.loads(staging_path.read_text(encoding="utf-8"))
+
+    blue_units: list[dict[str, Any]] = stg.get("blueOrbatUnits") or []
+    olvana_units: list[dict[str, Any]] = stg.get("olvanaOrbatUnits") or []
+    donovia_units: list[dict[str, Any]] = stg.get("donoviaOrbatUnits") or []
+
+    expected_keys = [
+        "id",
+        "parent_id",
+        "name",
+        "short",
+        "faction",
+        "echelon",
+        "force_id",
+        "branch",
+        "role",
+        "wff",
+        "cmd_rel",
+        "auth_pct",
+        "bda_pct",
+        "notes",
+        "equipment",
+    ]
+    higher_echelons = {
+        "GA",
+        "OSC",
+        "DTG",
+        "DIV",
+        "CA-BDE",
+        "BDE",
+        "BLUE_MBCT_BDE",
+        "CAB",
+        "BTG",
+        "BN",
+        "MIBN_AGMR",
+        "DTG_RECON",
+        "BLUE_MBCT_BN",
+        "SQDN",
+    }
+    forbidden_rx = re.compile(r"\b(\x43hina|\x43hinese|\x50\x4c\x41|\x52ussia|\x52ussian)\b", flags=re.I)
+
+    def validate_and_normalize_tree(
+        raw_tree: list[dict[str, Any]],
+        valid_veh_ids: set[str],
+        baseline_ids: set[str],
+        label: str,
+    ) -> list[dict[str, Any]]:
+        normalized: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        by_id: dict[str, dict[str, Any]] = {}
+        kids_count: dict[str, int] = {}
+
+        for u in raw_tree:
+            rec = {k: u.get(k) for k in expected_keys}
+            assert list(u.keys()) == expected_keys, f"{label}: schema key mismatch on {u.get('id')}: {list(u.keys())}"
+            uid = str(rec["id"] or "")
+            assert uid and uid not in seen_ids, f"{label}: missing or duplicate unit ID {uid!r}"
+            seen_ids.add(uid)
+            by_id[uid] = rec
+            pid = rec["parent_id"]
+            if pid is not None:
+                kids_count[str(pid)] = kids_count.get(str(pid), 0) + 1
+
+            raw_json = json.dumps(rec, ensure_ascii=False)
+            bad_m = forbidden_rx.search(raw_json)
+            assert not bad_m, f"{label}: forbidden real-country word {bad_m.group(0)!r} in {uid}"
+
+            for eq_item in rec["equipment"] or []:
+                vid = str(eq_item.get("vehicle_id") or "")
+                assert vid in valid_veh_ids, f"{label}: broken vehicle_id {vid!r} on {uid}"
+
+            normalized.append(rec)
+
+        missing_base = baseline_ids - seen_ids
+        assert not missing_base, f"{label}: missing baseline unit IDs: {sorted(missing_base)}"
+
+        for uid, rec in by_id.items():
+            pid = rec["parent_id"]
+            if pid is not None:
+                assert pid in by_id, f"{label}: orphan parent_id {pid!r} on {uid}"
+            cur = pid
+            steps = 0
+            while cur is not None:
+                assert cur != uid, f"{label}: parent cycle detected at {uid}"
+                cur = by_id[cur]["parent_id"]
+                steps += 1
+                assert steps < 24, f"{label}: parent depth overflow at {uid}"
+            if rec["echelon"] in higher_echelons:
+                assert kids_count.get(uid, 0) > 0, f"{label}: higher formation {uid} ({rec['echelon']}) has 0 children"
+
+        return normalized
+
+    dgf_veh_ids = {str(v["id"]) for v in dgf_vehicles}
+    olv_veh_ids = {str(v["id"]) for v in (olvana_pack.get("vehicles") or [])}
+    base_dgf_ids = {str(u["id"]) for u in base_orbat_raw}
+    base_olv_opfor_ids = {
+        str(u["id"])
+        for u in (olvana_pack.get("orbatUnits") or [])
+        if str(u.get("faction") or "").upper() != "BLUE"
+    }
+
+    dgf_orbat_merged = validate_and_normalize_tree(
+        donovia_units + blue_units,
+        dgf_veh_ids,
+        base_dgf_ids,
+        "Donovia+Blue ORBAT",
+    )
+    olv_orbat_merged = validate_and_normalize_tree(
+        olvana_units + blue_units,
+        olv_veh_ids,
+        base_olv_opfor_ids,
+        "Olvana+Blue ORBAT",
+    )
+
+    updated_olvana_pack = dict(olvana_pack)
+    updated_olvana_pack["orbatUnits"] = olv_orbat_merged
+
+    next_olv_json = json.dumps(updated_olvana_pack, indent=2, ensure_ascii=False) + "\n"
+    if olvana_pack_path.read_text(encoding="utf-8") != next_olv_json:
+        olvana_pack_path.write_text(next_olv_json, encoding="utf-8")
+
+    if olvana_ts_path.is_file():
+        ts_text = olvana_ts_path.read_text(encoding="utf-8")
+        start_marker = "const FALLBACK_OLVANA_PACK_CORE = ("
+        end_marker = ") as unknown as OlvanaOpaaPack;"
+        s_idx = ts_text.find(start_marker)
+        e_idx = ts_text.find(end_marker)
+        assert s_idx > 0 and e_idx > s_idx, "Could not locate FALLBACK_OLVANA_PACK_CORE markers in olvanaOpaaThreatPack.ts"
+        core_json_literal = json.dumps(updated_olvana_pack, indent=2, ensure_ascii=False)
+        next_ts = (
+            ts_text[: s_idx + len(start_marker)]
+            + core_json_literal
+            + ts_text[e_idx:]
+        )
+        if next_ts != ts_text:
+            olvana_ts_path.write_text(next_ts, encoding="utf-8")
+
+    return dgf_orbat_merged, updated_olvana_pack
+
+
 def main() -> None:
     verify_db_untouched()
     print("[1/4] Loading Stage 1-2 IPB Compiler packs, ODIN DATE Olvana pack & 36-Vehicle WEG GSR/Support staging ...")
@@ -4447,6 +4597,13 @@ def main() -> None:
         olvana_pack_path,
         olvana_ts_path,
     )
+    orbat_units, olvana_pack = merge_orbat_full_staging_into_catalogs(
+        sp.get("orbat_units") or [],
+        dgf_vehicles,
+        olvana_pack,
+        olvana_pack_path,
+        olvana_ts_path,
+    )
 
     official_ops = sp.get("observation_posts") or []
     key_terrain = sp.get("key_terrain") or []
@@ -4460,7 +4617,7 @@ def main() -> None:
             "msrCount": len(msrs),
             "naiCount": len(sp.get("quadrant_nais") or []),
             "vehicleCount": len(dgf_vehicles),
-            "orbatCount": len(sp.get("orbat_units") or []),
+            "orbatCount": len(orbat_units),
         },
         "bookmarks": tp.get("camera_bookmarks") or [],
         "passes": passes,
@@ -4475,7 +4632,7 @@ def main() -> None:
         "vehicles": dgf_vehicles,
         "forceProfiles": sp.get("force_profiles") or [],
         "serials": et.get("units") or [],
-        "orbatUnits": sp.get("orbat_units") or [],
+        "orbatUnits": orbat_units,
         "doctemps": sp.get("doctemps") or [],
         "callLessons": sp.get("call_lessons") or [],
         "isvDeltas": sp.get("isv_deltas") or [],
@@ -4508,8 +4665,19 @@ def main() -> None:
     eng_dir = EXPO_ROOT / "assets" / "engine"
     eng_dir.mkdir(parents=True, exist_ok=True)
     eng_path = eng_dir / "headless_map_engine.html"
-    eng_path.write_text(headless_html, encoding="utf-8")
-    print(f"      Wrote {eng_path.relative_to(EXPO_ROOT)} ({eng_path.stat().st_size / 1048576:.2f} MiB)")
+    existing_eng_bytes = eng_path.read_bytes() if eng_path.is_file() else b""
+    if (
+        b"__cofmUnifiedOverlayV2" in existing_eng_bytes
+        and b"__cofmHitBoxes" in existing_eng_bytes
+        and ("__cofmUnifiedOverlayV2" not in headless_html or "__cofmHitBoxes" not in headless_html)
+    ):
+        print(
+            f"      Preserved existing {eng_path.relative_to(EXPO_ROOT)} with __cofmUnifiedOverlayV2 & __cofmHitBoxes "
+            f"({len(existing_eng_bytes) / 1048576:.2f} MiB)"
+        )
+    else:
+        eng_path.write_text(headless_html, encoding="utf-8")
+        print(f"      Wrote {eng_path.relative_to(EXPO_ROOT)} ({eng_path.stat().st_size / 1048576:.2f} MiB)")
 
     print("[4/4] Rendering 81st MBCT Arrowhead iOS/Android icons & template tab icons ...")
     generate_icons_and_tab_pngs()

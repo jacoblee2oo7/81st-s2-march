@@ -4512,7 +4512,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 96,
-      "notes": "Higher OPAA Group Army directing 62nd Combined Arms Brigade, attaching PHL-16 370mm precision MRL & HQ-16FE medium SAM batteries for Systems Confrontation.",
+      "notes": "Higher OPAA Group Army directing 62nd Combined Arms Brigade with DS Army Aviation (WZ-10/WZ-19), GS PHL-16 370mm precision rockets & Wing Loong II MALE ISR-Strike.",
       "equipment": []
     },
     {
@@ -4529,14 +4529,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 92,
-      "notes": "Modular OPAA Combined Arms Brigade: 4x CABs (62-1 Medium, 62-2 Heavy, 62-3 Light/Mtn, 62-4 Assault Armor), 62nd Recon BN, 62nd Arty BN (+), 62nd AD BN, 62nd Ops Spt/INEW BN.",
+      "notes": "Modular OPAA Combined Arms Brigade: 4x CABs (62-1 Med, 62-2 Hvy, 62-3 Mtn, 62-4 Assault), 62nd Recon BN, 62nd Arty BN (+), 62nd AD BN & 62nd Ops Spt/INEW BN.",
       "equipment": [
         {
           "vehicle_id": "ZSL_10",
-          "short_name": "ZSL-10 8×8 APC",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "CA-BDE Main & Tac Command Vehicles"
+          "short_name": "ZSL-10 8×8 C2",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "CA-BDE Forward TAC Command Vehicles"
         }
       ]
     },
@@ -4555,21 +4555,13 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "auth_pct": 100,
       "bda_pct": 90,
       "notes": "High-speed 8×8 wheeled CAB leading rapid corridor marches through Alpha/Bravo/Granite passes (<=18° slope limit).",
-      "equipment": [
-        {
-          "vehicle_id": "ZSL_10",
-          "short_name": "ZSL-10 8×8 APC",
-          "qty_cur": 4,
-          "qty_auth": 4,
-          "role_note": "CAB Tac C2"
-        }
-      ]
+      "equipment": []
     },
     {
       "id": "CO_62_1_1_IFV",
       "parent_id": "CAB_62_1_MED",
       "name": "1/62-1 Medium Mechanized Infantry Co (ZBL-08)",
-      "short": "1/62-1 Med Co",
+      "short": "1/62-1 Med IFV Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4579,7 +4571,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 88,
-      "notes": "Advance guard 8×8 IFV company.",
+      "notes": "Advance guard 8×8 IFV company pushing center approach.",
       "equipment": [
         {
           "vehicle_id": "ZBL_08",
@@ -4590,7 +4582,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 4,
           "qty_auth": 4,
           "role_note": "Dismount Top-Attack ATGM"
@@ -4601,7 +4593,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_1_2_IFV",
       "parent_id": "CAB_62_1_MED",
       "name": "2/62-1 Medium Mechanized Infantry Co (ZBL-08)",
-      "short": "2/62-1 Med Co",
+      "short": "2/62-1 Med IFV Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4610,19 +4602,19 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 91,
-      "notes": "Center corridor fixing/assault 8×8 IFV company.",
+      "bda_pct": 90,
+      "notes": "Main body maneuver company keying flank suppression.",
       "equipment": [
         {
           "vehicle_id": "ZBL_08",
           "short_name": "ZBL-08 8×8 IFV",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "30mm + HJ-73D 8×8 IFVs"
+          "role_note": "Main Body 8×8 IFVs"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 4,
           "qty_auth": 4,
           "role_note": "Dismount Top-Attack ATGM"
@@ -4633,7 +4625,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_1_3_IFV",
       "parent_id": "CAB_62_1_MED",
       "name": "3/62-1 Medium Mechanized Co (ZBL-08 / ZSL-10)",
-      "short": "3/62-1 Med Co",
+      "short": "3/62-1 Med APC Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4643,29 +4635,29 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 92,
-      "notes": "Depth / flank exploitation 8×8 company.",
+      "notes": "Exploitation & pass-clearing wheeled company.",
       "equipment": [
         {
           "vehicle_id": "ZBL_08",
           "short_name": "ZBL-08 8×8 IFV",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "8×8 IFVs"
+          "role_note": "30mm 8×8 IFVs"
         },
         {
           "vehicle_id": "ZSL_10",
           "short_name": "ZSL-10 8×8 APC",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "10-Pax Assault Squad Carriers"
+          "role_note": "Assault Trench-Clearing APCs"
         }
       ]
     },
     {
       "id": "CO_62_1_ARM",
       "parent_id": "CAB_62_1_MED",
-      "name": "4/62-1 Medium CAB Direct-Fire Armor Co",
-      "short": "4/62-1 Armor Co",
+      "name": "4/62-1 Medium CAB Direct-Fire Armor Co (ZTQ-15)",
+      "short": "4/62-1 ZTQ-15 Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4675,53 +4667,265 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 90,
-      "notes": "105mm/125mm mobile direct-fire support for 8×8 companies.",
+      "notes": "Organic 105mm armored punch supporting 8×8 infantry.",
       "equipment": [
         {
           "vehicle_id": "ZTQ_15",
           "short_name": "ZTQ-15 Light Tank",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "105mm Direct Fire & GP105 ATGM"
+          "role_note": "105mm/GP105 Mobile Assault Armor"
         }
       ]
     },
     {
       "id": "BTY_62_1_FIRES",
       "parent_id": "CAB_62_1_MED",
-      "name": "62-1st CAB Gun-Mortar & Weapons Co (PLL-05 / HJ-12)",
+      "name": "62-1st CAB Gun-Mortar & Anti-Tank Weapons Co (PLL-05 / HJ-12E)",
       "short": "62-1 Fires/AT Co",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 94,
-      "notes": "Organic 9.5 km 120mm gun-mortars, MANPADS, and heavy ATGM platoon.",
+      "bda_pct": 92,
+      "notes": "Organic CAB 120mm 8×8 gun-mortar, HJ-12E top-attack ATGM & CH-901/FN-6 air-guard battery.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_1_PLL05",
+      "parent_id": "BTY_62_1_FIRES",
+      "name": "62-1st PLL-05 8×8 120mm Self-Propelled Gun-Mortar Platoon",
+      "short": "PLL-05 120mm Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Direct/indirect 120mm HE & GP120 precision mortar support (9.5km).",
       "equipment": [
         {
           "vehicle_id": "PLL_05",
-          "short_name": "PLL-05 120mm",
+          "short_name": "PLL-05 120mm SPM",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "120mm 6×6 SP Gun-Mortars"
-        },
+          "role_note": "8×8 Turreted 120mm Gun-Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_1_HJ12",
+      "parent_id": "BTY_62_1_FIRES",
+      "name": "62-1st CAB HJ-12E Fire-and-Forget Top-Attack ATGM Platoon",
+      "short": "HJ-12E ATGM Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "4km imaging-IR fire-and-forget anti-armor overwatch.",
+      "equipment": [
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "CAB ATGM Platoon"
+          "role_note": "CAB Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 AT Carrier",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "8×8 Missile Squad Carriers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_1_CUAS",
+      "parent_id": "BTY_62_1_FIRES",
+      "name": "62-1st CAB CH-901 Loitering Drone & FN-6 MANPADS Section",
+      "short": "CH-901 & FN-6 Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Immediate CAB air defense & over-the-hill loitering strike.",
+      "equipment": [
+        {
+          "vehicle_id": "CH_901",
+          "short_name": "CH-901 Loiter Drone",
+          "qty_cur": 12,
+          "qty_auth": 12,
+          "role_note": "CAB Tactical Loitering Swarm"
         },
         {
           "vehicle_id": "FN_6_TEAM",
           "short_name": "FN-6 MANPADS",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "CAB Air Defense Squads"
+          "role_note": "UV/IR Low-Altitude Air Guard"
+        }
+      ]
+    },
+    {
+      "id": "HQC_62_1",
+      "parent_id": "CAB_62_1_MED",
+      "name": "62-1st Medium CAB Headquarters & Combat Support Company",
+      "short": "62-1 HQ & Spt Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Organic CAB JY-17A mast-GSR scout platoon, FACS/ICP C2 node, assault breach/ARV & MV3 sustainment.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_1_GSR",
+      "parent_id": "HQC_62_1",
+      "name": "62-1st CAB JY-17A Mast-GSR & Wheeled Recon Platoon",
+      "short": "JY-17A GSR & Scout",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 90,
+      "notes": "15km vehicle/dismount GMTI radar screening 3-5km ahead of CAB vanguard.",
+      "equipment": [
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Mast GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "CAB Organic Mast Surveillance Radar"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Scout 4×4",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "CAB Point Recon Patrols"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_1_FACS",
+      "parent_id": "HQC_62_1",
+      "name": "62-1st CAB FACS/ICP Integrated Command & Fire-Control Node",
+      "short": "CAB FACS/ICP C2",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Digital battalion battle-management & automated artillery call-for-fire node.",
+      "equipment": [
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP Brain",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "CAB Digital C2 & Fires Link"
+        },
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 8×8 C2",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "CAB Main/TAC Command"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_1_BREACH",
+      "parent_id": "HQC_62_1",
+      "name": "62-1st CAB GSL-130 Breach & Type 654 Armored Recovery Section",
+      "short": "Breach & Type 654",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 90,
+      "notes": "Clears FASCAM/mine chokes & recovers disabled 8×8s out of pass throats.",
+      "equipment": [
+        {
+          "vehicle_id": "GSL_130",
+          "short_name": "GSL-130 Breacher",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Hasty Defile Minefield Breach"
+        },
+        {
+          "vehicle_id": "ARV_TYPE654",
+          "short_name": "Type 654 ARV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Armored Wrecker Recovery"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_1_CSS",
+      "parent_id": "HQC_62_1",
+      "name": "62-1st CAB MV3 Ammo/Fuel Sustainment & Forward Medical Section",
+      "short": "MV3 Sust & Med Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "FAW MV3/SX2306 combat trains & 8×8 armored CASEVAC.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "MV3 / SX2306 CSS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "CAB Fuel & Class V Trains"
+        },
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 Med APC",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Armored Casualty Evacuation"
         }
       ]
     },
@@ -4738,23 +4942,15 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 89,
-      "notes": "Balanced 2x Tank Co + 2x ZBD-04A Tracked IFV Co + PLZ-07 122mm battery capable of <=28° off-road maneuver.",
-      "equipment": [
-        {
-          "vehicle_id": "ZBD_04A",
-          "short_name": "ZBD-04A IFV",
-          "qty_cur": 3,
-          "qty_auth": 3,
-          "role_note": "Heavy CAB Command IFVs"
-        }
-      ]
+      "bda_pct": 92,
+      "notes": "Decisive tracked breakthrough CAB pairing 2x Tank Cos (ZTZ-99A/96B w/ JD-3 laser dazzler) and 2x ZBD-04A 100mm/30mm IFV Cos.",
+      "equipment": []
     },
     {
       "id": "CO_62_2_1_TK",
       "parent_id": "CAB_62_2_HVY",
       "name": "1/62-2 Heavy Tank Co (ZTZ-99A)",
-      "short": "1/62-2 Tank Co",
+      "short": "1/62-2 ZTZ-99A Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4763,15 +4959,15 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 86,
-      "notes": "Lead heavy armor breach overwatch.",
+      "bda_pct": 94,
+      "notes": "Spearhead heavy armor company leading decisive breach exploitation.",
       "equipment": [
         {
           "vehicle_id": "ZTZ_99A",
-          "short_name": "ZTZ-99A",
+          "short_name": "ZTZ-99A MBT",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "125mm MBT + JD-3 Laser Dazzler"
+          "role_note": "125mm + JD-3 Laser APS Spearhead"
         }
       ]
     },
@@ -4779,7 +4975,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_2_2_TK",
       "parent_id": "CAB_62_2_HVY",
       "name": "2/62-2 Heavy Tank Co (ZTZ-96B)",
-      "short": "2/62-2 Tank Co",
+      "short": "2/62-2 ZTZ-96B Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4789,14 +4985,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 90,
-      "notes": "Second armor company fixing valley flanks.",
+      "notes": "Second-wave heavy tank company providing 5km GP125 direct-fire overwatch.",
       "equipment": [
         {
           "vehicle_id": "ZTZ_96B",
-          "short_name": "ZTZ-96B",
+          "short_name": "ZTZ-96B MBT",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "125mm Modernized MBT"
+          "role_note": "125mm + GP125 Gun-Launched ATGM"
         }
       ]
     },
@@ -4804,7 +5000,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_2_3_IFV",
       "parent_id": "CAB_62_2_HVY",
       "name": "3/62-2 Heavy Mechanized Infantry Co (ZBD-04A)",
-      "short": "3/62-2 Hvy IFV",
+      "short": "3/62-2 ZBD-04A Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4813,22 +5009,22 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 88,
-      "notes": "Tracked IFV assault company with 4.5 km GP100 ATGMs.",
+      "bda_pct": 92,
+      "notes": "Tracked IFV assault company clearing defile shoulders.",
       "equipment": [
         {
           "vehicle_id": "ZBD_04A",
           "short_name": "ZBD-04A IFV",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "100mm + 30mm Tracked IFVs"
+          "role_note": "100mm Gun/ATGM + 30mm Tracked IFV"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "Dismount ATGM"
+          "role_note": "Dismounted Anti-Armor"
         }
       ]
     },
@@ -4836,7 +5032,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_2_4_IFV",
       "parent_id": "CAB_62_2_HVY",
       "name": "4/62-2 Heavy Mechanized Infantry Co (ZBD-04A)",
-      "short": "4/62-2 Hvy IFV",
+      "short": "4/62-2 ZBD-04A Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4845,54 +5041,273 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 91,
-      "notes": "Tracked IFV exploitation company.",
+      "bda_pct": 92,
+      "notes": "Follow-on tracked IFV company securing basin objectives.",
       "equipment": [
         {
           "vehicle_id": "ZBD_04A",
           "short_name": "ZBD-04A IFV",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "100mm + 30mm Tracked IFVs"
+          "role_note": "100mm Gun/ATGM + 30mm Tracked IFV"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "Dismount ATGM"
+          "role_note": "Dismounted Anti-Armor"
         }
       ]
     },
     {
       "id": "BTY_62_2_FIRES",
       "parent_id": "CAB_62_2_HVY",
-      "name": "62-2nd CAB Organic 122mm SPH & AT Co (PLZ-07)",
-      "short": "62-2 PLZ-07 Bty",
+      "name": "62-2nd CAB Tracked 122mm/120mm Fires & AT Co (PLZ-07 / PLZ-10)",
+      "short": "62-2 PLZ-07/10 Bty",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 93,
-      "notes": "Organic 9-gun PLZ-07 122mm tracked battery + FN-6 MANPADS.",
+      "bda_pct": 92,
+      "notes": "Tracked 122mm SPH & 120mm gun-mortar battery keeping pace with ZTZ-99A armor.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_2_PLZ07",
+      "parent_id": "BTY_62_2_FIRES",
+      "name": "62-2nd PLZ-07 122mm SPH & PLZ-10 120mm Gun-Mortar Platoon",
+      "short": "PLZ-07/10 SPH Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Responsive tracked indirect fires & ridge-crest white-phosphorus/HE suppression.",
       "equipment": [
         {
           "vehicle_id": "PLZ_07",
           "short_name": "PLZ-07 122mm SPH",
-          "qty_cur": 9,
-          "qty_auth": 9,
-          "role_note": "CAB Organic 122mm SPH (22 km)"
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Tracked 122mm Howitzers (22km)"
+        },
+        {
+          "vehicle_id": "SPM_PLZ10",
+          "short_name": "PLZ-10 120mm SPM",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tracked 120mm Turreted Gun-Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_2_HJ12",
+      "parent_id": "BTY_62_2_FIRES",
+      "name": "62-2nd CAB HJ-12E Top-Attack ATGM Platoon",
+      "short": "HJ-12E Heavy AT Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Flank-security anti-armor platoon mounted in ZBD-04A carriers.",
+      "equipment": [
+        {
+          "vehicle_id": "HJ_12_TEAM",
+          "short_name": "HJ-12E ATGM Team",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Top-Attack Flank Guard"
+        },
+        {
+          "vehicle_id": "ZBD_04A",
+          "short_name": "ZBD-04A Carrier",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Tracked ATGM Squad Carriers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_2_CUAS",
+      "parent_id": "BTY_62_2_FIRES",
+      "name": "62-2nd CAB CH-901 Loitering Strike & FN-6 MANPADS Section",
+      "short": "CH-901 & FN-6 Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Tracked column air-guard & counter-Javelin ridge hunter swarm.",
+      "equipment": [
+        {
+          "vehicle_id": "CH_901",
+          "short_name": "CH-901 Loiter Drone",
+          "qty_cur": 12,
+          "qty_auth": 12,
+          "role_note": "Ridge-Crest Hunter Swarm"
         },
         {
           "vehicle_id": "FN_6_TEAM",
           "short_name": "FN-6 MANPADS",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "SHORAD Teams"
+          "role_note": "Short-Range Air Defense"
+        }
+      ]
+    },
+    {
+      "id": "HQC_62_2",
+      "parent_id": "CAB_62_2_HVY",
+      "name": "62-2nd Heavy CAB Headquarters & Combat Support Company",
+      "short": "62-2 HQ & Spt Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Heavy CAB JY-17A mast-GSR scouts, FACS/ICP C2, heavy assault breachers & Type 654 ARVs.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_2_GSR",
+      "parent_id": "HQC_62_2",
+      "name": "62-2nd CAB Tracked Recon & JY-17A Mast-GSR Platoon",
+      "short": "JY-17A GSR & Scout",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Armored point recon & mast radar detecting Blue reverse-slope ambushes.",
+      "equipment": [
+        {
+          "vehicle_id": "ZBD_04A",
+          "short_name": "ZBD-04A Recon",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Armored Combat Recon"
+        },
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Mast GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "15km Moving-Target Radar"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_2_FACS",
+      "parent_id": "HQC_62_2",
+      "name": "62-2nd CAB FACS/ICP Tracked Command & Fire-Control Node",
+      "short": "CAB FACS/ICP C2",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Real-time Systems-Confrontation battle management & PCL-181 link.",
+      "equipment": [
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP Brain",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Heavy CAB Digital C2"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_2_BREACH",
+      "parent_id": "HQC_62_2",
+      "name": "62-2nd CAB GSL-130/GCZ-112 Breach & Type 654 Heavy ARV Section",
+      "short": "GSL-130 & Type 654",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 90,
+      "notes": "Punches through FASCAM/wire obstacles under armor & tows 55-ton ZTZ-99As.",
+      "equipment": [
+        {
+          "vehicle_id": "GSL_130",
+          "short_name": "GSL-130 Breacher",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Rocket-MICLIC & Mine Plow"
+        },
+        {
+          "vehicle_id": "ENG_GCZ112",
+          "short_name": "GCZ-112 CEV",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "Obstacle Clearing Dozer/Arm"
+        },
+        {
+          "vehicle_id": "ARV_TYPE654",
+          "short_name": "Type 654 Heavy ARV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "55t Tank Recovery Vehicle"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_2_CSS",
+      "parent_id": "HQC_62_2",
+      "name": "62-2nd CAB SX2306/MV3 Heavy Ammo/Fuel & Medical Section",
+      "short": "SX2306/MV3 CSS Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "125mm/100mm ammunition, bulk diesel & armored medical evacuation.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 / MV3 CSS",
+          "qty_cur": 8,
+          "qty_auth": 8,
+          "role_note": "Heavy Tank Fuel & Ammo Trains"
         }
       ]
     },
@@ -4910,22 +5325,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 94,
-      "notes": "High-relief crag infiltration CAB contesting >24–32° granite ridges (K-Bar, Patton, Granite shoulders) directly against 81st MBCT dismounts.",
-      "equipment": [
-        {
-          "vehicle_id": "CSK_181",
-          "short_name": "CSK-181 4×4",
-          "qty_cur": 4,
-          "qty_auth": 4,
-          "role_note": "Mountain CAB Tac C2"
-        }
-      ]
+      "notes": "High-angle crag infiltration CAB exploiting 18°–32° Tiefort/Brown/Goat trails to unhinge Blue ISV Javelin OPs.",
+      "equipment": []
     },
     {
       "id": "CO_62_3_1_MTN",
       "parent_id": "CAB_62_3_MTN",
       "name": "1/62-3 High-Mobility Mountain Rifle Co (CSK-181)",
-      "short": "1/62-3 Mtn Co",
+      "short": "1/62-3 Mtn Rifle Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4934,22 +5341,22 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 92,
-      "notes": "Northern crag-seam infiltration company.",
+      "bda_pct": 94,
+      "notes": "High-seam mountain assault company clearing Blue ridge OPs.",
       "equipment": [
         {
           "vehicle_id": "CSK_181",
           "short_name": "CSK-181 4×4",
           "qty_cur": 16,
           "qty_auth": 16,
-          "role_note": "4×4 Assault Trucks (<=24°)"
+          "role_note": "Armored 4×4 Mountain Tactical Veh"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "Crag Overwatch CLUs"
+          "role_note": "High-Crag Top-Attack Teams"
         }
       ]
     },
@@ -4957,7 +5364,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_3_2_MTN",
       "parent_id": "CAB_62_3_MTN",
       "name": "2/62-3 High-Mobility Mountain Rifle Co (CSK-181)",
-      "short": "2/62-3 Mtn Co",
+      "short": "2/62-3 Mtn Rifle Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4966,22 +5373,22 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 95,
-      "notes": "Central ridge infiltration & pass-rim clearing company.",
+      "bda_pct": 94,
+      "notes": "Flank-envelopment mountain company seizing pass shoulders.",
       "equipment": [
         {
           "vehicle_id": "CSK_181",
           "short_name": "CSK-181 4×4",
           "qty_cur": 16,
           "qty_auth": 16,
-          "role_note": "4×4 Assault Trucks (<=24°)"
+          "role_note": "Armored 4×4 Mountain Tactical Veh"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "Crag Overwatch CLUs"
+          "role_note": "High-Crag Top-Attack Teams"
         }
       ]
     },
@@ -4989,7 +5396,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_3_3_MTN",
       "parent_id": "CAB_62_3_MTN",
       "name": "3/62-3 Crag Infiltration & Loitering Co (CSK-181 / CH-901)",
-      "short": "3/62-3 Infil Co",
+      "short": "3/62-3 Crag Infil Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -4998,22 +5405,22 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 95,
-      "notes": "Flank seam infiltration with multi-tube CH-901 loitering strike canisters.",
+      "bda_pct": 96,
+      "notes": "Night dismounted/4×4 infiltration company pairing scouts with CH-901 swarms.",
       "equipment": [
         {
           "vehicle_id": "CSK_181",
           "short_name": "CSK-181 4×4",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "4×4 Tactical Vehicles"
+          "role_note": "Night Trail Infiltration 4×4"
         },
         {
           "vehicle_id": "CH_901",
           "short_name": "CH-901 Loiter Drone",
           "qty_cur": 18,
           "qty_auth": 18,
-          "role_note": "Tube-Launched Loitering Strike"
+          "role_note": "Canister-Launched Crag Swarm"
         }
       ]
     },
@@ -5030,25 +5437,42 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ATTACHED",
       "auth_pct": 100,
-      "bda_pct": 93,
-      "notes": "Hydropneumatic ZTQ-15 light tanks climbing <=32° mountain benches with 105mm & GP105 ATGM.",
+      "bda_pct": 92,
+      "notes": "High-power-to-weight ZTQ-15 tank company climbing steep saddles unreachable by MBTs.",
       "equipment": [
         {
           "vehicle_id": "ZTQ_15",
           "short_name": "ZTQ-15 Light Tank",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "105mm Mountain Light Tanks (<=32°)"
+          "role_note": "33t Hydropneumatic 105mm Mtn Tank"
         }
       ]
     },
     {
       "id": "BTY_62_3_WPN",
       "parent_id": "CAB_62_3_MTN",
-      "name": "62-3rd CAB Loitering Strike, ATGM & Air Defense Co",
-      "short": "62-3 Wpn/Drone Co",
+      "name": "62-3rd CAB Mountain Mortar, Loitering Strike & ATGM Co",
+      "short": "62-3 Fires/Drone Co",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "High-mobility 120mm mortar, CH-901 loitering swarm, HJ-12E & FN-6 mountain support.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_3_SPM",
+      "parent_id": "BTY_62_3_WPN",
+      "name": "62-3rd CAB High-Angle Mortar & CH-901 Loitering Munition Platoon",
+      "short": "PLL-05 & CH-901 Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
       "force_id": null,
       "branch": "FIRES",
       "role": "ENABLING",
@@ -5056,28 +5480,230 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 96,
-      "notes": "CSK-181 podded CH-901 loitering swarms, HJ-12 teams, and summit FN-6 MANPADS.",
+      "notes": "Suppresses reverse-slope Blue ISV hides with top-down loitering drones & 120mm mortars.",
       "equipment": [
+        {
+          "vehicle_id": "PLL_05",
+          "short_name": "PLL-05 120mm SPM",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "High-Angle Ridge Support"
+        },
         {
           "vehicle_id": "CH_901",
           "short_name": "CH-901 Loiter Drone",
           "qty_cur": 24,
           "qty_auth": 24,
-          "role_note": "CSK-181 Multi-Tube Pods"
-        },
+          "role_note": "24-Cell Canister Swarm"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_3_HJ12",
+      "parent_id": "BTY_62_3_WPN",
+      "name": "62-3rd CAB HJ-12E Mountain Anti-Tank Platoon",
+      "short": "HJ-12E Crag AT Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Man-portable imaging-IR ATGM teams dominating high saddles.",
+      "equipment": [
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E ATGM Team",
           "qty_cur": 6,
           "qty_auth": 6,
-          "role_note": "Heavy Ridge ATGM"
+          "role_note": "Pack-Portable 4km ATGM"
         },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 AT Carrier",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "4×4 Mountain Missile Carriers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_3_FN6",
+      "parent_id": "BTY_62_3_WPN",
+      "name": "62-3rd CAB Crag FN-6 MANPADS & ST-312 Outpost Radar Section",
+      "short": "FN-6 & ST-312 Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Denies Blue sUAS & rotary-wing access over mountain infiltration corridors.",
+      "equipment": [
         {
           "vehicle_id": "FN_6_TEAM",
           "short_name": "FN-6 MANPADS",
           "qty_cur": 8,
           "qty_auth": 8,
-          "role_note": "Summit Air Ambush"
+          "role_note": "Ridge-Top Air Defense"
+        },
+        {
+          "vehicle_id": "GSR_ST312",
+          "short_name": "Model ST-312 GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Portable Saddle Perimeter GSR"
+        }
+      ]
+    },
+    {
+      "id": "HQC_62_3",
+      "parent_id": "CAB_62_3_MTN",
+      "name": "62-3rd Mountain CAB Headquarters & Combat Support Company",
+      "short": "62-3 HQ & Spt Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Mountain CAB JY-17A/ST-312 GSR scouts, FACS/ICP C2, route-opening engineers & MV3 sustainment.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_3_GSR",
+      "parent_id": "HQC_62_3",
+      "name": "62-3rd CAB JY-17A Mast-GSR & CSK-181 Trail Recon Platoon",
+      "short": "JY-17A Mtn GSR Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Scans high-seam trails & dismounted Blue sniper/Javelin teams.",
+      "equipment": [
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Mast GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Mast/Tripod Crag GSR"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Recon 4×4",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Mountain Trail Scouts"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_3_FACS",
+      "parent_id": "HQC_62_3",
+      "name": "62-3rd CAB Mobile FACS/ICP Command & Relay Section",
+      "short": "CAB FACS/ICP C2",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Links mountain infiltration elements into brigade PCL-181/PHL-16 fire net.",
+      "equipment": [
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP Brain",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Mountain CAB C2 & Fires"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 C2 4×4",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "4×4 Command Vehicles"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_3_BREACH",
+      "parent_id": "HQC_62_3",
+      "name": "62-3rd CAB Mountain Obstacle Breach & Recovery Section",
+      "short": "Trail Engr & Recov",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Clears rock-drop/mine blocks on narrow goat trails & recovers ZTQ-15s.",
+      "equipment": [
+        {
+          "vehicle_id": "ENG_GCZ112",
+          "short_name": "GCZ-112 Engr Veh",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Trail Dozer & Rock Clearance"
+        },
+        {
+          "vehicle_id": "ARV_TYPE654",
+          "short_name": "Type 654 ARV",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "ZTQ-15 Light Tank Recovery"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_3_CSS",
+      "parent_id": "HQC_62_3",
+      "name": "62-3rd CAB MV3 6×6 High-Mobility Sustainment & Medical Section",
+      "short": "MV3 Sust & Med Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Off-road FAW MV3 6×6 ammo/water trains & 4×4 forward CASEVAC.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "FAW MV3 6×6 CSS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Mountain Fuel, Water & Ammo"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Med 4×4",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Trail CASEVAC"
         }
       ]
     },
@@ -5094,23 +5720,40 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 96,
-      "notes": "2nd-echelon exploitation & counterattack shock CAB (3x ZTZ-99A Tank Cos + 1x ZBD-04A IFV Co) committing once pass defenses rupture.",
-      "equipment": [
-        {
-          "vehicle_id": "ZTZ_99A",
-          "short_name": "ZTZ-99A",
-          "qty_cur": 2,
-          "qty_auth": 2,
-          "role_note": "CAB Command MBTs"
-        }
-      ]
+      "bda_pct": 95,
+      "notes": "2nd-echelon exploitation armor CAB (30x ZTZ-99A/96B MBTs + 14x ZBD-04A IFVs + PLZ-10/07 Fires) committed once defiles are breached.",
+      "equipment": []
     },
     {
       "id": "CO_62_4_1_TK",
       "parent_id": "CAB_62_4_ASSLT",
       "name": "1/62-4 Assault Heavy Tank Co (ZTZ-99A)",
-      "short": "1/62-4 ZTZ-99A",
+      "short": "1/62-4 ZTZ-99A Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "ARMOR",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Lead shock tank company driving deep toward central basin objectives.",
+      "equipment": [
+        {
+          "vehicle_id": "ZTZ_99A",
+          "short_name": "ZTZ-99A MBT",
+          "qty_cur": 10,
+          "qty_auth": 10,
+          "role_note": "125mm + JD-3 Active Laser Defense"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_4_2_TK",
+      "parent_id": "CAB_62_4_ASSLT",
+      "name": "2/62-4 Assault Heavy Tank Co (ZTZ-99A)",
+      "short": "2/62-4 ZTZ-99A Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -5120,39 +5763,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 95,
-      "notes": "Lead shock wedge ZTZ-99A company.",
+      "notes": "Wing assault tank company overwhelming hasty anti-armor lines.",
       "equipment": [
         {
           "vehicle_id": "ZTZ_99A",
-          "short_name": "ZTZ-99A",
+          "short_name": "ZTZ-99A MBT",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "125mm MBT + JD-3 Dazzler"
-        }
-      ]
-    },
-    {
-      "id": "CO_62_4_2_TK",
-      "parent_id": "CAB_62_4_ASSLT",
-      "name": "2/62-4 Assault Heavy Tank Co (ZTZ-99A)",
-      "short": "2/62-4 ZTZ-99A",
-      "faction": "OPFOR",
-      "echelon": "CO",
-      "force_id": null,
-      "branch": "ARMOR",
-      "role": "ACTION",
-      "wff": "MOVEMENT_MANEUVER",
-      "cmd_rel": "ORGANIC",
-      "auth_pct": 100,
-      "bda_pct": 96,
-      "notes": "Right-wing shock armor company.",
-      "equipment": [
-        {
-          "vehicle_id": "ZTZ_99A",
-          "short_name": "ZTZ-99A",
-          "qty_cur": 10,
-          "qty_auth": 10,
-          "role_note": "125mm MBT + JD-3 Dazzler"
+          "role_note": "125mm + ERA/APS Heavy Armor"
         }
       ]
     },
@@ -5160,7 +5778,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_4_3_TK",
       "parent_id": "CAB_62_4_ASSLT",
       "name": "3/62-4 Assault Tank Co (ZTZ-96B)",
-      "short": "3/62-4 ZTZ-96B",
+      "short": "3/62-4 ZTZ-96B Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -5169,15 +5787,15 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 97,
-      "notes": "Follow-on armor exploitation company.",
+      "bda_pct": 94,
+      "notes": "Exploitation reserve tank company.",
       "equipment": [
         {
           "vehicle_id": "ZTZ_96B",
-          "short_name": "ZTZ-96B",
+          "short_name": "ZTZ-96B MBT",
           "qty_cur": 10,
           "qty_auth": 10,
-          "role_note": "125mm Modernized MBT"
+          "role_note": "125mm Breakthrough Armor"
         }
       ]
     },
@@ -5185,7 +5803,7 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "id": "CO_62_4_4_IFV",
       "parent_id": "CAB_62_4_ASSLT",
       "name": "4/62-4 Armored Assault IFV Co (ZBD-04A)",
-      "short": "4/62-4 ZBD-04A",
+      "short": "4/62-4 ZBD-04A Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -5195,14 +5813,265 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 94,
-      "notes": "Intimate IFV flank protection & defile clearance for ZTZ-99A tanks.",
+      "notes": "Close-escort mechanized infantry stripping Blue Javelin teams off tank flanks.",
       "equipment": [
         {
           "vehicle_id": "ZBD_04A",
           "short_name": "ZBD-04A IFV",
           "qty_cur": 14,
           "qty_auth": 14,
-          "role_note": "100mm + 30mm Tracked IFVs"
+          "role_note": "Armored Infantry Escort IFVs"
+        }
+      ]
+    },
+    {
+      "id": "BTY_62_4_FIRES",
+      "parent_id": "CAB_62_4_ASSLT",
+      "name": "62-4th CAB Tracked Fires & Anti-Tank Co (PLZ-10 / PLZ-07)",
+      "short": "62-4 PLZ-10/07 Bty",
+      "faction": "OPFOR",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Organic tracked 120mm gun-mortar & 122mm SPH company delivering immediate smoke/HE ahead of ZTZ-99A shock.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_4_PLZ10",
+      "parent_id": "BTY_62_4_FIRES",
+      "name": "62-4th PLZ-10 120mm Gun-Mortar & PLZ-07 122mm SPH Platoon",
+      "short": "PLZ-10/07 Fires Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Rapid IR-obscurant smoke & high-explosive suppression on Blue AT positions.",
+      "equipment": [
+        {
+          "vehicle_id": "SPM_PLZ10",
+          "short_name": "PLZ-10 120mm SPM",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Tracked 120mm Gun-Mortars"
+        },
+        {
+          "vehicle_id": "PLZ_07",
+          "short_name": "PLZ-07 122mm SPH",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tracked 122mm Assault Howitzers"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_4_HJ12",
+      "parent_id": "BTY_62_4_FIRES",
+      "name": "62-4th CAB HJ-12E Flank-Guard ATGM Platoon",
+      "short": "HJ-12E Heavy AT Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Screens exposed armor flanks during high-tempo basin breakout.",
+      "equipment": [
+        {
+          "vehicle_id": "HJ_12_TEAM",
+          "short_name": "HJ-12E ATGM Team",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Flank Counter-Armor Teams"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_4_CUAS",
+      "parent_id": "BTY_62_4_FIRES",
+      "name": "62-4th CAB CH-901 Loitering Drone & FN-6 MANPADS Section",
+      "short": "CH-901 & FN-6 Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Armor-column C-UAS/MANPADS umbrella & forward hunter drones.",
+      "equipment": [
+        {
+          "vehicle_id": "CH_901",
+          "short_name": "CH-901 Loiter Drone",
+          "qty_cur": 12,
+          "qty_auth": 12,
+          "role_note": "Breakout Hunter Swarm"
+        },
+        {
+          "vehicle_id": "FN_6_TEAM",
+          "short_name": "FN-6 MANPADS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Armor Column MANPADS"
+        }
+      ]
+    },
+    {
+      "id": "HQC_62_4",
+      "parent_id": "CAB_62_4_ASSLT",
+      "name": "62-4th Assault CAB Headquarters & Combat Support Company",
+      "short": "62-4 HQ & Spt Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Assault CAB JY-17A mast-GSR scouts, FACS/ICP C2, heavy assault breachers/bridges & Type 654 ARVs.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_4_GSR",
+      "parent_id": "HQC_62_4",
+      "name": "62-4th CAB ZBD-04A Recon & JY-17A Mast-GSR Platoon",
+      "short": "JY-17A Armored Sct",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Armored route/ambush reconnaissance ahead of ZTZ-99A tank companies.",
+      "equipment": [
+        {
+          "vehicle_id": "ZBD_04A",
+          "short_name": "ZBD-04A Recon",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tracked Armored Scouts"
+        },
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Mast GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Armored Mast GSR"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_4_FACS",
+      "parent_id": "HQC_62_4",
+      "name": "62-4th CAB FACS/ICP Armored Command & Fire-Control Node",
+      "short": "CAB FACS/ICP C2",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Armored digital battle-management & dynamic fires coordination.",
+      "equipment": [
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP Brain",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Assault CAB Digital C2"
+        },
+        {
+          "vehicle_id": "ZTZ_99A",
+          "short_name": "ZTZ-99A Cmd Tank",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "CAB Commander/XO Tanks"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_4_BREACH",
+      "parent_id": "HQC_62_4",
+      "name": "62-4th CAB GSL-130/GZM-003 Breach & Type 654 Heavy ARV Section",
+      "short": "GSL-130 & Type 654",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Clears minefields, spans anti-tank ditches with GZM-003 bridge & recovers ZTZ-99As.",
+      "equipment": [
+        {
+          "vehicle_id": "GSL_130",
+          "short_name": "GSL-130 Breacher",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Heavy Assault Mine Breacher"
+        },
+        {
+          "vehicle_id": "BRG_GZM003",
+          "short_name": "GZM-003 AVLB",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "Tracked Assault Bridge"
+        },
+        {
+          "vehicle_id": "ARV_TYPE654",
+          "short_name": "Type 654 Heavy ARV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Heavy MBT Recovery Section"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_4_CSS",
+      "parent_id": "HQC_62_4",
+      "name": "62-4th CAB SX2306 Heavy Fuel/125mm Ammo & Medical Section",
+      "short": "SX2306/MV3 CSS Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "High-volume bulk fuel & 125mm APFSDS/GP125 resupply.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 / MV3 CSS",
+          "qty_cur": 8,
+          "qty_auth": 8,
+          "role_note": "Heavy Armor Refuel & Rearm"
         }
       ]
     },
@@ -5219,79 +6088,15 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "INTELLIGENCE",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 88,
-      "notes": "Operates 12–25 km ahead of CA-BDE main body fusing ASN-209 UAS, CSK-181 armored scouts, and stay-behind mountain laser FOs.",
+      "bda_pct": 92,
+      "notes": "Multi-domain ISR battalion fusing armored scouts, JY-17A/BS-903A ground radars, ASN-209/BZK-005/CH-901 UAS & deep crag LRS.",
       "equipment": []
     },
     {
       "id": "CO_62_REC_VEH",
       "parent_id": "BN_62_RECON",
-      "name": "1/62 Armored & High-Mobility Scout Co (ZBL-08 / CSK-181)",
-      "short": "1/62 Scout Co",
-      "faction": "OPFOR",
-      "echelon": "CO",
-      "force_id": null,
-      "branch": "RECON_ISR",
-      "role": "ENABLING",
-      "wff": "INTELLIGENCE",
-      "cmd_rel": "ORGANIC",
-      "auth_pct": 100,
-      "bda_pct": 85,
-      "notes": "3-axis mounted reconnaissance screen stripping Blue MFRC pickets.",
-      "equipment": [
-        {
-          "vehicle_id": "CSK_181",
-          "short_name": "CSK-181 4×4",
-          "qty_cur": 12,
-          "qty_auth": 12,
-          "role_note": "EO/GSR Mast Recon 4×4s"
-        },
-        {
-          "vehicle_id": "ZBL_08",
-          "short_name": "ZBL-08 8×8 IFV",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "Heavy Recon Escort"
-        }
-      ]
-    },
-    {
-      "id": "CO_62_REC_UAS",
-      "parent_id": "BN_62_RECON",
-      "name": "2/62 Tactical UAS & Loitering Strike Co (ASN-209 / CH-901)",
-      "short": "2/62 UAS/Strike",
-      "faction": "OPFOR",
-      "echelon": "CO",
-      "force_id": null,
-      "branch": "UAS",
-      "role": "ENABLING",
-      "wff": "INTELLIGENCE",
-      "cmd_rel": "ORGANIC",
-      "auth_pct": 100,
-      "bda_pct": 92,
-      "notes": "Persistent 10-hour ASN-209 orbits cueing GP155 precision fires & CH-901 hunter-killer swarms.",
-      "equipment": [
-        {
-          "vehicle_id": "ASN_209",
-          "short_name": "ASN-209 ISR UAS",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "Brigade 50 km ISR & Laser UAS"
-        },
-        {
-          "vehicle_id": "CH_901",
-          "short_name": "CH-901 Loiter Drone",
-          "qty_cur": 24,
-          "qty_auth": 24,
-          "role_note": "Hunter-Killer Loitering Canisters"
-        }
-      ]
-    },
-    {
-      "id": "CO_62_REC_LRS",
-      "parent_id": "BN_62_RECON",
-      "name": "3/62 Deep Crag Special Recon & Laser FO Co",
-      "short": "3/62 Deep LRS",
+      "name": "1/62 Armored & High-Mobility Scout Co (ZBD-04A / ZBL-08)",
+      "short": "1/62 Armed Scout Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -5301,35 +6106,324 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 90,
-      "notes": "Inserts stay-behind 3-man laser designator & FN-6 teams onto Crash Hill, Granite Peak, and Tiefort.",
+      "notes": "Aggressive mounted reconnaissance probing pass throats & forcing Blue ATGM unmasking.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_REC_ZBD",
+      "parent_id": "CO_62_REC_VEH",
+      "name": "1/62 Tracked Heavy Armed Reconnaissance Platoon (ZBD-04A)",
+      "short": "ZBD-04A Recon Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 90,
+      "notes": "Tracked EO/thermal combat recon probing central defiles.",
+      "equipment": [
+        {
+          "vehicle_id": "ZBD_04A",
+          "short_name": "ZBD-04A Recon IFV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Tracked Armed Recon"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_REC_ZBL",
+      "parent_id": "CO_62_REC_VEH",
+      "name": "1/62 Wheeled 8×8 & CSK-181 Fast Scout Platoon",
+      "short": "ZBL-08 8x8 Sct Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 90,
+      "notes": "High-speed desert wash & lateral MSR reconnaissance.",
+      "equipment": [
+        {
+          "vehicle_id": "ZBL_08",
+          "short_name": "ZBL-08 8×8 Scout",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Wheeled Armored Scouts"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 4×4 Scout",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Light Fast Recon Patrols"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_REC_GSR",
+      "parent_id": "BN_62_RECON",
+      "name": "2/62 Technical Sensor & Ground Surveillance Radar Co (JY-17A / BS-903A)",
+      "short": "2/62 Tech GSR Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "All-weather millimeter/Ku-band GMTI radar company sweeping Fort Irwin basins & pass approaches out to 25km.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_JY17A",
+      "parent_id": "CO_62_REC_GSR",
+      "name": "2/62 JY-17A Tactical Mast & Tripod Ground Surveillance Radar Plt",
+      "short": "JY-17A Mast-GSR Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Detects low-signature M1301 ISV movement & dismounted Javelin teams at 8–15km.",
+      "equipment": [
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Mast GSR",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Mast/Tripod GMTI Radars"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 GSR Carrier",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "4×4 Radar Prime Movers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_BS903A",
+      "parent_id": "CO_62_REC_GSR",
+      "name": "2/62 BS-903A Long-Range Basin Ground Surveillance Radar Section",
+      "short": "BS-903A Basin GSR",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "25km wide-sector basin surveillance cueing PCL-181 & PHL-16 fire strikes.",
+      "equipment": [
+        {
+          "vehicle_id": "GSR_BS903A",
+          "short_name": "BS-903A Basin GSR",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "25km Wide-Basin GMTI Radars"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_REC_UAS",
+      "parent_id": "BN_62_RECON",
+      "name": "3/62 UAS Recon-Strike & Relay Co (ASN-209 / BZK-005 / CH-901)",
+      "short": "3/62 UAS Recon Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Brigade aerial ISR-strike complex providing continuous NAI overwatch, comms relay & instant loitering attack.",
+      "equipment": []
+    },
+    {
+      "id": "FLT_62_ASN209",
+      "parent_id": "CO_62_REC_UAS",
+      "name": "3/62 ASN-209 Medium-Endurance GMTI & Target-Cueing UAS Flight",
+      "short": "ASN-209 GMTI Flt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "200km/10hr EO/IR/GMTI sensor-to-shooter link direct to 62nd Arty FACS/ICP.",
+      "equipment": [
+        {
+          "vehicle_id": "ASN_209",
+          "short_name": "ASN-209 ISR UAS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Brigade Target-Cueing UAS"
+        }
+      ]
+    },
+    {
+      "id": "FLT_62_BZK005",
+      "parent_id": "CO_62_REC_UAS",
+      "name": "3/62 BZK-005 / BZK-007 Long-Endurance ISR & Comms-Relay Flight",
+      "short": "BZK-005 Relay Flt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "High-altitude over-the-ridge datalink relay & deep BSA/PAA hunter.",
+      "equipment": [
+        {
+          "vehicle_id": "UAS_BZK005",
+          "short_name": "BZK-005 / BZK-007",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Long-Endurance ISR & Relay"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_REC_CH901",
+      "parent_id": "CO_62_REC_UAS",
+      "name": "3/62 CH-901 Tube-Launched Loitering Scout-Strike Section",
+      "short": "CH-901 Loiter Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Immediate top-attack destruction of time-sensitive Blue radars, FDCs & CLUs.",
+      "equipment": [
+        {
+          "vehicle_id": "CH_901",
+          "short_name": "CH-901 Loiter Drone",
+          "qty_cur": 24,
+          "qty_auth": 24,
+          "role_note": "Hunter-Killer Loitering Swarm"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Launcher",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "4×4 Multi-Tube Launchers"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_REC_LRS",
+      "parent_id": "BN_62_RECON",
+      "name": "4/62 Deep Crag Special Recon, Foot-OP Radar & Laser FO Co",
+      "short": "4/62 Deep Crag LRS",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Infiltrates decisive key terrain peaks at night with ST-312 perimeter radars & GP155 laser designators.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_62_ST312",
+      "parent_id": "CO_62_REC_LRS",
+      "name": "4/62 Model ST-312 Crag Foot-OP & Saddle Surveillance Radar Sec",
+      "short": "ST-312 Crag OP GSR",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Man-packed tripod radars watching dead-space trails & Blue ISV night infiltrations.",
+      "equipment": [
+        {
+          "vehicle_id": "GSR_ST312",
+          "short_name": "Model ST-312 GSR",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Foot-OP Crag GSRs"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_CSK_LRS",
+      "parent_id": "CO_62_REC_LRS",
+      "name": "4/62 CSK-181 Deep Infiltration Scout & GP155 Laser FO Teams",
+      "short": "CSK-181 Infil Teams",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Designates Blue CPs/defiles for GP155 laser-guided 155mm & AFT-10 NLOS strikes.",
       "equipment": [
         {
           "vehicle_id": "CSK_181",
-          "short_name": "CSK-181 4×4",
+          "short_name": "CSK-181 LRS 4×4",
           "qty_cur": 8,
           "qty_auth": 8,
-          "role_note": "Night Infiltration 4×4s"
+          "role_note": "Deep Infiltration Scouts"
         },
         {
           "vehicle_id": "HJ_12_TEAM",
-          "short_name": "HJ-12 ATGM Team",
+          "short_name": "HJ-12E Ambush Team",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "CSOP Overwatch"
+          "role_note": "MSR Interdiction ATGM"
         },
         {
           "vehicle_id": "FN_6_TEAM",
-          "short_name": "FN-6 MANPADS",
+          "short_name": "FN-6 LRS Air Guard",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "Summit Air Ambush"
+          "role_note": "Counter-TUAS MANPADS"
         }
       ]
     },
     {
       "id": "BN_62_ARTY",
       "parent_id": "BDE_62_CABDE",
-      "name": "62nd Artillery Battalion (+) (PCL-181 / PLZ-05 / PHL-11 / AFT-10)",
+      "name": "62nd Artillery Battalion (+) (PCL-181 / PLZ-05 / PHL-11/16 / AFT-10)",
       "short": "62nd Arty BN (+)",
       "faction": "OPFOR",
       "echelon": "BN",
@@ -5340,24 +6434,129 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 94,
-      "notes": "Brigade Reconnaissance-Strike fires hub reinforced by 78th Group Army PHL-16 precision MRL detachment.",
+      "notes": "Dispersed Firepower Strike Group executing <55s shoot-and-scoot across 3-platoon wadi sub-hides with BL-904/SLC-2 CBR & FACS/ICP digital fire control.",
+      "equipment": []
+    },
+    {
+      "id": "BTY_62_TA_CBR",
+      "parent_id": "BN_62_ARTY",
+      "name": "62nd Target Acquisition, Met, Counter-Battery & Anti-Radar Battery",
+      "short": "62nd TA & CBR Bty",
+      "faction": "OPFOR",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Sensor-shooter brain of 62nd Arty BN (+): BL-904 & SLC-2 counter-battery radars, 702D Met, FACS/ICP FDC & ASN-301 anti-radiation swarm.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_62_BL904_SLC2",
+      "parent_id": "BTY_62_TA_CBR",
+      "name": "62nd BL-904 & SLC-2 Phased-Array Counter-Battery Radar Section",
+      "short": "BL-904 & SLC-2 CBR",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Tracks Blue M777A2 & M120 trajectories out to 50km for sub-90s counterfire.",
       "equipment": [
         {
           "vehicle_id": "BL_904_RADAR",
           "short_name": "BL-904 CB Radar",
           "qty_cur": 2,
           "qty_auth": 2,
-          "role_note": "35 km Counter-Battery Acquisition"
+          "role_note": "Brigade Counter-Battery Radars"
+        },
+        {
+          "vehicle_id": "CBR_SLC2",
+          "short_name": "SLC-2 Deep CBR",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "50km AESA Counter-Battery Radar"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_702D_FACS",
+      "parent_id": "BTY_62_TA_CBR",
+      "name": "62nd 702D Met Radar & FACS/ICP Battalion Fire-Control Section",
+      "short": "702D Met & FACS FDC",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "C2",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Automated ballistic wind correction & digital fire distribution across dispersed PAAs.",
+      "equipment": [
+        {
+          "vehicle_id": "MET_702D",
+          "short_name": "702D Met Radar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Artillery Meteorological Profiling"
+        },
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP FDC",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Automated Arty Fire-Control Brain"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_ASN301",
+      "parent_id": "BTY_62_TA_CBR",
+      "name": "62nd ASN-301 Anti-Radiation & CH-901 Counter-Radar Swarm Platoon",
+      "short": "ASN-301 ARM Swarm",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Loiters over Blue PAAs waiting for AN/TPQ-53 or TOC RF emissions to home in passively.",
+      "equipment": [
+        {
+          "vehicle_id": "ASN_301",
+          "short_name": "ASN-301 Anti-Radar",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "RF-Homing SEAD Loitering Drones"
+        },
+        {
+          "vehicle_id": "CH_901",
+          "short_name": "CH-901 Loiter Drone",
+          "qty_cur": 12,
+          "qty_auth": 12,
+          "role_note": "Counter-Battery Hunter Swarm"
         }
       ]
     },
     {
       "id": "BTY_62_PCL181",
       "parent_id": "BN_62_ARTY",
-      "name": "1/62 & 2/62 155mm Truck Howitzer Batteries (PCL-181)",
-      "short": "1-2/62 PCL-181",
+      "name": "1/62 & 2/62 155mm Truck Howitzer Batteries (18x PCL-181)",
+      "short": "1-2/62 PCL-181 Bty",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
@@ -5365,24 +6564,98 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 94,
-      "notes": "Dispersed 52-caliber 155mm 6×6 batteries (<55s shoot-and-scoot, 40 km ERFB-BB).",
+      "notes": "52-caliber 155mm 6×6 truck howitzers (40km ERFB-BB / GP155 laser) dispersed in 3 wadi sub-hides (<55s scoot).",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_PCL_1",
+      "parent_id": "BTY_62_PCL181",
+      "name": "1st PCL-181 Dispersed Wadi Sub-Hide Platoon (<55s Scoot)",
+      "short": "1st Wadi Sub-Hide",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "6x PCL-181 firing 3-round burst & displacing within 55 seconds.",
       "equipment": [
         {
           "vehicle_id": "PCL_181",
           "short_name": "PCL-181 155mm",
-          "qty_cur": 18,
-          "qty_auth": 18,
-          "role_note": "155mm/52-Cal 6×6 Truck SPH"
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Sub-Hide A 155mm Truck SPH"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_PCL_2",
+      "parent_id": "BTY_62_PCL181",
+      "name": "2nd PCL-181 Dispersed Wadi Sub-Hide Platoon (<55s Scoot)",
+      "short": "2nd Wadi Sub-Hide",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "800–1,400m lateral dispersion defeating single-aimpoint Blue counterfire.",
+      "equipment": [
+        {
+          "vehicle_id": "PCL_181",
+          "short_name": "PCL-181 155mm",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Sub-Hide B 155mm Truck SPH"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_PCL_3",
+      "parent_id": "BTY_62_PCL181",
+      "name": "3rd PCL-181 Dispersed Wadi Sub-Hide & FACS FDC Platoon (<55s Scoot)",
+      "short": "3rd Wadi Sub-Hide",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Precision GP155 laser-guided anti-OP/counter-armor fire platoon.",
+      "equipment": [
+        {
+          "vehicle_id": "PCL_181",
+          "short_name": "PCL-181 155mm",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Sub-Hide C 155mm Truck SPH"
+        },
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS Battery FDC",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Shoot-Scoot Digital Fire Control"
         }
       ]
     },
     {
       "id": "BTY_62_PLZ05",
       "parent_id": "BN_62_ARTY",
-      "name": "3/62 Heavy Tracked 155mm SPH Battery [DS] (PLZ-05)",
-      "short": "3/62 PLZ-05 Bty",
+      "name": "3/62 Heavy Tracked 155mm SPH Battery [DS] (9x PLZ-05)",
+      "short": "3/62 PLZ-05 Bty [DS]",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
@@ -5390,78 +6663,243 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ATTACHED",
       "auth_pct": 100,
       "bda_pct": 95,
-      "notes": "Tracked 155mm/52-caliber battery supporting Heavy & Assault CAB axes.",
+      "notes": "Armored 52-caliber 155mm tracked SPH battery reinforcing heavy breakthrough axis.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_PLZ05_GUNS",
+      "parent_id": "BTY_62_PLZ05",
+      "name": "3/62 PLZ-05 Tracked 155mm Self-Propelled Howitzer Platoons",
+      "short": "PLZ-05 155mm Plts",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "8–10 rd/min autoloaded 155mm MRSI salvos up to 50km (WS-35/ERFB-BB).",
       "equipment": [
         {
           "vehicle_id": "PLZ_05",
           "short_name": "PLZ-05 155mm SPH",
           "qty_cur": 9,
           "qty_auth": 9,
-          "role_note": "Tracked 155mm/52-Cal SPH (39 km)"
+          "role_note": "Tracked Armored 155mm SPH"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_PLZ05_AMMO",
+      "parent_id": "BTY_62_PLZ05",
+      "name": "3/62 SX2306 Automated Ammo Resupply & FACS FDC Section",
+      "short": "SX2306 Transloader",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "High-speed 155mm magazine reload vehicles & battery digital FDC.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 Ammo Truck",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "155mm Automated Transloaders"
+        },
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS Battery FDC",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "PLZ-05 Digital Fire Control"
         }
       ]
     },
     {
       "id": "BTY_62_PHL11_16",
       "parent_id": "BN_62_ARTY",
-      "name": "4/62 Modular MRL & 78th GA Precision Rocket Det (PHL-11 / PHL-16)",
-      "short": "4/62 MRL & PHL-16",
+      "name": "4/62 Modular MRL & Precision Rocket Battery (PHL-11 / PHL-16)",
+      "short": "4/62 PHL-11/16 Bty",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
       "force_id": null,
-      "branch": "ARTILLERY",
+      "branch": "MRL",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 96,
-      "notes": "Massed 122mm area saturation (30 km) + 370mm/300mm deep precision strikes (70 km).",
+      "notes": "Delivers area saturation on defile shoulders (PHL-11 122mm) and 150km precision counterfire/CP strikes (PHL-16 370mm).",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_PHL11",
+      "parent_id": "BTY_62_PHL11_16",
+      "name": "4/62 PHL-11 Modular 122mm Box-Pod Rocket Platoon",
+      "short": "PHL-11 122mm Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MRL",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "40-tube 122mm modular pods saturating suspected Blue Javelin/ISV reverse slopes (40km).",
       "equipment": [
         {
           "vehicle_id": "PHL_11",
           "short_name": "PHL-11 122mm MRL",
           "qty_cur": 9,
           "qty_auth": 9,
-          "role_note": "40-Tube 122mm Modular MRL"
-        },
+          "role_note": "Modular 122mm Rocket Launchers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_PHL16_DS",
+      "parent_id": "BTY_62_PHL11_16",
+      "name": "78th GA PHL-16 370mm Guided Rocket Forward Slice [Attached]",
+      "short": "PHL-16 370mm [ATT]",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MRL",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "CEP <10m 370mm precision rockets reserved for Blue TOC, BSA & Q-53 counter-battery kills.",
+      "equipment": [
         {
           "vehicle_id": "PHL_16",
           "short_name": "PHL-16 Guided MRL",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "78th GA 370mm/300mm Precision MRL [DS]"
+          "role_note": "370mm Precision Strike Launchers"
+        },
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 Pod Loader",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "8×8 Crane Reload Vehicles"
         }
       ]
     },
     {
       "id": "CO_62_AFT10",
       "parent_id": "BN_62_ARTY",
-      "name": "62nd CA-BDE Heavy NLOS Anti-Tank Missile Co (AFT-10)",
-      "short": "62nd AFT-10 Co",
+      "name": "62nd CA-BDE Heavy NLOS Anti-Tank Missile Co (9x AFT-10)",
+      "short": "62nd AFT-10 NLOS Co",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
       "branch": "ATGM",
-      "role": "ENABLING",
+      "role": "ACTION",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 93,
-      "notes": "Brigade anti-armor reserve firing 10 km fiber-optic HJ-10 missiles from full ridge defilade.",
+      "bda_pct": 96,
+      "notes": "Fires 10km fiber-optic man-in-the-loop missiles from full reverse-slope defilade pockets immune to direct LOS return fire.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_AFT10_1",
+      "parent_id": "CO_62_AFT10",
+      "name": "1st Reverse-Slope 10km Fiber-Optic AFT-10 Platoon",
+      "short": "1st AFT-10 NLOS Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Covers central & western defile exits from hidden wadi pockets 4–8km back.",
       "equipment": [
         {
           "vehicle_id": "AFT_10",
           "short_name": "AFT-10 NLOS ATGM",
-          "qty_cur": 9,
-          "qty_auth": 9,
-          "role_note": "8-Cell 10 km Fiber-Optic ATGM Carriers"
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "8-Cell 10km Fiber-Optic ATGM"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_AFT10_2",
+      "parent_id": "CO_62_AFT10",
+      "name": "2nd Reverse-Slope 10km Fiber-Optic AFT-10 Platoon",
+      "short": "2nd AFT-10 NLOS Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Hunts Blue mobile reserves, M777 prime movers & LRAS3 scout vehicles.",
+      "equipment": [
+        {
+          "vehicle_id": "AFT_10",
+          "short_name": "AFT-10 NLOS ATGM",
+          "qty_cur": 5,
+          "qty_auth": 5,
+          "role_note": "8-Cell 10km Fiber-Optic ATGM"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_AFT10_EO",
+      "parent_id": "CO_62_AFT10",
+      "name": "62nd AFT-10 High-Crag EO/GSR Target Cueing Section",
+      "short": "Crag EO Spotter Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "RECON_ISR",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Feeds pre-launch grid cues to defilade AFT-10 gunner consoles.",
+      "equipment": [
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Spotter",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Forward Cueing Patrol"
+        },
+        {
+          "vehicle_id": "GSR_JY17A",
+          "short_name": "JY-17A Cueing GSR",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Moving-Target Pre-Cue Radar"
         }
       ]
     },
     {
       "id": "BN_62_ADA",
       "parent_id": "BDE_62_CABDE",
-      "name": "62nd Air Defense Battalion (HQ-17A / PGZ-09 / HQ-16FE)",
+      "name": "62nd Air Defense Battalion (HQ-17A / PGZ-09 / HQ-16FE / YLC-48)",
       "short": "62nd AD BN",
       "faction": "OPFOR",
       "echelon": "BN",
@@ -5471,17 +6909,158 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "PROTECTION",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 93,
-      "notes": "Layered mobile C-UAS & SHORAD shield tied into 78th Group Army HQ-16FE medium-range IADS.",
+      "bda_pct": 94,
+      "notes": "Layered mobile IADS umbrella moving immediately behind lead CABs to deny Blue CAS, Apache, Switchblade-600 & Ghost-X sUAS.",
       "equipment": []
+    },
+    {
+      "id": "BTY_62_ADA_C2",
+      "parent_id": "BN_62_ADA",
+      "name": "62nd Air Defense Radar, C2 & Medium SAM Battery (YLC-48 / HQ-16FE)",
+      "short": "62nd AD Radar & C2",
+      "faction": "OPFOR",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Integrates YLC-48 360° low-altitude C-UAS radars with attached 78th GA HQ-16FE 40km medium SAM slice.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_YLC48",
+      "parent_id": "BTY_62_ADA_C2",
+      "name": "62nd YLC-48 360° Low-Altitude & Counter-UAS Phased-Array Radar Plt",
+      "short": "YLC-48 C-UAS Radar",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Detects low-RCS Blue Switchblade-600, Puma & Ghost-X sUAS hugging ridge crests.",
+      "equipment": [
+        {
+          "vehicle_id": "CBR_YLC48",
+          "short_name": "YLC-48 C-UAS Radar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "360° Low-Alt / C-UAS AESA Radars"
+        },
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "OPAA IADS C2 Veh",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Brigade Air-Defense Fire C2"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_HQ16FE_DS",
+      "parent_id": "BTY_62_ADA_C2",
+      "name": "78th GA HQ-16FE Medium-Range Vertical-Launch SAM Slice [DS]",
+      "short": "HQ-16FE SAM [DS]",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "DS",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "40–70km medium-altitude SAM umbrella forcing Blue fixed/rotary-wing aircraft to nap-of-the-earth.",
+      "equipment": [
+        {
+          "vehicle_id": "HQ_16FE",
+          "short_name": "HQ-16FE Med SAM",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "6-Cell Vertical-Launch SAM"
+        }
+      ]
     },
     {
       "id": "BTY_62_HQ17A",
       "parent_id": "BN_62_ADA",
-      "name": "1/62 Mobile SHORAD SAM Battery (HQ-17A)",
+      "name": "1/62 Mobile SHORAD SAM Battery (8x HQ-17A)",
       "short": "1/62 HQ-17A Bty",
       "faction": "OPFOR",
-      "echelon": "CO",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "6×6 wheeled fire-on-the-move SHORAD (15km) escorting 62-1 & 62-2 CABs and 62nd Arty PAAs.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_HQ17A_1",
+      "parent_id": "BTY_62_HQ17A",
+      "name": "1st HQ-17A Wheeled Shoot-on-Move SHORAD Platoon",
+      "short": "1st HQ-17A SAM Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Escorts lead CAB maneuver columns & breach sites.",
+      "equipment": [
+        {
+          "vehicle_id": "HQ_17A",
+          "short_name": "HQ-17A SHORAD",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "15km Mobile SHORAD TELARs"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_HQ17A_2",
+      "parent_id": "BTY_62_HQ17A",
+      "name": "2nd HQ-17A PAA & Command-Node SHORAD Platoon",
+      "short": "2nd HQ-17A SAM Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Intercepts PGM/loitering munitions over PCL-181 PAAs & brigade ICP.",
+      "equipment": [
+        {
+          "vehicle_id": "HQ_17A",
+          "short_name": "HQ-17A SHORAD",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "15km Mobile SHORAD TELARs"
+        }
+      ]
+    },
+    {
+      "id": "BTY_62_PGZ09",
+      "parent_id": "BN_62_ADA",
+      "name": "2/62 Twin-35mm AHEAD C-UAS SPAAG Battery (8x PGZ-09)",
+      "short": "2/62 PGZ-09 Bty",
+      "faction": "OPFOR",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "AIR_DEFENSE",
       "role": "ENABLING",
@@ -5489,29 +7068,64 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 92,
-      "notes": "Fire-on-the-move 15 km SHORAD escorting lead CABs & artillery PAAs.",
+      "notes": "Tracked twin-35mm programmable airburst SPAAGs shredding Blue sUAS & loitering munitions out to 4km.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_PGZ09_1",
+      "parent_id": "BTY_62_PGZ09",
+      "name": "1st PGZ-09 Twin-35mm AHEAD Airburst SPAAG Platoon",
+      "short": "1st PGZ-09 35mm Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Escorts tracked 62-2 Heavy & 62-4 Assault CABs through defiles.",
       "equipment": [
         {
-          "vehicle_id": "HQ_17A",
-          "short_name": "HQ-17A SHORAD",
-          "qty_cur": 8,
-          "qty_auth": 8,
-          "role_note": "15 km Fire-on-Move SHORAD TELARs"
-        },
-        {
-          "vehicle_id": "HQ_16FE",
-          "short_name": "HQ-16FE Med SAM",
+          "vehicle_id": "PGZ_09",
+          "short_name": "PGZ-09 35mm SPAAG",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "78th GA 40 km VLS SAM Umbrella [GS]"
+          "role_note": "Twin-35mm C-UAS Airburst SPAAG"
         }
       ]
     },
     {
-      "id": "BTY_62_PGZ09",
+      "id": "PLT_62_PGZ09_2",
+      "parent_id": "BTY_62_PGZ09",
+      "name": "2nd PGZ-09 Twin-35mm Counter-Drone SPAAG Platoon",
+      "short": "2nd PGZ-09 AHEAD",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Point air defense of assault breach lanes & heavy artillery.",
+      "equipment": [
+        {
+          "vehicle_id": "PGZ_09",
+          "short_name": "PGZ-09 35mm SPAAG",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Twin-35mm C-UAS Airburst SPAAG"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_MANPADS",
       "parent_id": "BN_62_ADA",
-      "name": "2/62 Twin-35mm C-UAS SPAAG & MANPADS Battery (PGZ-09)",
-      "short": "2/62 PGZ-09 Bty",
+      "name": "3/62 FN-6 MANPADS & JN-1101 Counter-UAS Electronic Attack Co",
+      "short": "3/62 FN-6 & C-UAS",
       "faction": "OPFOR",
       "echelon": "CO",
       "force_id": null,
@@ -5521,28 +7135,70 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 94,
-      "notes": "35mm AHEAD programmable airburst C-UAS shredders protecting breach throats & PAAs.",
+      "notes": "Combines ridge-top UV/IR FN-6 MANPADS teams with JN-1101 datalink/GNSS C-UAS jammers.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_62_FN6_CRAG",
+      "parent_id": "CO_62_MANPADS",
+      "name": "3/62 High-Crag FN-6 / QW-12 MANPADS Ambush Section",
+      "short": "FN-6 Crag MANPADS",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "AIR_DEFENSE",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Pre-positioned along pass rims to ambush low-flying aircraft & TUAS.",
       "equipment": [
-        {
-          "vehicle_id": "PGZ_09",
-          "short_name": "PGZ-09 35mm SPAAG",
-          "qty_cur": 8,
-          "qty_auth": 8,
-          "role_note": "Twin-35mm AHEAD C-UAS SPAAGs"
-        },
         {
           "vehicle_id": "FN_6_TEAM",
           "short_name": "FN-6 MANPADS",
           "qty_cur": 12,
           "qty_auth": 12,
-          "role_note": "Pass-Crest Air Ambush Teams"
+          "role_note": "Dual-Band UV/IR MANPADS"
+        },
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 AD Carrier",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "4×4 MANPADS Mobility"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_ADA_JN1101",
+      "parent_id": "CO_62_MANPADS",
+      "name": "3/62 JN-1101 Counter-UAS Datalink & GNSS Soft-Kill Section",
+      "short": "JN-1101 C-UAS Jam",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Severs Blue Switchblade-600 & Ghost-X control/video links across pass throats.",
+      "equipment": [
+        {
+          "vehicle_id": "CUAS_JN1101",
+          "short_name": "JN-1101 C-UAS EA",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "8–15km C-UAS Datalink Jammer"
         }
       ]
     },
     {
       "id": "BN_62_OPS_SPT",
       "parent_id": "BDE_62_CABDE",
-      "name": "62nd Operational Support, INEW & Combat Engineer Battalion",
+      "name": "62nd Operational Support, INEW, Engineer, C4I, CBRN & Sustainment BN",
       "short": "62nd Ops Spt BN",
       "faction": "OPFOR",
       "echelon": "BN",
@@ -5552,36 +7208,695 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "wff": "COMMAND_CONTROL",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
-      "bda_pct": 91,
-      "notes": "Executes Systems Confrontation electromagnetic/radar paralysis and armored obstacle breaching/minelaying.",
+      "bda_pct": 94,
+      "notes": "ATP 7-100.3 Systems-Confrontation Combat/Ops Support BN: INEW EW Co, Assault Engr Co, ICP C4I/Signal Co, CBRN/Smoke Co & CSS Recovery Co.",
+      "equipment": []
+    },
+    {
+      "id": "CO_62_INEW",
+      "parent_id": "BN_62_OPS_SPT",
+      "name": "62nd Integrated Network-Electronic Warfare (INEW) Company",
+      "short": "62nd INEW / EW Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Primary Systems-Confrontation weapon degrading Blue ATAK, FBCB2, FM voice, GPS/Excalibur & sUAS links.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_CSZ181",
+      "parent_id": "CO_62_INEW",
+      "name": "62nd CSZ-181 6×6 Comms & GNSS Electronic Attack Jammer Platoon",
+      "short": "CSZ-181 INEW Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Armored 6×6 VHF/UHF/SATCOM/GPS barrage & spot jammers locking out non-M-code GPS within 25km.",
+      "equipment": [
+        {
+          "vehicle_id": "EW_CSZ181",
+          "short_name": "CSZ-181 6x6 INEW",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Armored Comms/GNSS Jammer"
+        },
+        {
+          "vehicle_id": "OPAA_EW_C4",
+          "short_name": "OPAA Heavy INEW",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Brigade High-Power EA Station"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_JN1101",
+      "parent_id": "CO_62_INEW",
+      "name": "62nd JN-1101 / RCT195B Counter-UAS Datalink Attack Section",
+      "short": "JN-1101 C-UAS Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Detects, spoofs & jams Blue sUAS/LUS control links.",
+      "equipment": [
+        {
+          "vehicle_id": "CUAS_JN1101",
+          "short_name": "JN-1101 C-UAS EA",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile C-UAS Electronic Attack"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_SIGINT_DF",
+      "parent_id": "CO_62_INEW",
+      "name": "62nd Passive RF Direction-Finding & Tactical SIGINT Platoon",
+      "short": "Passive RF DF Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Triangulates Blue TOC/FDC/retrans transmissions in <25s to cue PHL-16 & ASN-301 strikes.",
       "equipment": [
         {
           "vehicle_id": "OPAA_EW_C4",
-          "short_name": "OPAA INEW Jammer",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "30 km VHF/UHF/GNSS Jammer & DF"
+          "short_name": "OPAA SIGINT/DF",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Passive RF Baseline DF"
         },
         {
-          "vehicle_id": "ASN_301",
-          "short_name": "ASN-301 Anti-Radar",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "Anti-Radiation Loitering Swarm Cells"
-        },
+          "vehicle_id": "EW_CSZ181",
+          "short_name": "CSZ-181 ESM Veh",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Forward 6×6 RF Intercept"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_ENGR",
+      "parent_id": "BN_62_OPS_SPT",
+      "name": "62nd Assault Breaching, Minelaying & Bridging Engineer Company",
+      "short": "62nd Assault Engr",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Forces high-speed lanes through Blue FASCAM/wire chokes and seals flanks with GBL-130 scatterable mines.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_GSL130",
+      "parent_id": "CO_62_ENGR",
+      "name": "62nd GSL-130 Heavy Armored MICLIC & Plow Breach Platoon",
+      "short": "GSL-130 Breach Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Tracked tank-chassis minefield breachers projecting rocket line charges & full-width rollers.",
+      "equipment": [
         {
           "vehicle_id": "GSL_130",
           "short_name": "GSL-130 Breacher",
-          "qty_cur": 6,
-          "qty_auth": 6,
-          "role_note": "Assault Mine-Plow & Line-Charge Breachers"
-        },
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Heavy Tank-Chassis Mine Breacher"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_GBL130",
+      "parent_id": "CO_62_ENGR",
+      "name": "62nd GBL-130 Tracked Rapid Scatterable Minelaying Platoon",
+      "short": "GBL-130 Mine Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Emplaces instant AT/AP scatterable minefields to block Blue ISV flank counterattacks.",
+      "equipment": [
         {
           "vehicle_id": "GBL_130_MINELAYER",
           "short_name": "GBL-130 Minelayer",
           "qty_cur": 4,
           "qty_auth": 4,
-          "role_note": "Tracked Rapid Scatterable Minelayers"
+          "role_note": "Tracked Scatterable Minelayers"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_BRG_CEV",
+      "parent_id": "CO_62_ENGR",
+      "name": "62nd GZM-003 Assault Bridge & GCZ-112 Combat Engineer Platoon",
+      "short": "GZM-003 Bridge/CEV",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 92,
+      "notes": "Spans wash incisions/AT ditches (GZM-003) & clears rock-drops/berms (GCZ-112).",
+      "equipment": [
+        {
+          "vehicle_id": "BRG_GZM003",
+          "short_name": "GZM-003 / GSL-133",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tracked Assault Scissor Bridges"
+        },
+        {
+          "vehicle_id": "ENG_GCZ112",
+          "short_name": "GCZ-112 Engr Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tracked Excavator/Dozer CEV"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_ICP_C4I",
+      "parent_id": "BN_62_OPS_SPT",
+      "name": "62nd Integrated Command Platform (ICP) & Signal Relay Company",
+      "short": "62nd ICP Cmd/Sig",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Operates 62nd CA-BDE's Integrated Command Platform (Quidian/FACS-ICP) & redundant fiber/troposcatter/SATCOM backbone.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_62_FACS_MAIN",
+      "parent_id": "CO_62_ICP_C4I",
+      "name": "62nd CA-BDE Main Integrated Command Platform (FACS/ICP) Node",
+      "short": "FACS/ICP Main Node",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "High-payoff brigade C4ISR fusion hub; killing/isolating this node spikes OPAA C2 latency.",
+      "equipment": [
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "FACS / ICP Brain",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "CA-BDE Main & Alt ICP Shelters"
+        },
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 CP Security",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "ICP Escort APCs"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_FIBER_RELAY",
+      "parent_id": "CO_62_ICP_C4I",
+      "name": "62nd Optical-Fiber, Troposcatter & Airborne Comms Relay Platoon",
+      "short": "Fiber/Tropo Relay",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "Lays rapid field fiber from hide CPs and maintains high-bandwidth troposcatter links.",
+      "equipment": [
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 Signal 4×4",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Troposcatter & Fiber Relay"
+        },
+        {
+          "vehicle_id": "UAS_BZK005",
+          "short_name": "BZK-005 Comms Relay",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "Airborne Beyond-LOS Relay"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_CBRN",
+      "parent_id": "BN_62_OPS_SPT",
+      "name": "62nd CBRN Defense & Multispectral IR/MMW Smoke Company",
+      "short": "62nd CBRN/Smoke Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "CBRN",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Blinds Blue Javelin LWCLU & LRAS3 thermal sights across 2–3km breach fronts with multispectral aerosol curtains.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_IR_SMOKE",
+      "parent_id": "CO_62_CBRN",
+      "name": "62nd Multispectral IR/Thermal Aerosol Smoke Generator Platoon",
+      "short": "IR Multispec Smoke",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "CBRN",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Generates dense 3–14 micron IR-blocking aerosol screens across Granite/Alpha/Whale breach throats.",
+      "equipment": [
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 IR Smoke Veh",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Armored Multispectral Smoke Gen"
+        },
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "Fog-Oil Smoke Truck",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Wide-Area Thermal Aerosol Trucks"
+        }
+      ]
+    },
+    {
+      "id": "SEC_62_CBRN_REC",
+      "parent_id": "CO_62_CBRN",
+      "name": "62nd Armored CBRN Reconnaissance & Heavy Decontamination Section",
+      "short": "CBRN Recon/Decon",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CBRN",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 95,
+      "notes": "NBC hazard reconnaissance & rapid vehicle wash-down.",
+      "equipment": [
+        {
+          "vehicle_id": "CSK_181",
+          "short_name": "CSK-181 CBRN Recon",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Pressurized CBRN Scout 4×4"
+        },
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "Heavy Decon Tender",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Thermal-Jet Decon Trucks"
+        }
+      ]
+    },
+    {
+      "id": "CO_62_CSS",
+      "parent_id": "BN_62_OPS_SPT",
+      "name": "62nd Brigade Sustainment, Heavy ARV Recovery & Role-2 Medical Co",
+      "short": "62nd Sust/Recov Co",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Brigade rear-zone fuel/ammo distribution, Type 654 armored recovery & Role-2 trauma care.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_62_LOGPAC",
+      "parent_id": "CO_62_CSS",
+      "name": "62nd SX2306 8×8 Ammo & FAW MV3 Bulk Fuel Supply Platoon",
+      "short": "SX2306/MV3 LOGPAC",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "High-payoff MSR logistics convoys feeding 155mm/122mm/125mm & bulk diesel forward.",
+      "equipment": [
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 / MV3 CSS",
+          "qty_cur": 18,
+          "qty_auth": 18,
+          "role_note": "Brigade Bulk Fuel & Ammo Convoy"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_ARV",
+      "parent_id": "CO_62_CSS",
+      "name": "62nd Type 654 Heavy Armored Recovery & Field Repair Platoon",
+      "short": "Type 654 ARV Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 94,
+      "notes": "Brigade heavy armored evacuation & battle-damage repair platoon.",
+      "equipment": [
+        {
+          "vehicle_id": "ARV_TYPE654",
+          "short_name": "Type 654 Heavy ARV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Heavy Tracked Armored Recovery"
+        },
+        {
+          "vehicle_id": "ENG_GCZ112",
+          "short_name": "GCZ-112 Crane/Repair",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Powerpack Swap & Weld Support"
+        }
+      ]
+    },
+    {
+      "id": "PLT_62_MED",
+      "parent_id": "CO_62_CSS",
+      "name": "62nd Forward Surgical & Armored Ambulance Evacuation Platoon",
+      "short": "Role-2 Fwd Med Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Brigade Role-2 mobile surgical shelter & 8×8 armored ambulances.",
+      "equipment": [
+        {
+          "vehicle_id": "ZSL_10",
+          "short_name": "ZSL-10 Medevac APC",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "8×8 Armored Ambulances"
+        },
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "Role-2 Med Shelter",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile Surgical & Triage Trucks"
+        }
+      ]
+    },
+    {
+      "id": "DET_78_AVN",
+      "parent_id": "GA_78_OPAA",
+      "name": "78th Group Army Aviation Detachment [DS] (WZ-10 / WZ-19)",
+      "short": "78th Army Avn [DS]",
+      "faction": "OPFOR",
+      "echelon": "BN",
+      "force_id": null,
+      "branch": "AVIATION",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "DS",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Mast-mounted MMW radar WZ-19 scouts pairing with HJ-10-armed WZ-10 attack helicopters for ridge-mask pop-up strikes.",
+      "equipment": []
+    },
+    {
+      "id": "FLT_78_WZ10",
+      "parent_id": "DET_78_AVN",
+      "name": "78th Avn WZ-10 Fierce Thunderbolt Attack Helicopter Flight",
+      "short": "WZ-10 Attack Flt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AVIATION",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "DS",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "8x HJ-10 (10km NLOS/laser/MMW) ATGMs + 23mm cannon hunting Blue reserves & PAAs.",
+      "equipment": [
+        {
+          "vehicle_id": "AVN_WZ10",
+          "short_name": "WZ-10 Attack Helo",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "HJ-10 Anti-Armor Attack Helos"
+        }
+      ]
+    },
+    {
+      "id": "FLT_78_WZ19",
+      "parent_id": "DET_78_AVN",
+      "name": "78th Avn WZ-19 Black Whirlwind Mast-MMW Radar Scout Flight",
+      "short": "WZ-19 MMW Scout Flt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "AVIATION",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "DS",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Acquires targets from behind crag crests using mast-top millimeter-wave radar without exposing fuselage.",
+      "equipment": [
+        {
+          "vehicle_id": "AVN_WZ19",
+          "short_name": "WZ-19 Mast-Radar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Mast-Mounted MMW Scout/Strike Helos"
+        }
+      ]
+    },
+    {
+      "id": "DET_78_PHL16",
+      "parent_id": "GA_78_OPAA",
+      "name": "78th Group Army Long-Range Precision Rocket Battery [GS] (PHL-16)",
+      "short": "78th PHL-16 Bty [GS]",
+      "faction": "OPFOR",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "MRL",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "Theater/Group Army 370mm/300mm precision guided rocket battery striking Blue TOC, BSA, Starshield nodes & Q-53 radars out to 150+ km.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_78_PHL16",
+      "parent_id": "DET_78_PHL16",
+      "name": "78th GA PHL-16 370mm Precision Guided Rocket Firing Platoon",
+      "short": "PHL-16 370mm Plt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "MRL",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "GNSS/INS precision 370mm pods delivering sub-10m CEP deep strikes.",
+      "equipment": [
+        {
+          "vehicle_id": "PHL_16",
+          "short_name": "PHL-16 Guided MRL",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "8×8 370mm Precision Launchers"
+        },
+        {
+          "vehicle_id": "LOG_SX2306_MV3",
+          "short_name": "SX2306 Rocket Reload",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Automated Pod Transloaders"
+        }
+      ]
+    },
+    {
+      "id": "SEC_78_BZK005",
+      "parent_id": "DET_78_PHL16",
+      "name": "78th GA BZK-005 Deep Target-Cueing & BDA UAS Section",
+      "short": "BZK-005 Cueing Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 96,
+      "notes": "Provides real-time deep target mensuration & strike BDA for PHL-16 salvos.",
+      "equipment": [
+        {
+          "vehicle_id": "UAS_BZK005",
+          "short_name": "BZK-005 Deep ISR",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Group Army Deep Cueing UAS"
+        }
+      ]
+    },
+    {
+      "id": "DET_78_MALE_UAS",
+      "parent_id": "GA_78_OPAA",
+      "name": "78th Group Army Armed MALE UAS & Strategic INEW Detachment [GS]",
+      "short": "78th Wing Loong [GS]",
+      "faction": "OPFOR",
+      "echelon": "CO",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "20+ hr persistent medium-altitude strike-ISR (Wing Loong II / GJ-2) paired with theater SATCOM/radar electronic attack.",
+      "equipment": []
+    },
+    {
+      "id": "FLT_78_WL2",
+      "parent_id": "DET_78_MALE_UAS",
+      "name": "78th GA Wing Loong II (GJ-2) Armed Strike-ISR Flight",
+      "short": "Wing Loong II Flt",
+      "faction": "OPFOR",
+      "echelon": "PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "Carries up to 12x BA-7/AKD-10 laser-guided missiles & SAR/GMTI radar above SHORAD ceiling.",
+      "equipment": [
+        {
+          "vehicle_id": "UAS_WINGLOONG2",
+          "short_name": "Wing Loong II MALE",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Armed Recon-Strike MALE UAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_78_STRAT_INEW",
+      "parent_id": "DET_78_MALE_UAS",
+      "name": "78th GA Strategic SATCOM & Airborne-Radar INEW Jammer Section",
+      "short": "Strat INEW Jam Sec",
+      "faction": "OPFOR",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "GS",
+      "auth_pct": 100,
+      "bda_pct": 98,
+      "notes": "Theater high-power uplink/radar jamming & FACS operational strike fusion.",
+      "equipment": [
+        {
+          "vehicle_id": "OPAA_EW_C4",
+          "short_name": "Strategic INEW",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "High-Power SATCOM/Radar Jammer"
+        },
+        {
+          "vehicle_id": "C2_FACS_ICP",
+          "short_name": "GA Strike ICP Link",
+          "qty_cur": 1,
+          "qty_auth": 1,
+          "role_note": "Theater ISR-Strike Fusion"
         }
       ]
     },
@@ -5599,8 +7914,121 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "3x ISV Infantry BNs, MFRC (1-82 CAV), 2-146 FA (155mm), 898 BEB, 181 BSB.",
+      "notes": "TiC-transformed Mobile BCT: HHC, 3x ISV Infantry BNs (1-161, 1-204, 3-161 w/ MPCs), 1-303 CAV Sqdn, 81st MFRC, 2-146 FA (155mm), 898th BEB, 181st BSB & attached FSCs.",
       "equipment": []
+    },
+    {
+      "id": "HHC_81_MBCT",
+      "parent_id": "BDE_81_MBCT",
+      "name": "Headquarters & Headquarters Company, 81st MBCT",
+      "short": "HHC, 81st MBCT",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Dispersed low-signature Brigade Main CP, Mobile TAC, Fires/ADAM-BAE cell & S2 BISE fusion node.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_81_MAIN_CP",
+      "parent_id": "HHC_81_MBCT",
+      "name": "81st MBCT Main Command Post & Mobile TAC Section",
+      "short": "Bde Main CP & TAC",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Split-node TOC & 3-vehicle mobile TAC jump CP w/ 300-1,000m SM fiber RF remoting.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "C2 / TAC ISV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Dispersed Bde TAC & Jump C2"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "CP Security Sec",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Local TOC Camo & Defense"
+        }
+      ]
+    },
+    {
+      "id": "SEC_81_FIRES_CUAS",
+      "parent_id": "HHC_81_MBCT",
+      "name": "81st MBCT Brigade Fires, ADAM/BAE & C-UAS Stinger Cell",
+      "short": "Fires & C-UAS Cell",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ADA",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade AFATDS fires clearance, airspace deconfliction & FIM-92 Stinger / C-UAS electronic defeat.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "ADAM/C-UAS ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile C-UAS & Air Defense C2"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Stinger C-UAS Team",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "FIM-92 Stinger & DroneBuster Teams"
+        }
+      ]
+    },
+    {
+      "id": "SEC_81_S2_BISE",
+      "parent_id": "HHC_81_MBCT",
+      "name": "81st MBCT Brigade S2 BISE & Geospatial Terrain Cell",
+      "short": "S2 BISE & Terrain",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "30kW jump-capable BISE intelligence fusion, LiDAR defile mobility modeling & red- kill-chain tracking.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "S2 BISE Jump ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "30kW Mobile BISE & PED Node"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "S2 Overwatch sUAS",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Local TOC Screening sUAS"
+        }
+      ]
     },
     {
       "id": "BN_1_161_IN",
@@ -5616,14 +8044,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "West / Granite Corridor",
+      "notes": "West/North high-seam defile defense & crag infiltration BN.",
       "equipment": []
     },
     {
       "id": "CO_A_1_161_IN",
       "parent_id": "BN_1_161_IN",
-      "name": "A/1-161 Rifle Co (ISV)",
-      "short": "A/1-161 Co",
+      "name": "A/1-161 Rifle Company (ISV)",
+      "short": "A/1-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5633,43 +8061,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_A_1_161",
+      "parent_id": "CO_A_1_161_IN",
+      "name": "A/1-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_B_1_161_IN",
       "parent_id": "BN_1_161_IN",
-      "name": "B/1-161 Rifle Co (ISV)",
-      "short": "B/1-161 Co",
+      "name": "B/1-161 Rifle Company (ISV)",
+      "short": "B/1-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5679,43 +8146,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_B_1_161",
+      "parent_id": "CO_B_1_161_IN",
+      "name": "B/1-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_C_1_161_IN",
       "parent_id": "BN_1_161_IN",
-      "name": "C/1-161 Rifle Co (ISV)",
-      "short": "C/1-161 Co",
+      "name": "C/1-161 Rifle Company (ISV)",
+      "short": "C/1-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5725,74 +8231,415 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_C_1_161",
+      "parent_id": "CO_C_1_161_IN",
+      "name": "C/1-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_WPN_1_161_IN",
       "parent_id": "BN_1_161_IN",
-      "name": "WPN/1-161 Weapons Co (Mortar/AT)",
-      "short": "WPN/1-161 Co",
+      "name": "1-161 Multi-Purpose Company (TiC Transformed Weapons/Sensor-Shooter Co)",
+      "short": "1-161 MPC",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
-      "branch": "ATGM",
+      "branch": "COMBINED_ARMS",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "TiC Multi-Purpose Company integrating Heavy Javelin AT Plt, 81mm Mortar Plt, LUS Switchblade-600 Plt & Recon Scout Plt.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 6,
-          "qty_cur": 6,
-          "role_note": "Weapons Co Mobility"
+          "short_name": "MPC Command ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "MPC Fires/Sensor Fusion C2"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_AT_1_161",
+      "parent_id": "CO_WPN_1_161_IN",
+      "name": "1-161 MPC Anti-Tank Javelin Platoon (9x CLUs)",
+      "short": "AT Javelin Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "3x 3-CLU high-angle crag tank-killer sections engaging defile flanks out to 4,000m.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "AT Carrier ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "High-Mobility Missile Resupply ISVs"
         },
         {
           "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x LWCLU Top-Attack Teams"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_MTR_1_161",
+      "parent_id": "CO_WPN_1_161_IN",
+      "name": "1-161 MPC 81mm Medium Mortar Platoon (4x M252)",
+      "short": "81mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Rapid shoot-and-scoot reverse-slope 81mm mortar platoon (5,935m max range, <45s displacement).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Mortar Prime ISV",
           "qty_cur": 4,
-          "role_note": "Long-Range Javelin Overwatch"
+          "qty_auth": 4,
+          "role_note": "81mm Mortar & Baseplate Carriers"
         },
         {
           "vehicle_id": "MTR_M120",
-          "short_name": "M120 120mm",
-          "qty_auth": 4,
+          "short_name": "M252A2 81mm Mortar",
           "qty_cur": 4,
-          "role_note": "BN 120mm Organic Indirect"
+          "qty_auth": 4,
+          "role_note": "MPC 81mm Medium Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_LUS_1_161",
+      "parent_id": "CO_WPN_1_161_IN",
+      "name": "1-161 MPC Lethal Unmanned Systems (Switchblade-600) Platoon",
+      "short": "LUS Switchblade Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "NLOS loitering anti-armor/HPT strike platoon hunting OPFOR CBR radars, EW jammers & command vehicles.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LUS Launcher ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tube-Launched Loitering Munition ISVs"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Switchblade-600/LUS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Loitering Top-Attack & Spotter Drones"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_REC_1_161",
+      "parent_id": "CO_WPN_1_161_IN",
+      "name": "1-161 MPC Reconnaissance & Target Designation Scout Platoon",
+      "short": "MPC Recon Scout Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Infiltrates named OPs 4-8km forward of Bn EAs to cue Switchblade, 81mm/120mm mortars & Excalibur.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Scout Mobility ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Low-Signature Crag Insertion ISVs"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "MPC Recon Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "LRAS3/LLDR Forward Observer Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Ghost-X Recon sUAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Silent Thermal Overwatch sUAS"
+        }
+      ]
+    },
+    {
+      "id": "HHC_1_161_IN",
+      "parent_id": "BN_1_161_IN",
+      "name": "Headquarters & Headquarters Company, 1-161 Infantry (ISV)",
+      "short": "HHC/1-161 IN",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Main/TAC CPs, 120mm Heavy Mortar Plt, Bn Scout/Sniper Plt & Role-1 Medical Plt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Bn TAC / C2 ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Bn Main & Mobile Jump TAC"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_120MTR_1_161",
+      "parent_id": "HHC_1_161_IN",
+      "name": "1-161 HHC Heavy Mortar Platoon (4x M120 120mm)",
+      "short": "120mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion 120mm heavy indirect fires (7,240m range, MFCS digital fire control, smoke/illum/HE).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "120mm Prime Mover",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Towed M120A1 Prime Movers & MFCS"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M120A1 120mm Mortar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Battalion 120mm Heavy Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_SCT_1_161",
+      "parent_id": "HHC_1_161_IN",
+      "name": "1-161 HHC Battalion Scout & Heavy Sniper Platoon",
+      "short": "Scout & Sniper Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "M107 .50-cal / M2010 sniper teams & dismounted OP teams targeting OPFOR optics, mast GSRs & commanders.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Scout/Sniper ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Sniper & OP Insertion Vehicles"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Bn Sniper/OP Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "M107/M2010 Precision Sniper Teams"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_MED_1_161",
+      "parent_id": "HHC_1_161_IN",
+      "name": "1-161 HHC Medical Treatment & CASEVAC Platoon (Role-1)",
+      "short": "Bn Medical Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Aid Station (BAS) & litter-configured ISV/wheeled forward CASEVAC teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "CASEVAC Litter ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Forward Point-of-Injury CASEVAC"
+        }
+      ]
+    },
+    {
+      "id": "CO_G_181_FSC",
+      "parent_id": "BN_1_161_IN",
+      "name": "G/181 Forward Support Company (1-161 IN) [Attached]",
+      "short": "G/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Attached sustainment company from 181st BSB pushing night dispersed Class III/V LOGPACs & ISV maintenance to 1-161 IN.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_G181_DIST",
+      "parent_id": "CO_G_181_FSC",
+      "name": "G/181 FSC Class III/V LOGPAC Distribution Platoon",
+      "short": "LOGPAC Distro Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Dispersed dusk/pre-dawn Javelin missile, mortar Class V, fuel & water LRP resupply.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRP Escort / Light CSS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Dispersed Night LOGPAC & LRP Guides"
+        }
+      ]
+    },
+    {
+      "id": "SEC_G181_MNT",
+      "parent_id": "CO_G_181_FSC",
+      "name": "G/181 FSC Field Maintenance & Recovery Section",
+      "short": "Fwd Maint & Recov",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "UMCP forward automotive repair, tire/suspension swap & light wheeled recovery.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Maint Contact Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Forward Contact Maintenance Teams"
         }
       ]
     },
@@ -5810,14 +8657,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "Center Main Effort / Whale Hook",
+      "notes": "Center corridor Main Effort ISV BN defending Granite/Alpha/Bravo jaws.",
       "equipment": []
     },
     {
       "id": "CO_A_1_204_IN",
       "parent_id": "BN_1_204_IN",
-      "name": "A/1-204 Rifle Co (ISV)",
-      "short": "A/1-204 Co",
+      "name": "A/1-204 Rifle Company (ISV)",
+      "short": "A/1-204 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5827,43 +8674,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_A_1_204",
+      "parent_id": "CO_A_1_204_IN",
+      "name": "A/1-204 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_B_1_204_IN",
       "parent_id": "BN_1_204_IN",
-      "name": "B/1-204 Rifle Co (ISV)",
-      "short": "B/1-204 Co",
+      "name": "B/1-204 Rifle Company (ISV)",
+      "short": "B/1-204 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5873,43 +8759,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_B_1_204",
+      "parent_id": "CO_B_1_204_IN",
+      "name": "B/1-204 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_C_1_204_IN",
       "parent_id": "BN_1_204_IN",
-      "name": "C/1-204 Rifle Co (ISV)",
-      "short": "C/1-204 Co",
+      "name": "C/1-204 Rifle Company (ISV)",
+      "short": "C/1-204 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -5919,74 +8844,415 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_C_1_204",
+      "parent_id": "CO_C_1_204_IN",
+      "name": "C/1-204 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_WPN_1_204_IN",
       "parent_id": "BN_1_204_IN",
-      "name": "WPN/1-204 Weapons Co (Mortar/AT)",
-      "short": "WPN/1-204 Co",
+      "name": "1-204 Multi-Purpose Company (TiC Transformed Weapons/Sensor-Shooter Co)",
+      "short": "1-204 MPC",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
-      "branch": "ATGM",
+      "branch": "COMBINED_ARMS",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "TiC Multi-Purpose Company integrating Heavy Javelin AT Plt, 81mm Mortar Plt, LUS Switchblade-600 Plt & Recon Scout Plt.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 6,
-          "qty_cur": 6,
-          "role_note": "Weapons Co Mobility"
+          "short_name": "MPC Command ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "MPC Fires/Sensor Fusion C2"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_AT_1_204",
+      "parent_id": "CO_WPN_1_204_IN",
+      "name": "1-204 MPC Anti-Tank Javelin Platoon (9x CLUs)",
+      "short": "AT Javelin Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "3x 3-CLU high-angle crag tank-killer sections engaging defile flanks out to 4,000m.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "AT Carrier ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "High-Mobility Missile Resupply ISVs"
         },
         {
           "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x LWCLU Top-Attack Teams"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_MTR_1_204",
+      "parent_id": "CO_WPN_1_204_IN",
+      "name": "1-204 MPC 81mm Medium Mortar Platoon (4x M252)",
+      "short": "81mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Rapid shoot-and-scoot reverse-slope 81mm mortar platoon (5,935m max range, <45s displacement).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Mortar Prime ISV",
           "qty_cur": 4,
-          "role_note": "Long-Range Javelin Overwatch"
+          "qty_auth": 4,
+          "role_note": "81mm Mortar & Baseplate Carriers"
         },
         {
           "vehicle_id": "MTR_M120",
-          "short_name": "M120 120mm",
-          "qty_auth": 4,
+          "short_name": "M252A2 81mm Mortar",
           "qty_cur": 4,
-          "role_note": "BN 120mm Organic Indirect"
+          "qty_auth": 4,
+          "role_note": "MPC 81mm Medium Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_LUS_1_204",
+      "parent_id": "CO_WPN_1_204_IN",
+      "name": "1-204 MPC Lethal Unmanned Systems (Switchblade-600) Platoon",
+      "short": "LUS Switchblade Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "NLOS loitering anti-armor/HPT strike platoon hunting OPFOR CBR radars, EW jammers & command vehicles.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LUS Launcher ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tube-Launched Loitering Munition ISVs"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Switchblade-600/LUS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Loitering Top-Attack & Spotter Drones"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_REC_1_204",
+      "parent_id": "CO_WPN_1_204_IN",
+      "name": "1-204 MPC Reconnaissance & Target Designation Scout Platoon",
+      "short": "MPC Recon Scout Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Infiltrates named OPs 4-8km forward of Bn EAs to cue Switchblade, 81mm/120mm mortars & Excalibur.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Scout Mobility ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Low-Signature Crag Insertion ISVs"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "MPC Recon Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "LRAS3/LLDR Forward Observer Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Ghost-X Recon sUAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Silent Thermal Overwatch sUAS"
+        }
+      ]
+    },
+    {
+      "id": "HHC_1_204_IN",
+      "parent_id": "BN_1_204_IN",
+      "name": "Headquarters & Headquarters Company, 1-204 Infantry (ISV)",
+      "short": "HHC/1-204 IN",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Main/TAC CPs, 120mm Heavy Mortar Plt, Bn Scout/Sniper Plt & Role-1 Medical Plt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Bn TAC / C2 ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Bn Main & Mobile Jump TAC"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_120MTR_1_204",
+      "parent_id": "HHC_1_204_IN",
+      "name": "1-204 HHC Heavy Mortar Platoon (4x M120 120mm)",
+      "short": "120mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion 120mm heavy indirect fires (7,240m range, MFCS digital fire control, smoke/illum/HE).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "120mm Prime Mover",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Towed M120A1 Prime Movers & MFCS"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M120A1 120mm Mortar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Battalion 120mm Heavy Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_SCT_1_204",
+      "parent_id": "HHC_1_204_IN",
+      "name": "1-204 HHC Battalion Scout & Heavy Sniper Platoon",
+      "short": "Scout & Sniper Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "M107 .50-cal / M2010 sniper teams & dismounted OP teams targeting OPFOR optics, mast GSRs & commanders.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Scout/Sniper ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Sniper & OP Insertion Vehicles"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Bn Sniper/OP Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "M107/M2010 Precision Sniper Teams"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_MED_1_204",
+      "parent_id": "HHC_1_204_IN",
+      "name": "1-204 HHC Medical Treatment & CASEVAC Platoon (Role-1)",
+      "short": "Bn Medical Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Aid Station (BAS) & litter-configured ISV/wheeled forward CASEVAC teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "CASEVAC Litter ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Forward Point-of-Injury CASEVAC"
+        }
+      ]
+    },
+    {
+      "id": "CO_I_181_FSC",
+      "parent_id": "BN_1_204_IN",
+      "name": "I/181 Forward Support Company (1-204 IN) [Attached]",
+      "short": "I/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Attached sustainment company from 181st BSB pushing night dispersed Class III/V LOGPACs & ISV maintenance to 1-204 IN.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_I181_DIST",
+      "parent_id": "CO_I_181_FSC",
+      "name": "I/181 FSC Class III/V LOGPAC Distribution Platoon",
+      "short": "LOGPAC Distro Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Dispersed dusk/pre-dawn Javelin missile, mortar Class V, fuel & water LRP resupply.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRP Escort / Light CSS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Dispersed Night LOGPAC & LRP Guides"
+        }
+      ]
+    },
+    {
+      "id": "SEC_I181_MNT",
+      "parent_id": "CO_I_181_FSC",
+      "name": "I/181 FSC Field Maintenance & Recovery Section",
+      "short": "Fwd Maint & Recov",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "UMCP forward automotive repair, tire/suspension swap & light wheeled recovery.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Maint Contact Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Forward Contact Maintenance Teams"
         }
       ]
     },
@@ -6004,14 +9270,14 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "South / Alvord & Ties",
+      "notes": "East/South flank & Whale Gap reverse-slope Javelin ambush BN.",
       "equipment": []
     },
     {
       "id": "CO_A_3_161_IN",
       "parent_id": "BN_3_161_IN",
-      "name": "A/3-161 Rifle Co (ISV)",
-      "short": "A/3-161 Co",
+      "name": "A/3-161 Rifle Company (ISV)",
+      "short": "A/3-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -6021,43 +9287,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_A_3_161",
+      "parent_id": "CO_A_3_161_IN",
+      "name": "A/3-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_B_3_161_IN",
       "parent_id": "BN_3_161_IN",
-      "name": "B/3-161 Rifle Co (ISV)",
-      "short": "B/3-161 Co",
+      "name": "B/3-161 Rifle Company (ISV)",
+      "short": "B/3-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -6067,43 +9372,82 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_B_3_161",
+      "parent_id": "CO_B_3_161_IN",
+      "name": "B/3-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_C_3_161_IN",
       "parent_id": "BN_3_161_IN",
-      "name": "C/3-161 Rifle Co (ISV)",
-      "short": "C/3-161 Co",
+      "name": "C/3-161 Rifle Company (ISV)",
+      "short": "C/3-161 Rifle Co",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
@@ -6113,99 +9457,203 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "3x ISV-mounted rifle platoons + organic company 60mm mortar & Javelin weapons section.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
           "short_name": "M1301 ISV",
-          "qty_auth": 16,
-          "qty_cur": 16,
-          "role_note": "Mounted ISV Rifle Co (2.5km DML)"
+          "qty_cur": 14,
+          "qty_auth": 14,
+          "role_note": "3x Rifle Plts & Co HQ Mobility"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "9-Pax Dismounted Rifle/Javelin Squads"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Company Anti-Armor CLUs"
+          "short_name": "ISV Rifle Squads",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x 9-Man ISV Rifle Squads"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 2,
+          "short_name": "Plt Pocket sUAS",
           "qty_cur": 2,
-          "role_note": "Co Organic sUAS ISR"
+          "qty_auth": 2,
+          "role_note": "Short-Range Ridge Reconnaissance"
+        }
+      ]
+    },
+    {
+      "id": "SEC_WPN_C_3_161",
+      "parent_id": "CO_C_3_161_IN",
+      "name": "C/3-161 Co 60mm Mortar (2x M224) & Javelin Weapons Section",
+      "short": "60mm Mtr & Jav Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Organic company handheld/bipod 60mm illumination/HE mortars & 4x FGM-148F Javelin CLU teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Weapons Sec ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Ammo & CLU Section Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Weapons Dismounts",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mortar & Anti-Armor Teams"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Company Anti-Armor Overwatch"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M224A1 60mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Organic Company 60mm Mortars"
         }
       ]
     },
     {
       "id": "CO_WPN_3_161_IN",
       "parent_id": "BN_3_161_IN",
-      "name": "WPN/3-161 Weapons Co (Mortar/AT)",
-      "short": "WPN/3-161 Co",
+      "name": "3-161 Multi-Purpose Company (TiC Transformed Weapons/Sensor-Shooter Co)",
+      "short": "3-161 MPC",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_CO",
       "force_id": null,
-      "branch": "ATGM",
+      "branch": "COMBINED_ARMS",
       "role": "ENABLING",
       "wff": "FIRES",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "TiC Multi-Purpose Company integrating Heavy Javelin AT Plt, 81mm Mortar Plt, LUS Switchblade-600 Plt & Recon Scout Plt.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 6,
-          "qty_cur": 6,
-          "role_note": "Weapons Co Mobility"
-        },
-        {
-          "vehicle_id": "ATGM_JAVELIN",
-          "short_name": "FGM-148 Javelin",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "Long-Range Javelin Overwatch"
-        },
-        {
-          "vehicle_id": "MTR_M120",
-          "short_name": "M120 120mm",
-          "qty_auth": 4,
-          "qty_cur": 4,
-          "role_note": "BN 120mm Organic Indirect"
+          "short_name": "MPC Command ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "MPC Fires/Sensor Fusion C2"
         }
       ]
     },
     {
-      "id": "CO_81_MFRC",
-      "parent_id": "BDE_81_MBCT",
-      "name": "81st Multi-Functional Recon Co (MFRC / 1-82 CAV)",
-      "short": "81st MFRC",
+      "id": "PLT_MPC_AT_3_161",
+      "parent_id": "CO_WPN_3_161_IN",
+      "name": "3-161 MPC Anti-Tank Javelin Platoon (9x CLUs)",
+      "short": "AT Javelin Plt",
       "faction": "BLUE",
-      "echelon": "BLUE_MBCT_CO",
+      "echelon": "BLUE_MBCT_PLT",
       "force_id": null,
-      "branch": "CAV_RECON",
-      "role": "ENABLING",
-      "wff": "INTELLIGENCE",
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
-      "equipment": []
+      "notes": "3x 3-CLU high-angle crag tank-killer sections engaging defile flanks out to 4,000m.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "AT Carrier ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "High-Mobility Missile Resupply ISVs"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 9,
+          "qty_auth": 9,
+          "role_note": "9x LWCLU Top-Attack Teams"
+        }
+      ]
     },
     {
-      "id": "PLT_1_MFRC_SCT",
-      "parent_id": "CO_81_MFRC",
-      "name": "MFRC Forward Scout / TOW Platoon",
-      "short": "MFRC Scout/TOW",
+      "id": "PLT_MPC_MTR_3_161",
+      "parent_id": "CO_WPN_3_161_IN",
+      "name": "3-161 MPC 81mm Medium Mortar Platoon (4x M252)",
+      "short": "81mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Rapid shoot-and-scoot reverse-slope 81mm mortar platoon (5,935m max range, <45s displacement).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Mortar Prime ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "81mm Mortar & Baseplate Carriers"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M252A2 81mm Mortar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "MPC 81mm Medium Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_LUS_3_161",
+      "parent_id": "CO_WPN_3_161_IN",
+      "name": "3-161 MPC Lethal Unmanned Systems (Switchblade-600) Platoon",
+      "short": "LUS Switchblade Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ACTION",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "NLOS loitering anti-armor/HPT strike platoon hunting OPFOR CBR radars, EW jammers & command vehicles.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LUS Launcher ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Tube-Launched Loitering Munition ISVs"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Switchblade-600/LUS",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Loitering Top-Attack & Spotter Drones"
+        }
+      ]
+    },
+    {
+      "id": "PLT_MPC_REC_3_161",
+      "parent_id": "CO_WPN_3_161_IN",
+      "name": "3-161 MPC Reconnaissance & Target Designation Scout Platoon",
+      "short": "MPC Recon Scout Plt",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_PLT",
       "force_id": null,
@@ -6215,36 +9663,787 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Infiltrates named OPs 4-8km forward of Bn EAs to cue Switchblade, 81mm/120mm mortars & Excalibur.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "High-Speed Forward Screen"
+          "short_name": "Scout Mobility ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Low-Signature Crag Insertion ISVs"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 6,
+          "short_name": "MPC Recon Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "LRAS3/LLDR Forward Observer Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Ghost-X Recon sUAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Silent Thermal Overwatch sUAS"
+        }
+      ]
+    },
+    {
+      "id": "HHC_3_161_IN",
+      "parent_id": "BN_3_161_IN",
+      "name": "Headquarters & Headquarters Company, 3-161 Infantry (ISV)",
+      "short": "HHC/3-161 IN",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Main/TAC CPs, 120mm Heavy Mortar Plt, Bn Scout/Sniper Plt & Role-1 Medical Plt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Bn TAC / C2 ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Bn Main & Mobile Jump TAC"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_120MTR_3_161",
+      "parent_id": "HHC_3_161_IN",
+      "name": "3-161 HHC Heavy Mortar Platoon (4x M120 120mm)",
+      "short": "120mm Mortar Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion 120mm heavy indirect fires (7,240m range, MFCS digital fire control, smoke/illum/HE).",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "120mm Prime Mover",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Towed M120A1 Prime Movers & MFCS"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M120A1 120mm Mortar",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Battalion 120mm Heavy Mortars"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_SCT_3_161",
+      "parent_id": "HHC_3_161_IN",
+      "name": "3-161 HHC Battalion Scout & Heavy Sniper Platoon",
+      "short": "Scout & Sniper Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "M107 .50-cal / M2010 sniper teams & dismounted OP teams targeting OPFOR optics, mast GSRs & commanders.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Scout/Sniper ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Sniper & OP Insertion Vehicles"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Bn Sniper/OP Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "M107/M2010 Precision Sniper Teams"
+        }
+      ]
+    },
+    {
+      "id": "PLT_HHC_MED_3_161",
+      "parent_id": "HHC_3_161_IN",
+      "name": "3-161 HHC Medical Treatment & CASEVAC Platoon (Role-1)",
+      "short": "Bn Medical Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Aid Station (BAS) & litter-configured ISV/wheeled forward CASEVAC teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "CASEVAC Litter ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Forward Point-of-Injury CASEVAC"
+        }
+      ]
+    },
+    {
+      "id": "CO_H_181_FSC",
+      "parent_id": "BN_3_161_IN",
+      "name": "H/181 Forward Support Company (3-161 IN) [Attached]",
+      "short": "H/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Attached sustainment company from 181st BSB pushing night dispersed Class III/V LOGPACs & ISV maintenance to 3-161 IN.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_H181_DIST",
+      "parent_id": "CO_H_181_FSC",
+      "name": "H/181 FSC Class III/V LOGPAC Distribution Platoon",
+      "short": "LOGPAC Distro Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Dispersed dusk/pre-dawn Javelin missile, mortar Class V, fuel & water LRP resupply.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRP Escort / Light CSS",
           "qty_cur": 6,
-          "role_note": "Saddle / Ridge Stay-Behind OPs"
+          "qty_auth": 6,
+          "role_note": "Dispersed Night LOGPAC & LRP Guides"
+        }
+      ]
+    },
+    {
+      "id": "SEC_H181_MNT",
+      "parent_id": "CO_H_181_FSC",
+      "name": "H/181 FSC Field Maintenance & Recovery Section",
+      "short": "Fwd Maint & Recov",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "UMCP forward automotive repair, tire/suspension swap & light wheeled recovery.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Maint Contact Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Forward Contact Maintenance Teams"
+        }
+      ]
+    },
+    {
+      "id": "SQDN_1_303_CAV",
+      "parent_id": "BDE_81_MBCT",
+      "name": "1st Squadron, 303rd Cavalry Regiment (MBCT Mounted Recon & Security)",
+      "short": "1-303 CAV Sqdn",
+      "faction": "BLUE",
+      "echelon": "SQDN",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade Reconnaissance & Security Squadron screening northern/eastern approaches w/ LRAS3 ISVs, TOW-2B ITAS, Javelin & Puma sUAS.",
+      "equipment": []
+    },
+    {
+      "id": "TRP_A_1_303_CAV",
+      "parent_id": "SQDN_1_303_CAV",
+      "name": "A Troop, 1-303 Cavalry (Western screen & Tiefort-Brown Pass counter-reconnaissance)",
+      "short": "A/1-303 Cav Trp",
+      "faction": "BLUE",
+      "echelon": "TRP",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Western screen & Tiefort-Brown Pass counter-reconnaissance; pairs LRAS3 optical overwatch with 3,750m TOW-2B Aero & 4,000m Javelin.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Troop HQ / FIST ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Troop Command & Fires Observer"
+        }
+      ]
+    },
+    {
+      "id": "PLT_A_303_SCT",
+      "parent_id": "TRP_A_1_303_CAV",
+      "name": "A/1-303 Mounted LRAS3 Cavalry Scout Platoon",
+      "short": "LRAS3 Scout Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "2x 3-vehicle LRAS3 thermal scout sections establishing depth OPs 10+ km ahead of main defensive belt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRAS3 Scout ISV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Mounted Long-Range Thermal Recon"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Cav OP Dismounts",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Hide-Site OP & Laser Designator Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Troop Scout sUAS",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Dead-Space Wadi Clearing sUAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_A_303_AT",
+      "parent_id": "TRP_A_1_303_CAV",
+      "name": "A/1-303 TOW-2B ITAS & Javelin Heavy Anti-Armor Section",
+      "short": "TOW/Jav Hvy AT Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Strikes lead OPFOR BRM-3K / ZBD-04A recon & breacher vehicles at maximum standoff to force premature deployment.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Heavy Weapons ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "ITAS / Javelin Shoot-Scoot Platforms"
         },
         {
           "vehicle_id": "ATGM_TOW",
-          "short_name": "BGM-71 TOW",
-          "qty_auth": 6,
+          "short_name": "TOW-2B ITAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "3,750m Fly-Over Shoot-Down ATGM"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "4,000m Top-Attack Flank Ambush"
+        }
+      ]
+    },
+    {
+      "id": "TRP_B_1_303_CAV",
+      "parent_id": "SQDN_1_303_CAV",
+      "name": "B Troop, 1-303 Cavalry (Central northern approach screen & Granite/Iron Door early warning)",
+      "short": "B/1-303 Cav Trp",
+      "faction": "BLUE",
+      "echelon": "TRP",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Central northern approach screen & Granite/Iron Door early warning; pairs LRAS3 optical overwatch with 3,750m TOW-2B Aero & 4,000m Javelin.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Troop HQ / FIST ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Troop Command & Fires Observer"
+        }
+      ]
+    },
+    {
+      "id": "PLT_B_303_SCT",
+      "parent_id": "TRP_B_1_303_CAV",
+      "name": "B/1-303 Mounted LRAS3 Cavalry Scout Platoon",
+      "short": "LRAS3 Scout Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "2x 3-vehicle LRAS3 thermal scout sections establishing depth OPs 10+ km ahead of main defensive belt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRAS3 Scout ISV",
           "qty_cur": 6,
-          "role_note": "Mounted Screen Anti-Armor"
+          "qty_auth": 6,
+          "role_note": "Mounted Long-Range Thermal Recon"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Cav OP Dismounts",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Hide-Site OP & Laser Designator Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Troop Scout sUAS",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Dead-Space Wadi Clearing sUAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_B_303_AT",
+      "parent_id": "TRP_B_1_303_CAV",
+      "name": "B/1-303 TOW-2B ITAS & Javelin Heavy Anti-Armor Section",
+      "short": "TOW/Jav Hvy AT Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Strikes lead OPFOR BRM-3K / ZBD-04A recon & breacher vehicles at maximum standoff to force premature deployment.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Heavy Weapons ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "ITAS / Javelin Shoot-Scoot Platforms"
+        },
+        {
+          "vehicle_id": "ATGM_TOW",
+          "short_name": "TOW-2B ITAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "3,750m Fly-Over Shoot-Down ATGM"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "4,000m Top-Attack Flank Ambush"
+        }
+      ]
+    },
+    {
+      "id": "TRP_C_1_303_CAV",
+      "parent_id": "SQDN_1_303_CAV",
+      "name": "C Troop, 1-303 Cavalry (Eastern flank guard & Whale/East Outlet counter-reconnaissance)",
+      "short": "C/1-303 Cav Trp",
+      "faction": "BLUE",
+      "echelon": "TRP",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Eastern flank guard & Whale/East Outlet counter-reconnaissance; pairs LRAS3 optical overwatch with 3,750m TOW-2B Aero & 4,000m Javelin.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Troop HQ / FIST ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Troop Command & Fires Observer"
+        }
+      ]
+    },
+    {
+      "id": "PLT_C_303_SCT",
+      "parent_id": "TRP_C_1_303_CAV",
+      "name": "C/1-303 Mounted LRAS3 Cavalry Scout Platoon",
+      "short": "LRAS3 Scout Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ACTION",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "2x 3-vehicle LRAS3 thermal scout sections establishing depth OPs 10+ km ahead of main defensive belt.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "LRAS3 Scout ISV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Mounted Long-Range Thermal Recon"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Cav OP Dismounts",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Hide-Site OP & Laser Designator Teams"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Troop Scout sUAS",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Dead-Space Wadi Clearing sUAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_C_303_AT",
+      "parent_id": "TRP_C_1_303_CAV",
+      "name": "C/1-303 TOW-2B ITAS & Javelin Heavy Anti-Armor Section",
+      "short": "TOW/Jav Hvy AT Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ATGM",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Strikes lead OPFOR BRM-3K / ZBD-04A recon & breacher vehicles at maximum standoff to force premature deployment.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Heavy Weapons ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "ITAS / Javelin Shoot-Scoot Platforms"
+        },
+        {
+          "vehicle_id": "ATGM_TOW",
+          "short_name": "TOW-2B ITAS",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "3,750m Fly-Over Shoot-Down ATGM"
+        },
+        {
+          "vehicle_id": "ATGM_JAVELIN",
+          "short_name": "FGM-148F Javelin",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "4,000m Top-Attack Flank Ambush"
+        }
+      ]
+    },
+    {
+      "id": "HHT_1_303_CAV",
+      "parent_id": "SQDN_1_303_CAV",
+      "name": "Headquarters & Headquarters Troop, 1-303 Cavalry Squadron",
+      "short": "HHT/1-303 CAV",
+      "faction": "BLUE",
+      "echelon": "TRP",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Squadron C2, 120mm Mortar Sec, RQ-20 Puma sUAS & GSR sensor fusion section, and Sqdn Sniper Sec.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Sqdn TAC / S2 ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Squadron Jump CP & Fires Cell"
+        }
+      ]
+    },
+    {
+      "id": "SEC_303_MTR",
+      "parent_id": "HHT_1_303_CAV",
+      "name": "1-303 CAV Squadron 120mm Heavy Mortar Section",
+      "short": "Sqdn 120mm Mtr Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MORTAR",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Provides immediate smoke/HE suppression to break contact for screening Cavalry Troops.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Mortar Prime ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Squadron Mortar Prime Movers"
+        },
+        {
+          "vehicle_id": "MTR_M120",
+          "short_name": "M120A1 120mm Mortar",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Screen-Line Smoke & Suppression"
+        }
+      ]
+    },
+    {
+      "id": "SEC_303_UAS_GSR",
+      "parent_id": "HHT_1_303_CAV",
+      "name": "1-303 CAV RQ-20 Puma AE sUAS & AN/PPS-5D GSR Section",
+      "short": "Puma sUAS & GSR Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Wide-area desert wash GMTI ground radar & 20km-range Puma EO/IR aerial screen.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "UAS/GSR Sensor ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "GSR & Puma Ground Control Vehicles"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "RQ-20 Puma / sUAS",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Squadron Deep Screen sUAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_303_SNIPER",
+      "parent_id": "HHT_1_303_CAV",
+      "name": "1-303 CAV Squadron Long-Range Sniper & Laser FO Section",
+      "short": "Sqdn Sniper Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "High-crag precision anti-materiel sniper & Excalibur target-mensuration teams.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Sniper Insert ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Night Infiltration Mobility"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Cav Sniper Teams",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "M107/M2010 & LLDR Teams"
+        }
+      ]
+    },
+    {
+      "id": "CO_D_181_FSC",
+      "parent_id": "SQDN_1_303_CAV",
+      "name": "D/181 Forward Support Company (1-303 CAV) [Attached]",
+      "short": "D/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "High-mobility forward fuel, TOW/Javelin missile resupply & maintenance attached to 1-303 CAV.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_D181_LOG",
+      "parent_id": "CO_D_181_FSC",
+      "name": "D/181 FSC Forward Screen Fuel & Missile Resupply Platoon",
+      "short": "Cav Fuel/Ammo Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Rapid ROM refuel & ATGM reload points behind screen phase lines.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "ROM / Ammo Escort",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Screen Resupply & Escort"
+        }
+      ]
+    },
+    {
+      "id": "SEC_D181_MNT",
+      "parent_id": "CO_D_181_FSC",
+      "name": "D/181 FSC Cavalry Field Maintenance & Recovery Section",
+      "short": "Cav Maint & Recov",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Forward wheeled recovery & LRAS3/ITAS line-replaceable unit maintenance.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Cav Contact Maint",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Forward Recovery & Repair"
+        }
+      ]
+    },
+    {
+      "id": "CO_81_MFRC",
+      "parent_id": "BDE_81_MBCT",
+      "name": "81st Brigade Multi-Functional Reconnaissance Company (MFRC)",
+      "short": "81st Bde MFRC",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade deep sensor-to-shooter hunter-killer company fusing LRS scouts, medium sUAS, TLS-BCT EW & JTACs.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_1_MFRC_SCT",
+      "parent_id": "CO_81_MFRC",
+      "name": "1st Platoon (Deep Recon, Sniper & TOW Overwatch), 81st MFRC",
+      "short": "1st Plt Recon/Snpr",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CAV_RECON",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Infiltrates deep mountain crags 15-25km forward to confirm PIRs and ambush HPTs.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "M1301 Recon ISV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Low-Signature Deep Recon ISVs"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "LRS & Sniper Teams",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Hide-Site Recon & Sniper Teams"
+        },
+        {
+          "vehicle_id": "ATGM_TOW",
+          "short_name": "BGM-71 TOW-2B",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Long-Range HPT Ambush"
         }
       ]
     },
     {
       "id": "PLT_2_MFRC_UAS",
       "parent_id": "CO_81_MFRC",
-      "name": "MFRC sUAS / Sensor Platoon",
-      "short": "MFRC sUAS Plt",
+      "name": "2nd Platoon (Medium Tactical sUAS & Target Mensuration), 81st MFRC",
+      "short": "2nd Plt Med sUAS",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_PLT",
       "force_id": null,
@@ -6254,35 +10453,99 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Persistent EO/IR & thermal NAI coverage feeding Cat-1 coordinates directly to 2-146 FA AFATDS.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "Mobile C2 / Launchers"
+          "short_name": "sUAS GCS ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Dispersed Mobile Ground Control ISVs"
         },
         {
           "vehicle_id": "MBCT_DISMOUNT_INF",
-          "short_name": "MBCT Dismount",
-          "qty_auth": 6,
-          "qty_cur": 6,
-          "role_note": "Foot Sensor Teams"
+          "short_name": "sUAS Launch/PED Crew",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Remote Launch & Relay Teams"
         },
         {
           "vehicle_id": "BLUE_UAS_GHOSTX",
-          "short_name": "MBCT sUAS",
-          "qty_auth": 6,
-          "qty_cur": 6,
-          "role_note": "Brigade Deep sUAS Reconnaissance"
+          "short_name": "Ghost-X / Med sUAS",
+          "qty_cur": 8,
+          "qty_auth": 8,
+          "role_note": "EW-Resilient Tactical Recon sUAS"
+        }
+      ]
+    },
+    {
+      "id": "PLT_3_MFRC_EW",
+      "parent_id": "CO_81_MFRC",
+      "name": "3rd Platoon (TLS-BCT Electronic Warfare & CEMA), 81st MFRC",
+      "short": "3rd Plt TLS-BCT EW",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Tactical Layer System (TLS-BCT) VHF/UHF/cellular DF triangulation & surgical electronic attack against OPFOR C2/UAS.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "TLS-BCT EW ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Mobile RF Direction-Finding & EA"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Manpack CEMA Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Crag-Top TLS-BCT Manpack DF Teams"
+        }
+      ]
+    },
+    {
+      "id": "SEC_MFRC_JTAC",
+      "parent_id": "CO_81_MFRC",
+      "name": "MFRC Deep Fires Integration & USAF JTAC / TACP Cell",
+      "short": "Deep Fires & JTAC",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Cross-cues TLS-BCT RF fixes + MFRC sUAS optics into immediate CAS, HIMARS GMLRS & M982 Excalibur strikes.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "JTAC / Deep Fires ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "ROVER/Link-16 Terminal Guidance"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "JTAC / FO Team",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Laser Target Designation Team"
         }
       ]
     },
     {
       "id": "BN_2_146_FA",
       "parent_id": "BDE_81_MBCT",
-      "name": "2-146 Field Artillery Battalion (DS M777A2 155mm)",
+      "name": "2nd Battalion, 146th Field Artillery Regiment (3x6 M777A2 155mm)",
       "short": "2-146 FA BN",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_BN",
@@ -6293,16 +10556,16 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Direct Support 155mm towed howitzer BN firing M982 Excalibur (40km), RAAM/FASCAM defile closures, BONUS/SADARM & HE/VT.",
       "equipment": []
     },
     {
       "id": "BTY_A_2_146",
       "parent_id": "BN_2_146_FA",
-      "name": "A/2-146 M777A2 Battery (6 Guns)",
-      "short": "A/2-146 155mm",
+      "name": "A Battery, 2-146 Field Artillery (6x M777A2 155mm)",
+      "short": "A/2-146 155mm Bty",
       "faction": "BLUE",
-      "echelon": "BLUE_MBCT_CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
@@ -6310,24 +10573,49 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Western PAA — Tiefort/Granite Pass FASCAM & Excalibur priority; split into two 3-gun survivability platoons displacing immediately after salvos.",
       "equipment": [
         {
           "vehicle_id": "HOW_M777A2",
           "short_name": "M777A2 155mm",
-          "qty_auth": 6,
           "qty_cur": 6,
-          "role_note": "DS 155mm (30km / 180s Dwell)"
+          "qty_auth": 6,
+          "role_note": "2x 3-Gun Dispersed Howitzer Plts"
+        }
+      ]
+    },
+    {
+      "id": "SEC_A_2146_FDC",
+      "parent_id": "BTY_A_2_146",
+      "name": "A/2-146 Digital AFATDS FDC & Excalibur/RAAM Programming Sec",
+      "short": "Excal/FASCAM FDC",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "EPIAFS inductive Excalibur Setter & rapid RAAM/ADAM remote obstacle fire-direction center.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Battery AFATDS FDC",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Digital Fire-Direction & BOC"
         }
       ]
     },
     {
       "id": "BTY_B_2_146",
       "parent_id": "BN_2_146_FA",
-      "name": "B/2-146 M777A2 Battery (6 Guns)",
-      "short": "B/2-146 155mm",
+      "name": "B Battery, 2-146 Field Artillery (6x M777A2 155mm)",
+      "short": "B/2-146 155mm Bty",
       "faction": "BLUE",
-      "echelon": "BLUE_MBCT_CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
@@ -6335,24 +10623,49 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Central PAA — Alpha/Bravo defile massed triggers & counterfire; split into two 3-gun survivability platoons displacing immediately after salvos.",
       "equipment": [
         {
           "vehicle_id": "HOW_M777A2",
           "short_name": "M777A2 155mm",
-          "qty_auth": 6,
           "qty_cur": 6,
-          "role_note": "DS 155mm (30km / 180s Dwell)"
+          "qty_auth": 6,
+          "role_note": "2x 3-Gun Dispersed Howitzer Plts"
+        }
+      ]
+    },
+    {
+      "id": "SEC_B_2146_FDC",
+      "parent_id": "BTY_B_2_146",
+      "name": "B/2-146 Digital AFATDS FDC & Excalibur/RAAM Programming Sec",
+      "short": "Excal/FASCAM FDC",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "EPIAFS inductive Excalibur Setter & rapid RAAM/ADAM remote obstacle fire-direction center.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Battery AFATDS FDC",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Digital Fire-Direction & BOC"
         }
       ]
     },
     {
       "id": "BTY_C_2_146",
       "parent_id": "BN_2_146_FA",
-      "name": "C/2-146 M777A2 Battery (6 Guns)",
-      "short": "C/2-146 155mm",
+      "name": "C Battery, 2-146 Field Artillery (6x M777A2 155mm)",
+      "short": "C/2-146 155mm Bty",
       "faction": "BLUE",
-      "echelon": "BLUE_MBCT_CO",
+      "echelon": "BTY",
       "force_id": null,
       "branch": "ARTILLERY",
       "role": "ENABLING",
@@ -6360,21 +10673,212 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Eastern PAA — Whale Gap / East Outlet defile & SEAD fires; split into two 3-gun survivability platoons displacing immediately after salvos.",
       "equipment": [
         {
           "vehicle_id": "HOW_M777A2",
           "short_name": "M777A2 155mm",
-          "qty_auth": 6,
           "qty_cur": 6,
-          "role_note": "DS 155mm (30km / 180s Dwell)"
+          "qty_auth": 6,
+          "role_note": "2x 3-Gun Dispersed Howitzer Plts"
+        }
+      ]
+    },
+    {
+      "id": "SEC_C_2146_FDC",
+      "parent_id": "BTY_C_2_146",
+      "name": "C/2-146 Digital AFATDS FDC & Excalibur/RAAM Programming Sec",
+      "short": "Excal/FASCAM FDC",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "ENABLING",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "EPIAFS inductive Excalibur Setter & rapid RAAM/ADAM remote obstacle fire-direction center.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Battery AFATDS FDC",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Digital Fire-Direction & BOC"
+        }
+      ]
+    },
+    {
+      "id": "HHB_2_146_FA",
+      "parent_id": "BN_2_146_FA",
+      "name": "Headquarters & Headquarters Battery, 2-146 Field Artillery",
+      "short": "HHB/2-146 FA",
+      "faction": "BLUE",
+      "echelon": "BTY",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion Counterfire HQ, AN/TPQ-53 Radar Plt, AFATDS Met/Survey Sec & PAA C-UAS Stinger defense.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_2146_TPQ53",
+      "parent_id": "HHB_2_146_FA",
+      "name": "2-146 FA Target Acquisition Platoon (2x AN/TPQ-53 Counterfire Radars)",
+      "short": "Q-53 CBR Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ARTILLERY",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "360°/90° AESA counter-battery radar tracking OPFOR 152/155mm & MRL launches out to 60km; strict <2 min radiate-and-scoot.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "AN/TPQ-53 Radar Sec",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "2x Q-53 AESA Radars & C2 Prime Movers"
+        }
+      ]
+    },
+    {
+      "id": "SEC_2146_BN_FDC",
+      "parent_id": "HHB_2_146_FA",
+      "name": "2-146 FA Battalion AFATDS Fire Direction & Profiler Met/Survey Section",
+      "short": "Bn FDC & Met Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "FIRES",
+      "role": "C2",
+      "wff": "FIRES",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Battalion digital counterfire brain & meteorological ballistic wind profiling.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Bn AFATDS / Met Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Battalion FDC & Met/Survey"
+        }
+      ]
+    },
+    {
+      "id": "SEC_2146_CUAS",
+      "parent_id": "HHB_2_146_FA",
+      "name": "2-146 FA PAA Counter-UAS & FIM-92 Stinger Air Defense Section",
+      "short": "C-UAS Stinger Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ADA",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Protects M777A2 gun bays & Q-53 radars against Lancet-3 / CH-901 / ASN-301 loitering strikes.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "C-UAS Overwatch ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "PAA Air-Guard & Jammer"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Stinger / C-UAS Teams",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "FIM-92 Stinger & RF Jammer Teams"
+        }
+      ]
+    },
+    {
+      "id": "CO_F_181_FSC",
+      "parent_id": "BN_2_146_FA",
+      "name": "F/181 Forward Support Company (2-146 FA) [Attached]",
+      "short": "F/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Heavy 155mm ammunition palletized resupply (Excalibur/FASCAM/MACS) & M777A2 ordnance maintenance.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_F181_AMMO",
+      "parent_id": "CO_F_181_FSC",
+      "name": "F/181 FSC 155mm Ammunition & Excalibur/RAAM Resupply Platoon",
+      "short": "155mm Class V Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Mobile ammunition reload points sustaining high-tempo counterfire & FASCAM missions.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Ammo Convoy C2/Escort",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Class V Dispersion & Security"
+        }
+      ]
+    },
+    {
+      "id": "SEC_F181_MNT",
+      "parent_id": "CO_F_181_FSC",
+      "name": "F/181 FSC Howitzer Ordnance & Prime-Mover Maintenance Section",
+      "short": "M777/Prime Maint Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "M777A2 hydraulic/digital fire-control & prime-mover contact repair.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Ordnance Maint Veh",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Forward Howitzer Repair"
         }
       ]
     },
     {
       "id": "BN_898_BEB",
       "parent_id": "BDE_81_MBCT",
-      "name": "898th Brigade Engineer BN (MI / Sapper / EW)",
+      "name": "898th Brigade Engineer Battalion (Sapper / Route Clearance / Signal / MI / CBRN)",
       "short": "898th BEB",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_BN",
@@ -6385,21 +10889,515 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Multi-domain Brigade enabler battalion: A & B Engineer Cos (defile counter-mobility & breach), C Signal Co, D MI Co & CBRN Plt.",
+      "equipment": []
+    },
+    {
+      "id": "CO_A_898_BEB",
+      "parent_id": "BN_898_BEB",
+      "name": "A/898 Combat Engineer Company (Sapper, Assault Breach & Obstacles)",
+      "short": "A/898 Combat Engr",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Emplaces turning/fixing obstacles in Granite/Alpha/Whale throats and executes M58 MICLIC counterattack breaches.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_A898_SAPPER",
+      "parent_id": "CO_A_898_BEB",
+      "name": "A/898 1st & 2nd Combat Sapper Platoons",
+      "short": "1st/2nd Sapper Plts",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Demolition rock-drop teams, wire/mine obstacle belts & dismounted breach support to ISV BNs.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "Combat Engineers / BICO / Signal"
+          "short_name": "Sapper Squad ISV",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "High-Mobility Sapper & Demo Carriers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Combat Sapper Squads",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Demolition & Obstacle Teams"
+        }
+      ]
+    },
+    {
+      "id": "SEC_A898_MICLIC",
+      "parent_id": "CO_A_898_BEB",
+      "name": "A/898 M58 MICLIC Rocket-Projected Assault Breach Section",
+      "short": "M58 MICLIC Breach",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ACTION",
+      "wff": "MOVEMENT_MANEUVER",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "2x M58 MICLIC linear demolition charges clearing 100m x 8m lanes through OPFOR UMZ/GBL-130 scatterable minefields.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "M58 MICLIC Tow Veh",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "M58 MICLIC Trailer Prime Movers"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Lane-Marking Sappers",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Breach Proofing & Marking"
+        }
+      ]
+    },
+    {
+      "id": "PLT_A898_OBST",
+      "parent_id": "CO_A_898_BEB",
+      "name": "A/898 Counter-Mobility Volcano / Modular Pack Mine & Wire Platoon",
+      "short": "FASCAM/Obstacle Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Pre-stocks & rapidly closes defile throats in synchronization with 2-146 FA RAAM/FASCAM & Javelin EAs.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Obstacle Hauler ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "MOPMS / Concertina / AT Mine Carriers"
+        }
+      ]
+    },
+    {
+      "id": "CO_B_898_BEB",
+      "parent_id": "BN_898_BEB",
+      "name": "B/898 Route Clearance, Survivability & Mobility Company",
+      "short": "B/898 Rte Clearance",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Keeps Blue MSRs/LOGPAC lanes clear of OPFOR scatterable mines and digs hull/turret-down survivability hides.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_B898_RCP",
+      "parent_id": "CO_B_898_BEB",
+      "name": "B/898 Mounted Route Clearance & Mine-Detection Platoon",
+      "short": "Route Clearance Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Sweeps MSRs & ATP/PAA access trails for OPFOR UMZ/GBL-130 remote mine strikes.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "RCP Sensor/Sweep Veh",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Mine-Detection & EOD Sweep"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Route Recon sUAS",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Change-Detection Minefield sUAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_B898_DOZER",
+      "parent_id": "CO_B_898_BEB",
+      "name": "B/898 Horizontal Earthmoving, Dozer & Survivability Section",
+      "short": "Dozer/Digging Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ENGINEER",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Cuts anti-tank ditches across pass floors and excavates defilade gun/radar hides.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Earthmover Escort/C2",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "D9/DEUCE Dozer & Excavator Section"
+        }
+      ]
+    },
+    {
+      "id": "CO_C_898_SIG",
+      "parent_id": "BN_898_BEB",
+      "name": "C/898 Brigade Signal Network & Resilient Communications Company",
+      "short": "C/898 Bde Signal Co",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Maintains EW-hardened mesh MANET, high-crag LOS/FM retrans & LEO Starshield Upper-TI links under Zhitel/CSZ-181 jamming.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_C898_RETRANS",
+      "parent_id": "CO_C_898_SIG",
+      "name": "C/898 High-Crag FM/TSM Retrans & Directional LOS Relay Platoon",
+      "short": "Retrans & LOS Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Operates 4x solar/battery low-thermal mountain-peak retrans teams bridging Fort Irwin ridge shadows.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Crag Retrans ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Directional LOS & TSM Mesh Relay"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Signal Relay Teams",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Remote Peak Retrans Operators"
+        }
+      ]
+    },
+    {
+      "id": "SEC_C898_UPPER_TI",
+      "parent_id": "CO_C_898_SIG",
+      "name": "C/898 TOC Upper-TI & LEO Starshield SATCOM Node Section",
+      "short": "Upper-TI/Starshield",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "SIGNAL",
+      "role": "ENABLING",
+      "wff": "COMMAND_CONTROL",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Low-probability-of-intercept LEO SATCOM & 300-1,000m fiber-remoted antenna farms defeating OPFOR RF DF.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Starshield/WIN-T Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Dispersed LEO SATCOM & Fiber Node"
+        }
+      ]
+    },
+    {
+      "id": "CO_D_898_MI",
+      "parent_id": "BN_898_BEB",
+      "name": "D/898 Military Intelligence Company (MICO — SIGINT / TUAS / BISE)",
+      "short": "D/898 Bde MI Co",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade multi-discipline ISR collection, Prophet/TLS SIGINT geolocation, Tactical UAS & All-Source PED.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_D898_PROPHET",
+      "parent_id": "CO_D_898_MI",
+      "name": "D/898 AN/MLQ-44 Prophet SIGINT & Electronic Attack Platoon",
+      "short": "Prophet SIGINT Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "EW_IW",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Baseline RF direction-finding & emitter fingerprinting against Kushetka-B, FACS/ICP, Zhitel & CSZ-181.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Prophet SIGINT ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "AN/MLQ-44 Prophet DF & ES"
+        }
+      ]
+    },
+    {
+      "id": "PLT_D898_TUAS",
+      "parent_id": "CO_D_898_MI",
+      "name": "D/898 Brigade Tactical UAS & Full-Motion Video PED Platoon",
+      "short": "Bde TUAS ISR Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "UAS",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade deep NAI surveillance & counter-battery/HPT battle-damage assessment.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "TUAS Ground Control",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile TUAS GCS & Launch/Recovery"
+        },
+        {
+          "vehicle_id": "BLUE_UAS_GHOSTX",
+          "short_name": "Brigade TUAS",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "Long-Endurance EO/IR/GMTI UAS"
+        }
+      ]
+    },
+    {
+      "id": "SEC_D898_BISE",
+      "parent_id": "CO_D_898_MI",
+      "name": "D/898 All-Source Fusion (BISE) & Tactical HUMINT/CI Section",
+      "short": "BISE & HUMINT Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "MI",
+      "role": "ENABLING",
+      "wff": "INTELLIGENCE",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Produces live DSM, ECOA triggers, EPW/document exploitation & DCGS-A target packets.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "MICO Fusion/HUMINT",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "DCGS-A PED & HUMINT Teams"
+        }
+      ]
+    },
+    {
+      "id": "HHC_898_BEB",
+      "parent_id": "BN_898_BEB",
+      "name": "Headquarters & Headquarters Company, 898th Brigade Engineer Battalion",
+      "short": "HHC/898 BEB",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "898th BEB command post, Brigade CBRN Reconnaissance Plt & BEB C-UAS protection.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "BEB TAC / C2 ISV",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Engineer/Protection Integrator C2"
+        }
+      ]
+    },
+    {
+      "id": "PLT_898_CBRN",
+      "parent_id": "HHC_898_BEB",
+      "name": "898th BEB Brigade CBRN Reconnaissance & Decontamination Platoon",
+      "short": "CBRN Recon Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CBRN",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "M1135 NBCRV / mounted chemical-radiological hazard sampling & hasty decon.",
+      "equipment": [
+        {
+          "vehicle_id": "STRYKER_M1126",
+          "short_name": "M1135 NBCRV Recon",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Pressurized CBRN Sensor Vehicles"
+        }
+      ]
+    },
+    {
+      "id": "SEC_898_CUAS",
+      "parent_id": "HHC_898_BEB",
+      "name": "898th BEB Breach-Site Counter-UAS & Air Guard Section",
+      "short": "BEB C-UAS Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "ADA",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Screens sapper breach & obstacle teams from OPFOR FPV / Lancet-3 / CH-901 drones.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Breach C-UAS ISV",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Mobile C-UAS Jammer & Air Guard"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "Stinger/EW Guard",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "FIM-92 Stinger & C-UAS Team"
+        }
+      ]
+    },
+    {
+      "id": "CO_E_181_FSC",
+      "parent_id": "BN_898_BEB",
+      "name": "E/181 Forward Support Company (898th BEB) [Attached]",
+      "short": "E/181 FSC [ATT]",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Hauls heavy Class IV/V barrier/mine stocks, MICLIC reloads & dozer fuel/maintenance for 898th BEB.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_E181_CL45",
+      "parent_id": "CO_E_181_FSC",
+      "name": "E/181 FSC Class IV/V Obstacle, Demo & MICLIC Transport Platoon",
+      "short": "Class IV/V Barrier",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Pushes forward obstacle packages (wire, mines, MICLIC tubs) directly to defile EAs.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Barrier Convoy C2",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Class IV/V Forward Supply"
+        }
+      ]
+    },
+    {
+      "id": "SEC_E181_MNT",
+      "parent_id": "CO_E_181_FSC",
+      "name": "E/181 FSC Engineer Equipment & Dozer Maintenance Section",
+      "short": "Engr Heavy Maint Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ATTACHED",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Hydraulic, blade & vehicle recovery support to 898th BEB.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Engr Contact Maint",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Heavy Equipment Repair"
         }
       ]
     },
     {
       "id": "BN_181_BSB",
       "parent_id": "BDE_81_MBCT",
-      "name": "181st Brigade Support Battalion (Sustainment)",
+      "name": "181st Brigade Support Battalion (Dispersed Brigade Sustainment & Role-2 Med)",
       "short": "181st BSB",
       "faction": "BLUE",
       "echelon": "BLUE_MBCT_BN",
@@ -6410,14 +11408,306 @@ const FALLBACK_OLVANA_PACK_CORE = ({
       "cmd_rel": "ORGANIC",
       "auth_pct": 100,
       "bda_pct": 100,
-      "notes": "",
+      "notes": "Operates dispersed low-signature BSA clusters: A Distro Co (ATP/Fuel/Trans), B Field Maint Co, C Role-2 Medical Co & HHC.",
+      "equipment": []
+    },
+    {
+      "id": "CO_A_181_DIST",
+      "parent_id": "BN_181_BSB",
+      "name": "A/181 Distribution Company (Class V ATP, Class III Fuel/Water & Transport)",
+      "short": "A/181 Distro Co",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade supply artery executing nocturnal modular resupply to all 6 forward FSCs.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_A181_ATP",
+      "parent_id": "CO_A_181_DIST",
+      "name": "A/181 Class V Ammunition Transfer Point (ATP) Platoon",
+      "short": "Class V ATP Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Manages dispersed Javelin, TOW-2B, Switchblade-600, 155mm Excalibur/RAAM & mortar stocks.",
       "equipment": [
         {
           "vehicle_id": "M1301_ISV",
-          "short_name": "M1301 ISV",
-          "qty_auth": 12,
-          "qty_cur": 12,
-          "role_note": "Mobile Resupply / MEDEVAC ISVs"
+          "short_name": "ATP Control / Escort",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile Ammunition Transfer Point"
+        }
+      ]
+    },
+    {
+      "id": "PLT_A181_FUEL",
+      "parent_id": "CO_A_181_DIST",
+      "name": "A/181 Class III Bulk Fuel & Potable Water Distribution Platoon",
+      "short": "Class III Fuel/Wtr",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Sustains desert hydration (6+ gal/man/day) and JP-8 ROM refuel across 60km AO.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "ROM / Water Control",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Bulk Fuel & Desert Water Supply"
+        }
+      ]
+    },
+    {
+      "id": "PLT_A181_TRANS",
+      "parent_id": "CO_A_181_DIST",
+      "name": "A/181 Heavy Tactical Truck & Night LOGPAC Transport Platoon",
+      "short": "LOGPAC Trans Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Blackout NVG night-convoy platoon moving throughput from Division LRP to FSCs.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Convoy Gun-Truck ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "LOGPAC Convoy Escort & C2"
+        }
+      ]
+    },
+    {
+      "id": "CO_B_181_MAINT",
+      "parent_id": "BN_181_BSB",
+      "name": "B/181 Field Maintenance & Battle-Damage Repair Company",
+      "short": "B/181 Field Maint",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade automotive recovery, fabrication/welding, C4ISR/radar & Javelin LWCLU electronics repair.",
+      "equipment": []
+    },
+    {
+      "id": "SEC_B181_REC",
+      "parent_id": "CO_B_181_MAINT",
+      "name": "B/181 Heavy Wheeled Recovery & Battle-Damage Weld Section",
+      "short": "Recovery & Weld Sec",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Extracts battle-damaged ISVs/M777 prime movers and executes rapid BDAR.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "BDAR Recovery Team",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Wheeled Wrecker & Weld Contact"
+        }
+      ]
+    },
+    {
+      "id": "SEC_B181_C4ISR",
+      "parent_id": "CO_B_181_MAINT",
+      "name": "B/181 C4ISR, AN/TPQ-53, Javelin CLU & Weapons Repair Section",
+      "short": "CLU/C4ISR Repair",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "CSS",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Maintains LWCLU thermal coolers, ITAS, LRAS3, sUAS & M777A2 digital fire control.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Electronics Maint",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "C4ISR & Missile Sight Repair"
+        }
+      ]
+    },
+    {
+      "id": "CO_C_181_MED",
+      "parent_id": "BN_181_BSB",
+      "name": "C/181 Brigade Medical Company (Role-2 Trauma, Blood & MEDEVAC)",
+      "short": "C/181 Role-2 Med",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Brigade Role-2 damage-control resuscitation, whole-blood bank, X-ray/lab & ground ambulance evacuation.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_C181_ROLE2",
+      "parent_id": "CO_C_181_MED",
+      "name": "C/181 Role-2 Trauma Treatment, Blood & Resuscitation Platoon",
+      "short": "Role-2 Treat Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Split-capable mobile Role-2 trauma bays supporting prolonged field care under contested airspace.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Role-2 Jump Med Veh",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Mobile Trauma & Blood Storage"
+        }
+      ]
+    },
+    {
+      "id": "PLT_C181_AMB",
+      "parent_id": "CO_C_181_MED",
+      "name": "C/181 Ground Ambulance & Casualty Evacuation Platoon",
+      "short": "MEDEVAC Amb Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "MEDICAL",
+      "role": "ENABLING",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Clears casualties from Bn Role-1 BAS exchange points back to Role-2 surgical care.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "Ground Ambulance",
+          "qty_cur": 6,
+          "qty_auth": 6,
+          "role_note": "Forward Ambulance Exchange Teams"
+        }
+      ]
+    },
+    {
+      "id": "HHC_181_BSB",
+      "parent_id": "BN_181_BSB",
+      "name": "Headquarters & Headquarters Company, 181st Brigade Support Battalion",
+      "short": "HHC/181 BSB",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_CO",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "BSA Base Cluster Defense C2, SPO Sustainment Operations Cell & perimeter security.",
+      "equipment": []
+    },
+    {
+      "id": "PLT_181_SEC",
+      "parent_id": "HHC_181_BSB",
+      "name": "181st BSB Brigade Support Area Perimeter Security & QRF Platoon",
+      "short": "BSA Security Plt",
+      "faction": "BLUE",
+      "echelon": "BLUE_MBCT_PLT",
+      "force_id": null,
+      "branch": "INFANTRY_ISV",
+      "role": "ENABLING",
+      "wff": "PROTECTION",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Defends dispersed BSA nodes against OPFOR LRS, CSK-181 infiltration & loitering drone swarms.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "BSA QRF Gun-ISV",
+          "qty_cur": 4,
+          "qty_auth": 4,
+          "role_note": "BSA Perimeter QRF & C-UAS"
+        },
+        {
+          "vehicle_id": "MBCT_DISMOUNT_INF",
+          "short_name": "BSA Security Squads",
+          "qty_cur": 3,
+          "qty_auth": 3,
+          "role_note": "Access Control & OP Teams"
+        }
+      ]
+    },
+    {
+      "id": "SEC_181_SPO",
+      "parent_id": "HHC_181_BSB",
+      "name": "181st BSB Support Operations (SPO) & Movement Control Cell",
+      "short": "SPO Logistics Cell",
+      "faction": "BLUE",
+      "echelon": "SEC",
+      "force_id": null,
+      "branch": "HQ_CMD",
+      "role": "C2",
+      "wff": "SUSTAINMENT",
+      "cmd_rel": "ORGANIC",
+      "auth_pct": 100,
+      "bda_pct": 100,
+      "notes": "Synchronizes brigade Class III/V burn rates, MSR windowing & casualty evacuation.",
+      "equipment": [
+        {
+          "vehicle_id": "M1301_ISV",
+          "short_name": "SPO C2 Vehicle",
+          "qty_cur": 2,
+          "qty_auth": 2,
+          "role_note": "Sustainment Net & Convoy C2"
         }
       ]
     }

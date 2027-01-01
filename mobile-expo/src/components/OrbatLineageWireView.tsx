@@ -67,14 +67,17 @@ const MONO_FONT = Platform.select({
 });
 
 /**
- * Maps all 17 catalog echelon codes cleanly to FM 1-02.2 / MIL-STD-2525D echelon amplifiers.
+ * Maps all catalog echelon codes cleanly to FM 1-02.2 / MIL-STD-2525D echelon amplifiers.
  */
 export function getNatoEchelonAmplifier(echelon?: string): string {
   const code = String(echelon || '').toUpperCase();
   if (code === 'GA' || code === 'OSC') return 'XXXX';
   if (code === 'DTG' || code === 'DIV') return 'XX';
-  if (code === 'CA-BDE' || code === 'BDE' || code === 'BLUE_MBCT_BDE') return 'X';
+  if (code === 'CA-BDE' || code === 'BDE' || code === 'BLUE_MBCT_BDE' || code === 'GRP') {
+    return 'X';
+  }
   if (
+    code === 'SQDN' ||
     code === 'CAB' ||
     code === 'BTG' ||
     code === 'BN' ||
@@ -84,8 +87,21 @@ export function getNatoEchelonAmplifier(echelon?: string): string {
   ) {
     return 'II';
   }
-  if (code === 'CO' || code === 'BTG_RECON_CO' || code === 'BLUE_MBCT_CO') return 'I';
-  if (code === 'PLT' || code === 'BLUE_MBCT_PLT') return '•••';
+  if (
+    code === 'CO' ||
+    code === 'BTG_RECON_CO' ||
+    code === 'BLUE_MBCT_CO' ||
+    code === 'TRP' ||
+    code === 'BTY'
+  ) {
+    return 'I';
+  }
+  if (code === 'PLT' || code === 'BLUE_MBCT_PLT' || code === 'DET' || code === 'FLT') {
+    return '•••';
+  }
+  if (code === 'SEC' || code === 'BLUE_MBCT_SEC') {
+    return '••';
+  }
   return 'I';
 }
 
@@ -105,6 +121,10 @@ export function formatEchelonHuman(echelon?: string): string {
     case 'BDE':
     case 'BLUE_MBCT_BDE':
       return 'BRIGADE';
+    case 'GRP':
+      return 'AVN GROUP';
+    case 'SQDN':
+      return 'CAV SQUADRON';
     case 'CAB':
       return 'COMBINED ARMS BN';
     case 'BTG':
@@ -115,6 +135,10 @@ export function formatEchelonHuman(echelon?: string): string {
       return 'BATTALION';
     case 'DTG_RECON':
       return 'RECON BN';
+    case 'TRP':
+      return 'CAV TROOP';
+    case 'BTY':
+      return 'BATTERY';
     case 'CO':
     case 'BLUE_MBCT_CO':
       return 'CO / BTRY';
@@ -122,10 +146,28 @@ export function formatEchelonHuman(echelon?: string): string {
       return 'RECON CO';
     case 'PLT':
     case 'BLUE_MBCT_PLT':
+    case 'DET':
+    case 'FLT':
       return 'PLT / DET';
+    case 'SEC':
+    case 'BLUE_MBCT_SEC':
+      return 'SECTION / CELL';
     default:
       return code || 'UNIT';
   }
+}
+
+/**
+ * Smart default for Level-4 Specialty Platoon & Section sub-spines on the FM 1-02.2 Wire Chart:
+ * - True (Shown) when rooted at Brigade, CAB, BTG, Squadron, Battalion, or Company/Battery/Troop
+ * - False (Compact +N) when rooted at Theater Army or Division (GA, OSC, DTG, DIV)
+ */
+export function shouldDefaultShowSpecialtySections(echelon?: string): boolean {
+  const code = String(echelon || '').toUpperCase();
+  if (code === 'GA' || code === 'OSC' || code === 'DTG' || code === 'DIV') {
+    return false;
+  }
+  return true;
 }
 
 export function getBdaTone(bdaPct: number): {
@@ -160,13 +202,13 @@ export function getBdaTone(bdaPct: number): {
 
 export function isNonOrganicRelation(cmdRel?: string): boolean {
   const r = String(cmdRel || 'ORGANIC').toUpperCase();
-  return r === 'ATTACHED' || r === 'OPCON' || r === 'DS';
+  return r === 'ATTACHED' || r === 'OPCON' || r === 'DS' || r === 'GS';
 }
 
 /**
  * Authentic MIL-STD-2525D / FM 1-02.2 NATO Unit Symbol Vector Component.
  * Uses 1:1 viewBox dimensions so echelon <SvgText> labels stay >= 12px without downscaling,
- * and maps all 17 branch archetypes (covering all 25 catalog branch codes).
+ * and maps all 22 branch archetypes (covering all 30 catalog branch codes including SIGNAL, MI, MEDICAL, CBRN, AVIATION).
  */
 export function NatoUnitSymbolSvg({
   faction,
@@ -179,21 +221,23 @@ export function NatoUnitSymbolSvg({
   echelon?: string;
   branch?: string;
   cmdRel?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }) {
   const isBlue = String(faction || '').toUpperCase() === 'BLUE';
   const strokeColor = isBlue ? '#38bdf8' : '#ef4444';
   const fillTint = isBlue ? 'rgba(56, 189, 248, 0.15)' : 'rgba(239, 68, 68, 0.15)';
   const echelonAmp = getNatoEchelonAmplifier(echelon);
   const br = String(branch || 'COMBINED_ARMS').toUpperCase();
-  const isAttached = String(cmdRel || '').toUpperCase() === 'ATTACHED';
+  const isNonOrg = isNonOrganicRelation(cmdRel);
 
   const dims =
     size === 'lg'
       ? { w: 56, h: 46, bx: 5, by: 16, bw: 46, bh: 27, font: 12.5, sw: 1.9 }
-      : size === 'sm'
-        ? { w: 42, h: 36, bx: 4, by: 14, bw: 34, bh: 19, font: 12, sw: 1.65 }
-        : { w: 48, h: 40, bx: 4, by: 15, bw: 40, bh: 22, font: 12, sw: 1.75 };
+      : size === 'xs'
+        ? { w: 36, h: 32, bx: 3, by: 13.5, bw: 30, bh: 16.5, font: 12, sw: 1.55 }
+        : size === 'sm'
+          ? { w: 42, h: 36, bx: 4, by: 14, bw: 34, bh: 19, font: 12, sw: 1.65 }
+          : { w: 48, h: 40, bx: 4, by: 15, bw: 40, bh: 22, font: 12, sw: 1.75 };
 
   const { w, h, bx, by, bw, bh, font, sw } = dims;
   const cx = bx + bw / 2;
@@ -235,9 +279,13 @@ export function NatoUnitSymbolSvg({
   const ovalH = bh * 0.46;
   const ovalX = cx - ovalW / 2;
   const ovalY = cy - ovalH / 2 - (hasWheeledDots && hasArmorOval ? 1.2 : 0);
-  const wheelY = y2 - 2.6;
-  const wheelR = size === 'sm' ? 1.45 : 1.7;
+  const wheelY = y2 - (size === 'xs' ? 2.2 : 2.6);
+  const wheelR = size === 'xs' ? 1.3 : size === 'sm' ? 1.45 : 1.7;
   const wheelSpan = bw * 0.23;
+  const miPadX = size === 'xs' ? 5 : 6;
+  const miPadY = size === 'xs' ? 2.4 : 3;
+  const avnPadX = size === 'xs' ? 4.5 : 5.5;
+  const avnPadY = size === 'xs' ? 3 : 3.6;
 
   return (
     <Svg
@@ -248,7 +296,7 @@ export function NatoUnitSymbolSvg({
       {/* Crisp >= 12px Echelon Amplifier Centered Above NATO Box */}
       <SvgText
         x={w / 2}
-        y={11.5}
+        y={size === 'xs' ? 10.8 : 11.5}
         fill={isBlue ? '#bae6fd' : '#fecaca'}
         fontSize={font}
         fontWeight="900"
@@ -275,7 +323,7 @@ export function NatoUnitSymbolSvg({
         fill={fillTint}
         stroke={strokeColor}
         strokeWidth={sw}
-        strokeDasharray={isAttached ? '4,2.2' : undefined}
+        strokeDasharray={isNonOrg ? '4,2.2' : undefined}
       />
 
       {/* 1. Crossed Rifles (Infantry / Mech / Combined Arms / Mountain / Motorized) */}
@@ -513,6 +561,111 @@ export function NatoUnitSymbolSvg({
           strokeWidth={sw}
         />
       ) : null}
+
+      {/* 15. SIGNAL Diagonal Lightning-Step Line Corner-to-Corner */}
+      {br === 'SIGNAL' ? (
+        <Polyline
+          points={`${bx + 2},${y2 - 2} ${cx},${cy - 3} ${cx},${cy + 3} ${x2 - 2},${by + 2}`}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={sw}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : null}
+
+      {/* 16. MI (Military Intelligence) Crisp Sensor Diamond + Center Dot */}
+      {br === 'MI' ? (
+        <G>
+          <Polygon
+            points={`${cx},${by + miPadY} ${x2 - miPadX},${cy} ${cx},${y2 - miPadY} ${bx + miPadX},${cy}`}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={sw * 0.95}
+            strokeLinejoin="round"
+          />
+          <Circle
+            cx={cx}
+            cy={cy}
+            r={size === 'xs' || size === 'sm' ? 1.75 : 2.1}
+            fill={strokeColor}
+          />
+        </G>
+      ) : null}
+
+      {/* 17. MEDICAL Full-Frame Cross (+) */}
+      {br === 'MEDICAL' ? (
+        <G>
+          <Line
+            x1={bx + 1.5}
+            y1={cy}
+            x2={x2 - 1.5}
+            y2={cy}
+            stroke={strokeColor}
+            strokeWidth={sw}
+          />
+          <Line
+            x1={cx}
+            y1={by + 1.5}
+            x2={cx}
+            y2={y2 - 1.5}
+            stroke={strokeColor}
+            strokeWidth={sw}
+          />
+        </G>
+      ) : null}
+
+      {/* 18. CBRN Crossed Retorts / Arcs (><) */}
+      {br === 'CBRN' ? (
+        <G>
+          <Path
+            d={`M ${bx + bw * 0.22} ${y2 - bh * 0.18} Q ${cx} ${cy - bh * 0.08} ${x2 - bw * 0.22} ${by + bh * 0.26}`}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={sw * 0.95}
+            strokeLinecap="round"
+          />
+          <Path
+            d={`M ${x2 - bw * 0.22} ${y2 - bh * 0.18} Q ${cx} ${cy - bh * 0.08} ${bx + bw * 0.22} ${by + bh * 0.26}`}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={sw * 0.95}
+            strokeLinecap="round"
+          />
+          <Circle
+            cx={bx + bw * 0.21}
+            cy={by + bh * 0.27}
+            r={size === 'xs' ? 1.45 : 1.75}
+            fill={strokeColor}
+          />
+          <Circle
+            cx={x2 - bw * 0.21}
+            cy={by + bh * 0.27}
+            r={size === 'xs' ? 1.45 : 1.75}
+            fill={strokeColor}
+          />
+        </G>
+      ) : null}
+
+      {/* 19. AVIATION Rotary-Wing Bowtie (⋈ Hourglass Triangles) */}
+      {br === 'AVIATION' ? (
+        <G>
+          <Polygon
+            points={`${bx + avnPadX},${by + avnPadY} ${cx},${cy} ${bx + avnPadX},${y2 - avnPadY}`}
+            fill={isBlue ? 'rgba(56, 189, 248, 0.42)' : 'rgba(239, 68, 68, 0.42)'}
+            stroke={strokeColor}
+            strokeWidth={sw * 0.9}
+            strokeLinejoin="round"
+          />
+          <Polygon
+            points={`${x2 - avnPadX},${by + avnPadY} ${cx},${cy} ${x2 - avnPadX},${y2 - avnPadY}`}
+            fill={isBlue ? 'rgba(56, 189, 248, 0.42)' : 'rgba(239, 68, 68, 0.42)'}
+            stroke={strokeColor}
+            strokeWidth={sw * 0.9}
+            strokeLinejoin="round"
+          />
+        </G>
+      ) : null}
     </Svg>
   );
 }
@@ -526,9 +679,17 @@ export function launchCofmForOrbatUnit(
   actor: ThreatActorId,
 ): void {
   const uid = String(unit.id || '').toUpperCase();
+  const pid = String(unit.parent_id || '').toUpperCase();
   const nm = `${unit.id} ${unit.short} ${unit.name}`.toUpperCase();
   const br = String(unit.branch || '').toUpperCase();
   const ech = String(unit.echelon || '').toUpperCase();
+  const isSmallSub =
+    ech === 'PLT' ||
+    ech === 'BLUE_MBCT_PLT' ||
+    ech === 'DET' ||
+    ech === 'FLT' ||
+    ech === 'SEC' ||
+    ech === 'BLUE_MBCT_SEC';
   const bda = Math.max(10, Math.min(100, Math.round(unit.bda_pct || 100)));
 
   if (String(unit.faction || '').toUpperCase() === 'BLUE') {
@@ -538,10 +699,42 @@ export function launchCofmForOrbatUnit(
       blueIds = [
         'BLUE_BN_1_161_IN',
         'BLUE_BN_3_161_IN',
+        'BLUE_SQDN_1_303_CAV',
         'BLUE_BN_2_146_FA',
         'BLUE_CO_MFRC',
         'BLUE_SLICE_HIMARS',
       ];
+    } else if (uid === 'HHC_81_MBCT' || pid === 'HHC_81_MBCT') {
+      if (nm.includes('FIRES') || nm.includes('STINGER') || nm.includes('C-UAS') || br === 'ADA') {
+        blueIds = ['BLUE_BTRY_155_M777', 'BLUE_SLICE_HIMARS'];
+      } else if (br === 'MI' || nm.includes('BISE') || nm.includes('S2')) {
+        blueIds = ['BLUE_PLT_SCOUT', 'BLUE_SLICE_MFRC_EW'];
+      } else {
+        blueIds = ['BLUE_CO_MFRC', 'BLUE_SLICE_MFRC_EW', 'BLUE_BTRY_155_M777'];
+      }
+    } else if (uid === 'SQDN_1_303_CAV' || ech === 'SQDN') {
+      blueIds = ['BLUE_SQDN_1_303_CAV', 'BLUE_BTRY_105_M119'];
+    } else if (
+      ech === 'TRP' ||
+      uid.includes('1_303') ||
+      pid.includes('1_303') ||
+      nm.includes('1-303')
+    ) {
+      if (nm.includes('FSC') || br === 'CSS') {
+        blueIds = ['BLUE_TRP_LIGHT_CAV', 'BLUE_BTRY_105_M119'];
+      } else if (nm.includes('120MM') || br === 'MORTAR') {
+        blueIds = ['BLUE_SEC_120MM_MTR'];
+      } else if (br === 'ATGM' || nm.includes('TOW') || nm.includes('HEAVY AT')) {
+        blueIds = ['BLUE_PLT_MPC_JAV', 'BLUE_PLT_SCOUT'];
+      } else if (br === 'UAS' || nm.includes('PUMA') || nm.includes('GSR')) {
+        blueIds = ['BLUE_PLT_SCOUT', 'BLUE_SLICE_MFRC_EW'];
+      } else if (uid.includes('HHT') || nm.includes('HHT')) {
+        blueIds = ['BLUE_TRP_LIGHT_CAV', 'BLUE_SEC_120MM_MTR', 'BLUE_PLT_SCOUT'];
+      } else if (isSmallSub) {
+        blueIds = ['BLUE_PLT_SCOUT'];
+      } else {
+        blueIds = ['BLUE_TRP_LIGHT_CAV', 'BLUE_BTRY_105_M119'];
+      }
     } else if (uid === 'BN_1_161_IN') {
       blueIds = ['BLUE_BN_1_161_IN', 'BLUE_BTRY_155_M777'];
     } else if (uid === 'BN_1_204_IN') {
@@ -573,17 +766,83 @@ export function launchCofmForOrbatUnit(
     } else if (uid === 'CO_81_MFRC') {
       blueIds = ['BLUE_CO_MFRC', 'BLUE_BTRY_155_M777'];
     } else if (uid === 'PLT_1_MFRC_SCT') {
-      blueIds = ['BLUE_TRP_LIGHT_CAV'];
+      blueIds = ['BLUE_PLT_SCOUT', 'BLUE_TRP_LIGHT_CAV'];
     } else if (uid === 'PLT_2_MFRC_UAS') {
-      blueIds = ['BLUE_CO_MFRC', 'BLUE_SLICE_MFRC_EW'];
+      blueIds = ['BLUE_PLT_SCOUT', 'BLUE_PLT_MPC_LUS'];
+    } else if (uid === 'PLT_3_MFRC_EW' || (pid === 'CO_81_MFRC' && br === 'EW_IW')) {
+      blueIds = ['BLUE_SLICE_MFRC_EW', 'BLUE_PLT_SCOUT'];
+    } else if (uid === 'SEC_MFRC_JTAC' || nm.includes('JTAC')) {
+      blueIds = ['BLUE_SLICE_HIMARS', 'BLUE_SLICE_1_229_AWT'];
     } else if (uid === 'BN_2_146_FA') {
       blueIds = ['BLUE_BN_3_161_IN', 'BLUE_BN_2_146_FA'];
-    } else if (uid.startsWith('BTY_') && uid.includes('2_146')) {
-      blueIds = ['BLUE_CO_A_3_161', 'BLUE_BTRY_155_M777'];
+    } else if (
+      nm.includes('Q-53') ||
+      nm.includes('TPQ-53') ||
+      uid.startsWith('HHB_2_146') ||
+      pid.startsWith('HHB_2_146')
+    ) {
+      blueIds = ['BLUE_BTRY_155_M777', 'BLUE_SLICE_HIMARS', 'BLUE_SLICE_MFRC_EW'];
+    } else if (
+      ech === 'BTY' ||
+      uid.startsWith('BTY_') ||
+      pid.startsWith('BTY_') ||
+      br === 'ARTILLERY' ||
+      br === 'FIRES'
+    ) {
+      blueIds =
+        nm.includes('105') || nm.includes('M119')
+          ? ['BLUE_CO_A_3_161', 'BLUE_BTRY_105_M119']
+          : ['BLUE_CO_A_3_161', 'BLUE_BTRY_155_M777'];
     } else if (uid === 'BN_898_BEB') {
       blueIds = ['BLUE_CO_A_3_161', 'BLUE_PLT_898_SAPPER', 'BLUE_SLICE_MFRC_EW'];
-    } else if (uid === 'BN_181_BSB') {
-      blueIds = ['BLUE_CO_ISV_GENERIC', 'BLUE_BTRY_155_M777'];
+    } else if (
+      br === 'ENGINEER' ||
+      nm.includes('SAPPER') ||
+      nm.includes('MICLIC') ||
+      nm.includes('ROUTE CLEAR') ||
+      nm.includes('FASCAM')
+    ) {
+      blueIds = isSmallSub
+        ? ['BLUE_PLT_898_SAPPER']
+        : ['BLUE_PLT_898_SAPPER', 'BLUE_CO_ISV_GENERIC'];
+    } else if (br === 'SIGNAL' || nm.includes('SIGNAL') || nm.includes('RETRANS')) {
+      blueIds = ['BLUE_SLICE_MFRC_EW', 'BLUE_PLT_SCOUT'];
+    } else if (
+      br === 'MI' ||
+      br === 'EW_IW' ||
+      nm.includes('PROPHET') ||
+      nm.includes('TUAS') ||
+      nm.includes('TLS-BCT')
+    ) {
+      blueIds = ['BLUE_SLICE_MFRC_EW', 'BLUE_PLT_SCOUT', 'BLUE_PLT_MPC_LUS'];
+    } else if (br === 'CBRN' || nm.includes('CBRN')) {
+      blueIds = ['BLUE_PLT_898_SAPPER', 'BLUE_PLT_SCOUT'];
+    } else if (nm.includes('LUS') || nm.includes('SWITCHBLADE') || br === 'UAS') {
+      blueIds = ['BLUE_PLT_MPC_LUS'];
+    } else if (nm.includes('120MM')) {
+      blueIds = ['BLUE_SEC_120MM_MTR'];
+    } else if (nm.includes('81MM')) {
+      blueIds = ['BLUE_PLT_MPC_81MM'];
+    } else if (nm.includes('60MM') || nm.includes('WEAPONS SEC')) {
+      blueIds = ['BLUE_PLT_MPC_JAV', 'BLUE_PLT_MPC_81MM'];
+    } else if (br === 'ATGM' || nm.includes('JAVELIN')) {
+      blueIds = ['BLUE_PLT_MPC_JAV'];
+    } else if (br === 'MORTAR') {
+      blueIds = ['BLUE_PLT_MPC_81MM'];
+    } else if (br === 'RECON' || br === 'CAV_RECON' || nm.includes('SCOUT') || nm.includes('SNIPER')) {
+      blueIds = ['BLUE_PLT_SCOUT'];
+    } else if (uid.startsWith('HHC_') && (uid.includes('161') || uid.includes('204'))) {
+      blueIds = ['BLUE_SEC_120MM_MTR', 'BLUE_PLT_SCOUT'];
+    } else if (uid === 'BN_181_BSB' || br === 'CSS' || br === 'MEDICAL') {
+      if (nm.includes('2-146') || uid.includes('2_146')) {
+        blueIds = ['BLUE_BTRY_155_M777'];
+      } else if (nm.includes('898')) {
+        blueIds = ['BLUE_PLT_898_SAPPER', 'BLUE_CO_ISV_GENERIC'];
+      } else {
+        blueIds = ['BLUE_CO_ISV_GENERIC', 'BLUE_BTRY_155_M777'];
+      }
+    } else if (isSmallSub) {
+      blueIds = ['BLUE_PLT_MPC_JAV', 'BLUE_PLT_SCOUT'];
     }
 
     updateCofmState({
@@ -617,6 +876,30 @@ export function launchCofmForOrbatUnit(
         'OLV_BN_PCL181_FA',
         'OLV_SLICE_CSZ181_INEW',
       ];
+    } else if (
+      uid === 'DET_78_AVN' ||
+      br === 'AVIATION' ||
+      nm.includes('WZ-10') ||
+      nm.includes('WZ-19')
+    ) {
+      redIds = ['OLV_SLICE_WZ10_WZ19', 'OLV_CO_ARMED_RECON'];
+    } else if (
+      uid === 'DET_78_MALE_UAS' ||
+      nm.includes('WING LOONG')
+    ) {
+      redIds = ['OLV_PLT_LOITER_SWARM', 'OLV_SLICE_CSZ181_INEW', 'OLV_BTRY_PHL11'];
+    } else if (
+      uid === 'DET_78_PHL16' ||
+      nm.includes('PHL-16') ||
+      nm.includes('PHL-11') ||
+      nm.includes('PHL') ||
+      br === 'MRL'
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_BTRY_PHL11', 'OLV_PLT_LOITER_SWARM']
+        : ech === 'BN'
+          ? ['OLV_BN_PHL11_MRL', 'OLV_BTRY_PCL181']
+          : ['OLV_BTRY_PHL11', 'OLV_BTRY_PCL181'];
     } else if (uid === 'CAB_62_1_MED') {
       redIds = ['OLV_BN_62_1_MED_CAB', 'OLV_BTRY_PCL181'];
     } else if (uid === 'CAB_62_2_HVY' || uid === 'CAB_62_4_ASSLT') {
@@ -627,31 +910,98 @@ export function launchCofmForOrbatUnit(
       redIds = ['OLV_BN_CAB_RECON', 'OLV_BTRY_PCL181'];
     } else if (uid === 'BN_62_ARTY') {
       redIds = ['OLV_BN_PCL181_FA', 'OLV_BN_PHL11_MRL', 'OLV_PLT_AFT10'];
-    } else if (uid === 'BN_62_ADA' || br === 'AIR_DEFENSE') {
-      redIds = ['OLV_CO_ZBL08', 'OLV_PLT_SHORAD', 'OLV_BTRY_PCL181'];
-    } else if (uid === 'BN_62_OPS_SPT' || br === 'C4ISR_EW_ENGR') {
+    } else if (
+      uid === 'BN_62_ADA' ||
+      br === 'AIR_DEFENSE' ||
+      br === 'ADA' ||
+      nm.includes('HQ-17') ||
+      nm.includes('HQ-16') ||
+      nm.includes('PGZ-09') ||
+      nm.includes('FN-6') ||
+      nm.includes('YLC-48')
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_PLT_SHORAD']
+        : ['OLV_CO_ZBL08', 'OLV_PLT_SHORAD', 'OLV_BTRY_PCL181'];
+    } else if (uid === 'BN_62_OPS_SPT') {
       redIds = ['OLV_CO_ZBL08', 'OLV_PLT_GSL130_BREACH', 'OLV_SLICE_CSZ181_INEW'];
-    } else if (nm.includes('AFT-10') || nm.includes('AFT10') || br === 'ATGM') {
-      redIds = ['OLV_CO_ZBD04A', 'OLV_PLT_AFT10', 'OLV_BTRY_PCL181'];
-    } else if (nm.includes('PHL')) {
-      redIds = ['OLV_CO_ZBL08', 'OLV_BTRY_PHL11'];
+    } else if (
+      br === 'EW_IW' ||
+      br === 'MI' ||
+      br === 'SIGNAL' ||
+      nm.includes('CSZ-181') ||
+      nm.includes('JN-1101') ||
+      nm.includes('INEW') ||
+      nm.includes('ICP') ||
+      nm.includes('FACS')
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_SLICE_CSZ181_INEW']
+        : ['OLV_CO_ZBL08', 'OLV_SLICE_CSZ181_INEW'];
+    } else if (
+      br === 'ENGINEER' ||
+      br === 'CBRN' ||
+      nm.includes('GSL-130') ||
+      nm.includes('GBL-130') ||
+      nm.includes('GCZ-112') ||
+      nm.includes('BREACH') ||
+      nm.includes('SMOKE')
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_PLT_GSL130_BREACH']
+        : ['OLV_CO_ZBD04A', 'OLV_PLT_GSL130_BREACH'];
+    } else if (
+      nm.includes('AFT-10') ||
+      nm.includes('AFT10') ||
+      nm.includes('HJ-12') ||
+      br === 'ATGM'
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_PLT_AFT10']
+        : ['OLV_CO_ZBD04A', 'OLV_PLT_AFT10', 'OLV_BTRY_PCL181'];
+    } else if (nm.includes('BL-904') || nm.includes('SLC-2') || nm.includes('TARGET ACQ')) {
+      redIds = ['OLV_BTRY_PCL181', 'OLV_PLT_LOITER_SWARM', 'OLV_SLICE_CSZ181_INEW'];
+    } else if (br === 'ARTILLERY' || br === 'FIRES' || br === 'MORTAR') {
+      redIds = ['OLV_BTRY_PCL181'];
+    } else if (
+      br === 'UAS' ||
+      nm.includes('CH-901') ||
+      nm.includes('ASN-209') ||
+      nm.includes('ASN-301') ||
+      nm.includes('BZK-005')
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_PLT_LOITER_SWARM']
+        : ['OLV_CO_ARMED_RECON', 'OLV_PLT_LOITER_SWARM'];
+    } else if (
+      nm.includes('JY-17') ||
+      nm.includes('ST-312') ||
+      nm.includes('BS-903') ||
+      nm.includes('GSR') ||
+      nm.includes('LRS')
+    ) {
+      redIds = isSmallSub
+        ? ['OLV_PLT_CRAG_GSR_RECON']
+        : ['OLV_CO_ARMED_RECON', 'OLV_PLT_CRAG_GSR_RECON'];
+    } else if (br === 'RECON_ISR' || br === 'RECON') {
+      redIds = isSmallSub
+        ? ['OLV_PLT_CRAG_GSR_RECON']
+        : ['OLV_CO_ARMED_RECON', 'OLV_PLT_CRAG_GSR_RECON'];
     } else if (nm.includes('ZTQ')) {
       redIds = ['OLV_CO_ZTQ15', 'OLV_BTRY_PCL181'];
     } else if (nm.includes('ZTZ') || br === 'ARMOR') {
-      redIds = ['OLV_CO_ZTZ99A', 'OLV_BTRY_PCL181'];
+      redIds = isSmallSub
+        ? ['OLV_PLT_ZTZ99A_SLICE']
+        : ['OLV_CO_ZTZ99A', 'OLV_BTRY_PCL181'];
     } else if (br === 'LIGHT_MOUNTAIN' || nm.includes('CSK') || nm.includes('MTN')) {
       redIds = ['OLV_CO_CSK181', 'OLV_PLT_LOITER_SWARM', 'OLV_BTRY_PCL181'];
-    } else if (br === 'UAS') {
-      redIds = ['OLV_CO_ARMED_RECON', 'OLV_PLT_LOITER_SWARM'];
-    } else if (br === 'RECON_ISR' || br === 'RECON') {
-      redIds = ['OLV_CO_ARMED_RECON', 'OLV_PLT_CRAG_GSR_RECON'];
-    } else if (br === 'ARMOR_MECH' || nm.includes('ZBD')) {
+    } else if (br === 'ARMOR_MECH' || br === 'MECH_IFV' || nm.includes('ZBD')) {
       redIds = ['OLV_CO_ZBD04A', 'OLV_BTRY_PCL181'];
     } else {
       redIds = ['OLV_CO_ZBL08', 'OLV_BTRY_PCL181'];
     }
   } else {
-    if (uid === 'OSC_SOUTH' || uid === 'DIV_2_MECH') {
+    if (uid === 'OSC_SOUTH' || uid === 'DIV_2_MECH' || uid === 'DIV_1_MTZD') {
       redIds = [
         'DON_BN_211_BTR_MRB',
         'DON_BN_214_TANK',
@@ -661,51 +1011,130 @@ export function launchCofmForOrbatUnit(
     } else if (uid === 'DIV_3_MECH_IFV' || uid === 'BTG_111_MECH_IFV') {
       redIds = ['DON_BN_111_BMP3_MRB', 'DON_BTRY_2S19M1'];
     } else if (
+      uid === 'GRP_OSC_AVN' ||
+      br === 'AVIATION' ||
+      nm.includes('KA-52') ||
+      nm.includes('MI-24') ||
+      nm.includes('ALLIGATOR') ||
+      nm.includes('HIND')
+    ) {
+      redIds = ['DON_SLICE_KA52', 'DON_CO_BTG_RECON'];
+    } else if (uid === 'BDE_210_TK') {
+      redIds = ['DON_BN_214_TANK', 'DON_BN_111_BMP3_MRB', 'DON_BN_21_FA'];
+    } else if (
+      uid === 'BDE_220_SP_FA' ||
+      uid === 'BDE_25_FA' ||
+      uid === 'BDE_15_FA'
+    ) {
+      redIds = ['DON_BN_21_FA', 'DON_BN_BM27_MRL', 'DON_SLICE_SNAR_PRP4'];
+    } else if (
+      uid === 'BDE_230_MRL' ||
+      nm.includes('TOS-1') ||
+      br === 'MRL'
+    ) {
+      redIds =
+        ech === 'BDE' || ech === 'BN'
+          ? ['DON_BN_BM27_MRL', 'DON_SLICE_SNAR_PRP4']
+          : ['DON_BTRY_BM27', 'DON_SLICE_SNAR_PRP4'];
+    } else if (
+      nm.includes('ZOOPARK') ||
+      nm.includes('SNAR') ||
+      nm.includes('PRP-4') ||
+      nm.includes('KAPUSTNIK') ||
+      nm.includes('TARGET ACQ') ||
+      nm.includes('ARTY RECON')
+    ) {
+      redIds = ['DON_SLICE_SNAR_PRP4', 'DON_BTRY_2S19M1'];
+    } else if (
       uid === 'BTG_24_TANK' ||
-      uid === 'BDE_210_TK' ||
-      (br === 'ARMOR' && (ech === 'MIBN_AGMR' || ech === 'BN' || ech === 'BTG'))
+      (br === 'ARMOR' &&
+        (ech === 'MIBN_AGMR' || ech === 'BN' || ech === 'BTG'))
     ) {
       redIds = ['DON_BN_214_TANK', 'DON_BTRY_2S19M1'];
     } else if (
+      ech === 'DTG_RECON' ||
+      uid === 'BN_2_REC' ||
+      uid === 'BN_1_REC' ||
+      uid === 'BN_3_REC'
+    ) {
+      redIds = ['DON_BN_DTG_RECON', 'DON_PLT_LANCET'];
+    } else if (
+      br === 'UAS' ||
+      nm.includes('LANCET') ||
+      nm.includes('ORLAN') ||
+      nm.includes('FORPOST')
+    ) {
+      redIds = ['DON_PLT_LANCET', 'DON_PLT_BRM3K_SCOUT'];
+    } else if (
+      uid === 'BN_280_IW' ||
+      br === 'EW_IW' ||
+      br === 'MI' ||
+      br === 'SIGNAL' ||
+      nm.includes('ZHITEL') ||
+      nm.includes('BORISOGLEBSK') ||
+      nm.includes('KRASUKHA') ||
+      nm.includes('LEER-3') ||
+      nm.includes('POLE-21')
+    ) {
+      redIds = isSmallSub
+        ? ['DON_SLICE_ZHITEL_KRASUKHA']
+        : ['DON_CO_BTR82A', 'DON_SLICE_ZHITEL_KRASUKHA', 'DON_PLT_LANCET'];
+    } else if (
+      uid === 'BN_26_AD' ||
+      br === 'ADA' ||
+      br === 'AIR_DEFENSE' ||
+      nm.includes('TOR-M2') ||
+      nm.includes('BUK-M2') ||
+      nm.includes('TUNGUSKA') ||
+      nm.includes('PANTSIR') ||
+      nm.includes('9S80') ||
+      nm.includes('IGLA')
+    ) {
+      redIds = isSmallSub
+        ? ['DON_PLT_SHORAD']
+        : ['DON_CO_BTR82A', 'DON_PLT_SHORAD'];
+    } else if (
+      uid === 'BN_2_EN' ||
+      br === 'ENGINEER' ||
+      br === 'CBRN' ||
+      nm.includes('IMR-3') ||
+      nm.includes('BAT-2') ||
+      nm.includes('UMZ') ||
+      nm.includes('TMM-3') ||
+      nm.includes('RKHM-6')
+    ) {
+      redIds = isSmallSub
+        ? ['DON_PLT_IMR3_BREACH']
+        : ['DON_CO_BTR82A', 'DON_PLT_IMR3_BREACH'];
+    } else if (br === 'ATGM' || nm.includes('KORNET') || nm.includes('SHTURM')) {
+      redIds = isSmallSub
+        ? ['DON_PLT_KORNET_D']
+        : ['DON_CO_BTR82A', 'DON_PLT_KORNET_D'];
+    } else if (br === 'RECON' || br === 'RECON_ISR') {
+      redIds = isSmallSub
+        ? ['DON_PLT_BRM3K_SCOUT']
+        : ['DON_CO_BTG_RECON', 'DON_PLT_BRM3K_SCOUT'];
+    } else if (br === 'ARTILLERY' || br === 'FIRES' || br === 'MORTAR') {
+      redIds =
+        ech === 'BN' || ech === 'BTG'
+          ? ['DON_BN_21_FA', 'DON_SLICE_SNAR_PRP4']
+          : ['DON_BTRY_2S19M1'];
+    } else if (br === 'ARMOR') {
+      redIds = isSmallSub
+        ? ['DON_PLT_T90M_SLICE']
+        : ['DON_CO_T90M', 'DON_BTRY_2S19M1'];
+    } else if (br === 'MECH_IFV') {
+      redIds =
+        ech === 'BTG' || ech === 'BN' || ech === 'MIBN_AGMR'
+          ? ['DON_BN_111_BMP3_MRB', 'DON_BTRY_2S19M1']
+          : ['DON_CO_BMP3M', 'DON_BTRY_2S19M1'];
+    } else if (
       ech === 'BTG' ||
       ech === 'DTG' ||
-      uid.startsWith('BN_21') ||
-      uid.startsWith('BN_22') ||
-      uid.startsWith('BN_23') ||
-      uid.startsWith('BN_12')
+      ech === 'BN' ||
+      ech === 'MIBN_AGMR'
     ) {
-      if (br === 'ARTILLERY') {
-        redIds = ['DON_BN_21_FA', 'DON_SLICE_SNAR_PRP4'];
-      } else if (br === 'ADA') {
-        redIds = ['DON_CO_BTR82A', 'DON_PLT_SHORAD'];
-      } else if (br === 'ATGM') {
-        redIds = ['DON_CO_BTR82A', 'DON_PLT_KORNET_D'];
-      } else {
-        redIds = ['DON_BN_211_BTR_MRB', 'DON_BTRY_2S19M1'];
-      }
-    } else if (ech === 'DTG_RECON') {
-      redIds = ['DON_BN_DTG_RECON', 'DON_BTRY_2S19M1'];
-    } else if (br === 'RECON') {
-      redIds = ['DON_CO_BTG_RECON', 'DON_PLT_BRM3K_SCOUT'];
-    } else if (br === 'MRL') {
-      redIds = ['DON_BN_BM27_MRL', 'DON_SLICE_SNAR_PRP4'];
-    } else if (br === 'ARTILLERY' || br === 'MORTAR') {
-      redIds =
-        ech === 'BDE'
-          ? ['DON_BN_21_FA', 'DON_BN_BM27_MRL']
-          : ['DON_CO_BTR82A', 'DON_BTRY_2S19M1'];
-    } else if (br === 'EW_IW') {
-      redIds = ['DON_CO_BTR82A', 'DON_SLICE_ZHITEL_KRASUKHA', 'DON_PLT_LANCET'];
-    } else if (br === 'ADA') {
-      redIds = ['DON_CO_BTR82A', 'DON_PLT_SHORAD'];
-    } else if (br === 'ATGM') {
-      redIds = ['DON_CO_BTR82A', 'DON_PLT_KORNET_D'];
-    } else if (br === 'ENGINEER') {
-      redIds = ['DON_CO_BTR82A', 'DON_PLT_IMR3_BREACH'];
-    } else if (br === 'ARMOR') {
-      redIds = ['DON_CO_T90M', 'DON_BTRY_2S19M1'];
-    } else if (br === 'MECH_IFV') {
-      redIds = ['DON_CO_BMP3M', 'DON_BTRY_2S19M1'];
+      redIds = ['DON_BN_211_BTR_MRB', 'DON_BTRY_2S19M1'];
     } else {
       redIds = ['DON_CO_BTR82A', 'DON_BTRY_2S19M1'];
     }
@@ -729,6 +1158,9 @@ const _persistedOrbatUi: {
   lineageFocusId: string;
   wireRootId: string;
   wireSelectedId: string;
+  showSpecialtySections: boolean;
+  specialtyAutoRootId: string;
+  expandedSubIds: string[];
 } = {
   userOverrodeMode: false,
   viewMode: null,
@@ -736,6 +1168,9 @@ const _persistedOrbatUi: {
   lineageFocusId: '',
   wireRootId: '',
   wireSelectedId: '',
+  showSpecialtySections: true,
+  specialtyAutoRootId: '',
+  expandedSubIds: [],
 };
 
 function getDefaultRootId(
@@ -880,6 +1315,41 @@ export function OrbatLineageWireView({
   const [wireSelectedId, setWireSelectedIdState] = useState<string>(
     () => (_persistedOrbatUi.wireSelectedId && byId.has(_persistedOrbatUi.wireSelectedId) ? _persistedOrbatUi.wireSelectedId : defaultRootId),
   );
+  const [showSpecialtySections, setShowSpecialtySectionsState] = useState<boolean>(() => {
+    const initialRootId =
+      _persistedOrbatUi.wireRootId && byId.has(_persistedOrbatUi.wireRootId)
+        ? _persistedOrbatUi.wireRootId
+        : defaultRootId;
+    if (_persistedOrbatUi.specialtyAutoRootId === initialRootId) {
+      return _persistedOrbatUi.showSpecialtySections;
+    }
+    const initRoot = byId.get(initialRootId);
+    const def = shouldDefaultShowSpecialtySections(initRoot?.echelon);
+    _persistedOrbatUi.specialtyAutoRootId = initialRootId;
+    _persistedOrbatUi.showSpecialtySections = def;
+    return def;
+  });
+  // Per-card XOR toggle override set:
+  // - When showSpecialtySections === false, IDs in expandedSubIds are expanded inline.
+  // - When showSpecialtySections === true, IDs in expandedSubIds are collapsed inline.
+  const [expandedSubIds, setExpandedSubIdsState] = useState<Set<string>>(
+    () => new Set(_persistedOrbatUi.expandedSubIds),
+  );
+  const lastWireTapRef = useRef<{ id: string; ts: number }>({ id: '', ts: 0 });
+
+  const setShowSpecialtySections = (val: boolean) => {
+    _persistedOrbatUi.showSpecialtySections = val;
+    setShowSpecialtySectionsState(val);
+  };
+  const setExpandedSubIds = (
+    updater: Set<string> | ((prev: Set<string>) => Set<string>),
+  ) => {
+    setExpandedSubIdsState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      _persistedOrbatUi.expandedSubIds = Array.from(next);
+      return next;
+    });
+  };
 
   const setLineageFocusId = (val: string | ((prev: string) => string)) => {
     setLineageFocusIdState((prev) => {
@@ -995,32 +1465,55 @@ export function OrbatLineageWireView({
     setLineageFocusId(target.id);
     setWireSelectedId(target.id);
 
-    // Ensure Wire Chart root shows target cleanly (either rooted at target if it's a higher HQ, or at its parent/grandparent)
+    // Ensure Wire Chart root shows target cleanly (including Level-4 specialty platoons & sections!)
     const targetKids = childrenByParent.get(target.id) || [];
     if (activeMode === 'WIRE') {
-      // Check if target is already visible within 2 levels below current wireRootId
       const curRoot = byId.get(wireRootId);
       const isSameSideRoot =
         curRoot &&
         (nextSide === 'BLUE' ? curRoot.faction === 'BLUE' : curRoot.faction !== 'BLUE');
       const p1 = target.parent_id ? byId.get(target.parent_id) : null;
       const p2 = p1?.parent_id ? byId.get(p1.parent_id) : null;
+      const p3 = p2?.parent_id ? byId.get(p2.parent_id) : null;
       const visibleUnderCur =
         isSameSideRoot &&
         (target.id === wireRootId ||
           p1?.id === wireRootId ||
-          p2?.id === wireRootId);
+          p2?.id === wireRootId ||
+          p3?.id === wireRootId);
 
+      let chosenRootId = wireRootId;
       if (!visibleUnderCur) {
         if (targetKids.length >= 2 && (!p1 || (childrenByParent.get(p1.id) || []).length <= 2)) {
-          setWireRootId(target.id);
+          chosenRootId = target.id;
+        } else if (p3 && shouldDefaultShowSpecialtySections(p3.echelon) && (childrenByParent.get(p3.id) || []).length >= 2) {
+          chosenRootId = p3.id;
         } else if (p2 && (childrenByParent.get(p2.id) || []).length >= 2) {
-          setWireRootId(p2.id);
+          chosenRootId = p2.id;
         } else if (p1) {
-          setWireRootId(p1.id);
+          chosenRootId = p1.id;
         } else {
-          setWireRootId(target.id);
+          chosenRootId = target.id;
         }
+        setWireRootId(chosenRootId);
+      }
+
+      // If target is at Level 4 under chosenRootId (chosenRootId -> p2 -> p1 -> target), ensure p1's sub-spine is open!
+      if (p1 && p2 && p3 && p3.id === chosenRootId) {
+        const nextRootObj = byId.get(chosenRootId);
+        const rootWillDefaultShow =
+          chosenRootId !== wireRootId
+            ? shouldDefaultShowSpecialtySections(nextRootObj?.echelon)
+            : showSpecialtySections;
+        setExpandedSubIds((prev) => {
+          const next = chosenRootId !== wireRootId ? new Set<string>() : new Set(prev);
+          if (rootWillDefaultShow) {
+            next.delete(p1.id);
+          } else {
+            next.add(p1.id);
+          }
+          return next;
+        });
       }
     }
   };
@@ -1052,19 +1545,100 @@ export function OrbatLineageWireView({
   }, [focusedUnit, childrenByParent]);
 
   // Resolve Wire Chart Root Candidates & Active Wire Chart Tree
+  // Show Theater/Division/Brigade/Squadron/CAB/BTG/Battalion HQs (+ direct children of Theater/Brigade roots & active root)
+  // so Chart Root ▾ stays crisp & tactical even when 100+ companies have Level-4 specialty sections.
   const wireRootCandidates = useMemo(() => {
-    // Major HQs that have direct children (Brigades, Divisions, Group Army/OSC, CABs, BTGs, Battalions)
-    return sideUnits.filter((u) => (childrenByParent.get(u.id) || []).length > 0);
-  }, [sideUnits, childrenByParent]);
+    return sideUnits.filter((u) => {
+      const kids = childrenByParent.get(u.id) || [];
+      if (kids.length === 0) return false;
+      if (u.id === wireRootId) return true;
+      const amp = getNatoEchelonAmplifier(u.echelon);
+      if (amp === 'XXXX' || amp === 'XX' || amp === 'X' || amp === 'II') {
+        return true;
+      }
+      const parent = u.parent_id ? byId.get(u.parent_id) : undefined;
+      const parentAmp = parent ? getNatoEchelonAmplifier(parent.echelon) : '';
+      return parentAmp === 'XXXX' || parentAmp === 'XX' || parentAmp === 'X';
+    });
+  }, [sideUnits, childrenByParent, wireRootId, byId]);
 
   const wireRootUnit =
     byId.get(wireRootId) || byId.get(defaultRootId) || wireRootCandidates[0] || sideUnits[0];
+
+  // Sync Smart Default for Level-4 Specialty Sections whenever wireRootUnit changes
+  useEffect(() => {
+    if (!wireRootUnit) return;
+    if (_persistedOrbatUi.specialtyAutoRootId !== wireRootUnit.id) {
+      _persistedOrbatUi.specialtyAutoRootId = wireRootUnit.id;
+      const smartDef = shouldDefaultShowSpecialtySections(wireRootUnit.echelon);
+      setShowSpecialtySections(smartDef);
+      setExpandedSubIds(new Set());
+    }
+  }, [wireRootUnit]);
+
   const wireDirectCols = useMemo(
     () => (wireRootUnit ? childrenByParent.get(wireRootUnit.id) || [] : []),
     [wireRootUnit, childrenByParent],
   );
   const wireSelectedUnit =
     byId.get(wireSelectedId) || wireRootUnit || focusedUnit;
+
+  const isSubSpineExpanded = (subId: string): boolean =>
+    showSpecialtySections ? !expandedSubIds.has(subId) : expandedSubIds.has(subId);
+
+  const toggleSingleSubSpine = (subId: string) => {
+    triggerHaptic('selection');
+    setExpandedSubIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(subId)) {
+        next.delete(subId);
+      } else {
+        next.add(subId);
+      }
+      return next;
+    });
+  };
+
+  const toggleAllSpecialtySections = () => {
+    triggerHaptic('selection');
+    const nextVal = !showSpecialtySections;
+    setShowSpecialtySections(nextVal);
+    setExpandedSubIds(new Set());
+  };
+
+  const anyLevel4Visible = useMemo(() => {
+    for (const col of wireDirectCols) {
+      const subs = childrenByParent.get(col.id) || [];
+      for (const s of subs) {
+        const deeper = childrenByParent.get(s.id) || [];
+        if (deeper.length > 0) {
+          const open = showSpecialtySections
+            ? !expandedSubIds.has(s.id)
+            : expandedSubIds.has(s.id);
+          if (open) return true;
+        }
+      }
+    }
+    return false;
+  }, [wireDirectCols, childrenByParent, showSpecialtySections, expandedSubIds]);
+
+  const handleWireUnitCardTap = (unitObj: OrbatNodeRecord) => {
+    triggerHaptic('selection');
+    setWireSelectedId(unitObj.id);
+    const now = Date.now();
+    const kids = childrenByParent.get(unitObj.id) || [];
+    if (
+      lastWireTapRef.current.id === unitObj.id &&
+      now - lastWireTapRef.current.ts < 340 &&
+      kids.length > 0 &&
+      unitObj.id !== wireRootUnit?.id
+    ) {
+      lastWireTapRef.current = { id: '', ts: 0 };
+      setWireRootId(unitObj.id);
+      return;
+    }
+    lastWireTapRef.current = { id: unitObj.id, ts: now };
+  };
 
   const redForceLabel = actor === 'OLVANA' ? 'Red: OLVANA OPAA' : 'Red: DONOVIA DGF';
   const blueForceLabel = 'Blue: 81st MBCT';
@@ -1527,7 +2101,7 @@ export function OrbatLineageWireView({
             variant="regular"
             borderRadius={20}
             contentStyle={styles.wireStageCard}>
-            {/* Top Compact Schematic Control Bar: Chart Root ▾ + ↑ Parent HQ + Legend */}
+            {/* Top Compact Schematic Control Bar: Chart Root ▾ + ↑ Parent HQ + 1-Click Sections Toggle + Legend */}
             <View style={styles.wireToolbar}>
               <View style={styles.wireToolbarLeft}>
                 <Pressable
@@ -1558,6 +2132,28 @@ export function OrbatLineageWireView({
                     </Text>
                   </Pressable>
                 ) : null}
+
+                <Pressable
+                  onPress={toggleAllSpecialtySections}
+                  style={({ pressed }) => [
+                    styles.sectionsToggleBtn,
+                    showSpecialtySections
+                      ? styles.sectionsToggleBtnActive
+                      : styles.sectionsToggleBtnCompact,
+                    pressed && { opacity: 0.86 },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.sectionsToggleBtnTxt,
+                      showSpecialtySections
+                        ? styles.sectionsToggleBtnTxtActive
+                        : styles.sectionsToggleBtnTxtCompact,
+                    ]}>
+                    {showSpecialtySections
+                      ? 'Sections: Shown'
+                      : 'Sections: Compact (+N)'}
+                  </Text>
+                </Pressable>
               </View>
 
               <View style={styles.wireLegendRow}>
@@ -1594,10 +2190,11 @@ export function OrbatLineageWireView({
               </View>
             ) : null}
 
-            {/* Horizontal + Vertical Schematic Stage (Fits 100% full-width on 1440x900 Desktop, scrolls cleanly on 393px phone) */}
+            {/* Horizontal + Vertical Schematic Stage (Strictly contained scroll with 0px page overflow) */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator
+              style={styles.wireScrollViewport}
               contentContainerStyle={{
                 minWidth: '100%',
                 paddingBottom: 6,
@@ -1608,7 +2205,14 @@ export function OrbatLineageWireView({
                   {
                     minWidth: Math.max(
                       isWidescreen ? Math.min(width - 60, 1372) : 330,
-                      wireDirectCols.length * (isWidescreen ? 148 : 162),
+                      wireDirectCols.length *
+                        (anyLevel4Visible
+                          ? isWidescreen
+                            ? 168
+                            : 174
+                          : isWidescreen
+                            ? 148
+                            : 162),
                     ),
                   },
                 ]}>
@@ -1649,9 +2253,18 @@ export function OrbatLineageWireView({
                       const colRollup = allRollupByUnit.get(colUnit.id) || [];
                       const topPlat = colRollup[0]?.short_name;
                       const totalCols = wireDirectCols.length;
+                      const colMinWidth = anyLevel4Visible
+                        ? isWidescreen
+                          ? 168
+                          : 174
+                        : isWidescreen
+                          ? 148
+                          : 162;
 
                       return (
-                        <View key={colUnit.id} style={styles.wireColOuter}>
+                        <View
+                          key={colUnit.id}
+                          style={[styles.wireColOuter, { minWidth: colMinWidth }]}>
                           {/* Orthogonal Bus Connector Segment (Edge-to-Edge Zero-Drift Alignment) */}
                           <View style={styles.wireColBusHeader}>
                             {totalCols > 1 && colIdx > 0 ? (
@@ -1681,12 +2294,9 @@ export function OrbatLineageWireView({
                             />
                           </View>
 
-                          {/* Column Battalion / Direct Subordinate Block */}
+                          {/* Column Battalion / Direct Subordinate Block (Tap to Select, Double-Tap to Drill Root) */}
                           <Pressable
-                            onPress={() => {
-                              triggerHaptic('selection');
-                              setWireSelectedId(colUnit.id);
-                            }}
+                            onPress={() => handleWireUnitCardTap(colUnit)}
                             style={({ pressed }) => [
                               styles.wireColBnCard,
                               {
@@ -1737,7 +2347,7 @@ export function OrbatLineageWireView({
                             ) : null}
                           </Pressable>
 
-                          {/* VERTICAL LEFT-SPINE COMMAND WIRE -> COMPANIES / BATTERIES / PLATOONS */}
+                          {/* VERTICAL LEFT-SPINE COMMAND WIRE -> COMPANIES / BATTERIES / TROOPS + LEVEL-4 SPECIALTY SUB-SPINE */}
                           {spineSubs.length > 0 ? (
                             <View style={styles.wireSpineList}>
                               {spineSubs.map((sub, subIdx) => {
@@ -1746,10 +2356,12 @@ export function OrbatLineageWireView({
                                 const subNonOrg = isNonOrganicRelation(sub.cmd_rel);
                                 const subBda = getBdaTone(sub.bda_pct);
                                 const deeperKids = childrenByParent.get(sub.id) || [];
+                                const subExpanded =
+                                  deeperKids.length > 0 && isSubSpineExpanded(sub.id);
 
                                 return (
                                   <View key={sub.id} style={styles.wireSpineItemRow}>
-                                    {/* Vertical Left-Spine Trunk + Horizontal 10px Tick ├── / └── */}
+                                    {/* Vertical Left-Spine Trunk + Horizontal Tick ├── / └── */}
                                     <View style={styles.wireSpineConnectorBox}>
                                       <View
                                         style={[
@@ -1778,72 +2390,210 @@ export function OrbatLineageWireView({
                                       />
                                     </View>
 
-                                    {/* Company / Battery / Platoon Block */}
-                                    <Pressable
-                                      onPress={() => {
-                                        triggerHaptic('selection');
-                                        setWireSelectedId(sub.id);
-                                      }}
-                                      style={({ pressed }) => [
-                                        styles.wireSubCard,
-                                        {
-                                          borderColor: subSelected
-                                            ? '#ffffff'
-                                            : subNonOrg
-                                              ? '#fbbf24'
-                                              : colBlue
-                                                ? 'rgba(56, 189, 248, 0.42)'
-                                                : 'rgba(239, 68, 68, 0.42)',
-                                          borderStyle: subNonOrg ? 'dashed' : 'solid',
-                                          backgroundColor: subSelected
-                                            ? colBlue
-                                              ? 'rgba(14, 116, 144, 0.44)'
-                                              : 'rgba(153, 27, 27, 0.46)'
-                                            : 'rgba(18, 22, 31, 0.92)',
-                                        },
-                                        pressed && { opacity: 0.86 },
-                                      ]}>
-                                      <View style={styles.wireBlockTopRow}>
-                                        <NatoUnitSymbolSvg
-                                          faction={sub.faction}
-                                          echelon={sub.echelon}
-                                          branch={sub.branch}
-                                          cmdRel={sub.cmd_rel}
-                                          size="sm"
-                                        />
-                                        <View style={styles.wireSubRightBadges}>
-                                          <Text
-                                            style={[
-                                              styles.wireBdaTxt,
-                                              { color: subBda.textColor },
-                                            ]}>
-                                            {`${sub.bda_pct}%`}
-                                          </Text>
-                                          {deeperKids.length > 0 ? (
-                                            <Pressable
-                                              onPress={() => {
-                                                triggerHaptic('selection');
-                                                setWireRootId(colUnit.id);
-                                                setWireSelectedId(sub.id);
-                                              }}
-                                              style={styles.drillPlusPill}>
-                                              <Text style={styles.drillPlusTxt}>
-                                                {`+${deeperKids.length} ▾`}
-                                              </Text>
-                                            </Pressable>
-                                          ) : null}
+                                    {/* Level-3 Card + Indented Level-4 Specialty Platoon / Section Sub-Spine */}
+                                    <View style={styles.wireSubBranchCol}>
+                                      <Pressable
+                                        onPress={() => handleWireUnitCardTap(sub)}
+                                        style={({ pressed }) => [
+                                          styles.wireSubCard,
+                                          {
+                                            borderColor: subSelected
+                                              ? '#ffffff'
+                                              : subNonOrg
+                                                ? '#fbbf24'
+                                                : colBlue
+                                                  ? 'rgba(56, 189, 248, 0.44)'
+                                                  : 'rgba(239, 68, 68, 0.44)',
+                                            borderStyle: subNonOrg ? 'dashed' : 'solid',
+                                            backgroundColor: subSelected
+                                              ? colBlue
+                                                ? 'rgba(14, 116, 144, 0.44)'
+                                                : 'rgba(153, 27, 27, 0.46)'
+                                              : 'rgba(18, 22, 31, 0.94)',
+                                          },
+                                          pressed && { opacity: 0.86 },
+                                        ]}>
+                                        <View style={styles.wireBlockTopRow}>
+                                          <NatoUnitSymbolSvg
+                                            faction={sub.faction}
+                                            echelon={sub.echelon}
+                                            branch={sub.branch}
+                                            cmdRel={sub.cmd_rel}
+                                            size="sm"
+                                          />
+                                          <View style={styles.wireSubRightBadges}>
+                                            <Text
+                                              style={[
+                                                styles.wireBdaTxt,
+                                                { color: subBda.textColor },
+                                              ]}>
+                                              {`${sub.bda_pct}%`}
+                                            </Text>
+                                            {deeperKids.length > 0 ? (
+                                              <Pressable
+                                                onPress={(e) => {
+                                                  e.stopPropagation?.();
+                                                  toggleSingleSubSpine(sub.id);
+                                                  setWireSelectedId(sub.id);
+                                                }}
+                                                style={[
+                                                  styles.drillPlusPill,
+                                                  subExpanded && styles.drillPlusPillActive,
+                                                ]}>
+                                                <Text
+                                                  style={[
+                                                    styles.drillPlusTxt,
+                                                    subExpanded && styles.drillPlusTxtActive,
+                                                  ]}>
+                                                  {subExpanded
+                                                    ? `▴${deeperKids.length}`
+                                                    : `+${deeperKids.length} ▾`}
+                                                </Text>
+                                              </Pressable>
+                                            ) : null}
+                                          </View>
                                         </View>
-                                      </View>
 
-                                      <Text style={styles.wireSubTitle}>
-                                        {sub.short}
-                                      </Text>
-                                      {subNonOrg ? (
-                                        <Text style={styles.wireNonOrgTxt}>
-                                          {sub.cmd_rel}
+                                        <Text style={styles.wireSubTitle}>
+                                          {sub.short}
                                         </Text>
+                                        {subNonOrg ? (
+                                          <Text style={styles.wireNonOrgTxt}>
+                                            {sub.cmd_rel === 'ATTACHED' ? 'ATT' : sub.cmd_rel}
+                                          </Text>
+                                        ) : null}
+                                      </Pressable>
+
+                                      {/* LEVEL-4 INDENTED SPECIALTY PLATOONS & SECTIONS (├─ / └─ L-WIRE SUB-SPINE) */}
+                                      {subExpanded ? (
+                                        <View style={styles.wireLevel4SpineList}>
+                                          {deeperKids.map((sec, secIdx) => {
+                                            const isLastSec =
+                                              secIdx === deeperKids.length - 1;
+                                            const secSelected =
+                                              wireSelectedUnit?.id === sec.id;
+                                            const secNonOrg = isNonOrganicRelation(
+                                              sec.cmd_rel,
+                                            );
+                                            const secBda = getBdaTone(sec.bda_pct);
+                                            const secSubKids =
+                                              childrenByParent.get(sec.id) || [];
+                                            const subWireColor = colBlue
+                                              ? 'rgba(56, 189, 248, 0.72)'
+                                              : 'rgba(239, 68, 68, 0.72)';
+
+                                            return (
+                                              <View
+                                                key={sec.id}
+                                                style={styles.wireLevel4ItemRow}>
+                                                <View
+                                                  style={styles.wireLevel4ConnectorBox}>
+                                                  <View
+                                                    style={[
+                                                      styles.wireLevel4VertTop,
+                                                      { backgroundColor: subWireColor },
+                                                    ]}
+                                                  />
+                                                  {!isLastSec ? (
+                                                    <View
+                                                      style={[
+                                                        styles.wireLevel4VertBottom,
+                                                        { backgroundColor: subWireColor },
+                                                      ]}
+                                                    />
+                                                  ) : null}
+                                                  <View
+                                                    style={[
+                                                      styles.wireLevel4HorizTick,
+                                                      {
+                                                        borderTopColor: secNonOrg
+                                                          ? '#fbbf24'
+                                                          : subWireColor,
+                                                        borderStyle: secNonOrg
+                                                          ? 'dashed'
+                                                          : 'solid',
+                                                      },
+                                                    ]}
+                                                  />
+                                                </View>
+
+                                                <Pressable
+                                                  onPress={() =>
+                                                    handleWireUnitCardTap(sec)
+                                                  }
+                                                  style={({ pressed }) => [
+                                                    styles.wireLevel4Card,
+                                                    {
+                                                      borderColor: secSelected
+                                                        ? '#ffffff'
+                                                        : secNonOrg
+                                                          ? '#fbbf24'
+                                                          : colBlue
+                                                            ? 'rgba(56, 189, 248, 0.34)'
+                                                            : 'rgba(239, 68, 68, 0.34)',
+                                                      borderStyle: secNonOrg
+                                                        ? 'dashed'
+                                                        : 'solid',
+                                                      backgroundColor: secSelected
+                                                        ? colBlue
+                                                          ? 'rgba(14, 116, 144, 0.46)'
+                                                          : 'rgba(153, 27, 27, 0.48)'
+                                                        : 'rgba(11, 15, 23, 0.92)',
+                                                    },
+                                                    pressed && { opacity: 0.86 },
+                                                  ]}>
+                                                  <View style={styles.wireBlockTopRow}>
+                                                    <NatoUnitSymbolSvg
+                                                      faction={sec.faction}
+                                                      echelon={sec.echelon}
+                                                      branch={sec.branch}
+                                                      cmdRel={sec.cmd_rel}
+                                                      size="xs"
+                                                    />
+                                                    <View
+                                                      style={styles.wireSubRightBadges}>
+                                                      <Text
+                                                        style={[
+                                                          styles.wireLevel4BdaTxt,
+                                                          { color: secBda.textColor },
+                                                        ]}>
+                                                        {`${sec.bda_pct}%`}
+                                                      </Text>
+                                                      {secNonOrg ? (
+                                                        <Text
+                                                          style={styles.wireNonOrgTxt}>
+                                                          {sec.cmd_rel === 'ATTACHED'
+                                                            ? 'ATT'
+                                                            : sec.cmd_rel}
+                                                        </Text>
+                                                      ) : null}
+                                                      {secSubKids.length > 0 ? (
+                                                        <Pressable
+                                                          onPress={(e) => {
+                                                            e.stopPropagation?.();
+                                                            triggerHaptic('selection');
+                                                            setWireRootId(sub.id);
+                                                            setWireSelectedId(sec.id);
+                                                          }}
+                                                          style={styles.drillPlusPill}>
+                                                          <Text
+                                                            style={styles.drillPlusTxt}>
+                                                            {`+${secSubKids.length} ▾`}
+                                                          </Text>
+                                                        </Pressable>
+                                                      ) : null}
+                                                    </View>
+                                                  </View>
+                                                  <Text style={styles.wireLevel4Title}>
+                                                    {sec.short}
+                                                  </Text>
+                                                </Pressable>
+                                              </View>
+                                            );
+                                          })}
+                                        </View>
                                       ) : null}
-                                    </Pressable>
+                                    </View>
                                   </View>
                                 );
                               })}
@@ -2142,7 +2892,7 @@ function UnitHeroDossierCard({
         ) : null}
         {isWireInspector && canPromoteToWireRoot && onPromoteToWireRoot ? (
           <TacticalPillButton
-            label="Drill Root Here ▾"
+            label="Drill Root →"
             onPress={onPromoteToWireRoot}
           />
         ) : null}
@@ -2161,6 +2911,7 @@ const styles = StyleSheet.create({
   rootWrap: {
     width: '100%',
     maxWidth: '100%',
+    minWidth: 0,
     gap: 10,
   },
   controlBar: {
@@ -2563,11 +3314,21 @@ const styles = StyleSheet.create({
   wireModeWrap: {
     width: '100%',
     maxWidth: '100%',
+    minWidth: 0,
     gap: 10,
   },
   wireStageCard: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
     padding: 12,
     gap: 10,
+  },
+  wireScrollViewport: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
   },
   wireToolbar: {
     flexDirection: 'row',
@@ -2620,6 +3381,30 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 12.3,
     fontWeight: '800',
+  },
+  sectionsToggleBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 11,
+    borderWidth: 1,
+  },
+  sectionsToggleBtnActive: {
+    backgroundColor: 'rgba(14, 116, 144, 0.36)',
+    borderColor: 'rgba(56, 189, 248, 0.78)',
+  },
+  sectionsToggleBtnCompact: {
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  sectionsToggleBtnTxt: {
+    fontSize: 12.2,
+    fontWeight: '800',
+  },
+  sectionsToggleBtnTxtActive: {
+    color: '#e0f2fe',
+  },
+  sectionsToggleBtnTxtCompact: {
+    color: '#e2e8f0',
   },
   wireLegendRow: {
     flexDirection: 'row',
@@ -2743,7 +3528,7 @@ const styles = StyleSheet.create({
   },
   wireSpineList: {
     width: '100%',
-    paddingLeft: 5,
+    paddingLeft: 4,
   },
   wireSpineItemRow: {
     flexDirection: 'row',
@@ -2751,7 +3536,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   wireSpineConnectorBox: {
-    width: 12,
+    width: 10,
     position: 'relative',
   },
   wireSpineVertTop: {
@@ -2772,12 +3557,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 23,
-    width: 12,
+    width: 10,
     height: 0,
     borderTopWidth: 2,
   },
-  wireSubCard: {
+  wireSubBranchCol: {
     flex: 1,
+    minWidth: 0,
+  },
+  wireSubCard: {
+    width: '100%',
     marginTop: 6,
     paddingHorizontal: 7,
     paddingVertical: 6,
@@ -2799,14 +3588,76 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: 6,
-    backgroundColor: 'rgba(125, 211, 252, 0.20)',
+    backgroundColor: 'rgba(125, 211, 252, 0.18)',
     borderWidth: 1,
     borderColor: 'rgba(125, 211, 252, 0.55)',
+  },
+  drillPlusPillActive: {
+    backgroundColor: 'rgba(56, 189, 248, 0.30)',
+    borderColor: '#7dd3fc',
   },
   drillPlusTxt: {
     color: '#bae6fd',
     fontSize: 12,
     fontWeight: '800',
+  },
+  drillPlusTxtActive: {
+    color: '#ffffff',
+  },
+  wireLevel4SpineList: {
+    width: '100%',
+    paddingLeft: 4,
+  },
+  wireLevel4ItemRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  wireLevel4ConnectorBox: {
+    width: 8,
+    position: 'relative',
+  },
+  wireLevel4VertTop: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    height: 20,
+    width: 1.8,
+  },
+  wireLevel4VertBottom: {
+    position: 'absolute',
+    left: 0,
+    top: 20,
+    bottom: 0,
+    width: 1.8,
+  },
+  wireLevel4HorizTick: {
+    position: 'absolute',
+    left: 0,
+    top: 19,
+    width: 8,
+    height: 0,
+    borderTopWidth: 1.8,
+  },
+  wireLevel4Card: {
+    flex: 1,
+    minWidth: 0,
+    marginTop: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1.25,
+    gap: 2.5,
+  },
+  wireLevel4BdaTxt: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  wireLevel4Title: {
+    color: '#e2e8f0',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 15.5,
   },
   // --- LIST FALLBACK STYLES ---
   listColWrap: {
