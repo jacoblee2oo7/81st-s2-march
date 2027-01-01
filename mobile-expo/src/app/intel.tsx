@@ -15,6 +15,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NativeQuizCard } from '@/components/NativeQuizCard';
 import {
+  launchCofmForOrbatUnit,
+  NatoUnitSymbolSvg,
+  OrbatLineageWireView,
+  type OrbatNodeRecord,
+} from '@/components/OrbatLineageWireView';
+import {
   NativeDoctempZoneSvg,
   NativeStandoffMatchupSvg,
 } from '@/components/TacticalDiagrams';
@@ -437,10 +443,80 @@ export default function ThreatIntelScreen() {
                 setUnitCat('ORBAT');
                 setSelectedUnitKey(`ORB:${orbId}`);
               }}
+              onFocusInOrbatTree={() => {
+                setSelectedUnitKey(null);
+                setUnitCat('ORBAT');
+              }}
               onSelectVehicle={(vehId) => {
                 setPrimaryTab('vehicles');
                 setVehCat('ALL');
                 setSelectedVehId(vehId);
+              }}
+            />
+          </ScrollView>
+        ) : unitCat === 'ORBAT' ? (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingTop: scrollPadTop,
+              paddingBottom: scrollPadBot,
+              paddingHorizontal: 14,
+              gap: 10,
+            }}>
+            <TacticalGlassView variant="regular" borderRadius={18} style={{ marginBottom: 2 }} contentStyle={styles.toolbar}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {(
+                  [
+                    [
+                      'SERIALS',
+                      actor === 'OLVANA'
+                        ? `4 CABs & ${activeThreat.serials.length} Serials`
+                        : `4 BTGs & ${activeThreat.serials.length} Serials`,
+                    ],
+                    ['ORBAT', `${activeThreat.orbatUnits.length}-Unit ORBAT`],
+                    [
+                      'DOCTEMPS',
+                      actor === 'OLVANA'
+                        ? `${activeThreat.doctemps.length} OPAA DOCTEMPs`
+                        : `${activeThreat.doctemps.length} TC 7-100.2 DOCTEMPs`,
+                    ],
+                    ['ISV_PLAYBOOK', `${activeThreat.isvDeltas.length} ISV Counters & CALL`],
+                  ] as const
+                ).map(([id, lbl]) => (
+                  <TacticalPillButton
+                    key={id}
+                    label={lbl}
+                    active={unitCat === id}
+                    onPress={() => setUnitCat(id)}
+                  />
+                ))}
+              </ScrollView>
+              <TextInput
+                value={unitQuery}
+                onChangeText={setUnitQuery}
+                placeholder={
+                  actor === 'OLVANA'
+                    ? 'Search 62nd CA-BDE, Recon, ZTQ-15, 3-161, MFRC…'
+                    : 'Search 211th, Recon, T-90M, 3-161, MFRC…'
+                }
+                placeholderTextColor="#b4ad9f"
+                style={styles.search}
+              />
+            </TacticalGlassView>
+
+            <OrbatLineageWireView
+              actor={actor}
+              orbatUnits={activeThreat.orbatUnits}
+              searchQuery={unitQuery}
+              onClearSearch={() => setUnitQuery('')}
+              onSelectVehicle={(vehId) => {
+                setPrimaryTab('vehicles');
+                setVehCat('ALL');
+                setSelectedVehId(vehId);
+              }}
+              onOpenListDossier={(orbId) => {
+                setSelectedUnitKey(`ORB:${orbId}`);
               }}
             />
           </ScrollView>
@@ -467,14 +543,14 @@ export default function ThreatIntelScreen() {
                           ? `4 CABs & ${activeThreat.serials.length} Serials`
                           : `4 BTGs & ${activeThreat.serials.length} Serials`,
                       ],
-                      ['ISV_PLAYBOOK', `${activeThreat.isvDeltas.length} ISV Counters & CALL`],
+                      ['ORBAT', `${activeThreat.orbatUnits.length}-Unit ORBAT`],
                       [
                         'DOCTEMPS',
                         actor === 'OLVANA'
                           ? `${activeThreat.doctemps.length} OPAA DOCTEMPs`
                           : `${activeThreat.doctemps.length} TC 7-100.2 DOCTEMPs`,
                       ],
-                      ['ORBAT', `${activeThreat.orbatUnits.length}-Unit ORBAT`],
+                      ['ISV_PLAYBOOK', `${activeThreat.isvDeltas.length} ISV Counters & CALL`],
                     ] as const
                   ).map(([id, lbl]) => (
                     <TacticalPillButton
@@ -643,12 +719,14 @@ function UnitDossierCard({
   actor,
   orbatUnits,
   onSelectOrbat,
+  onFocusInOrbatTree,
   onSelectVehicle,
 }: {
   item: { kind: string; title: string; sub: string; badge: string; tone: BadgeTone; raw: any };
   actor: ThreatActorId;
   orbatUnits: OrbatUnitRecord[];
   onSelectOrbat: (id: string) => void;
+  onFocusInOrbatTree?: () => void;
   onSelectVehicle: (id: string) => void;
 }) {
   const r = item.raw;
@@ -783,12 +861,36 @@ function UnitDossierCard({
     const parent = orbatUnits.find((p) => p.id === r.parent_id);
     return (
       <TacticalGlassView variant="regular" borderRadius={22} contentStyle={styles.dossier}>
-        <TacticalBadge label={`${r.echelon} · ${r.wff} · ${r.cmd_rel}`} tone={item.tone} />
-        <Text style={styles.detTitle}>{r.name}</Text>
-        <Text style={styles.detSub}>{`Authorized: ${r.auth_pct}% · Campaign BDA Slant: ${r.bda_pct}%`}</Text>
-        {parent ? (
-          <TacticalPillButton label={`↑ Parent: ${parent.short}`} onPress={() => onSelectOrbat(parent.id)} />
-        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <NatoUnitSymbolSvg
+            faction={r.faction}
+            echelon={r.echelon}
+            branch={(r as OrbatNodeRecord).branch}
+            cmdRel={r.cmd_rel}
+            size="lg"
+          />
+          <View style={{ flex: 1, gap: 4 }}>
+            <TacticalBadge label={`${r.echelon} · ${r.wff} · ${r.cmd_rel}`} tone={item.tone} />
+            <Text style={styles.detTitle}>{r.name}</Text>
+            <Text style={styles.detSub}>{`Authorized: ${r.auth_pct}% · Campaign BDA Slant: ${r.bda_pct}%`}</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <TacticalPillButton
+            label="⚔ Wargame in COFM →"
+            ember
+            onPress={() => launchCofmForOrbatUnit(r as OrbatNodeRecord, actor)}
+          />
+          {onFocusInOrbatTree ? (
+            <TacticalPillButton
+              label="Open Lineage / Wire Chart →"
+              onPress={onFocusInOrbatTree}
+            />
+          ) : null}
+          {parent ? (
+            <TacticalPillButton label={`↑ Parent: ${parent.short}`} onPress={() => onSelectOrbat(parent.id)} />
+          ) : null}
+        </View>
         {r.equipment?.length ? (
           <View style={styles.sectionBox}>
             <Text style={styles.boxKicker}>ORGANIC EQUIPMENT (TAP PLATFORM TO INSPECT)</Text>
@@ -1081,7 +1183,7 @@ const styles = StyleSheet.create({
   },
   spacingRuleCiteTxt: {
     color: '#93c5fd',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
 });
