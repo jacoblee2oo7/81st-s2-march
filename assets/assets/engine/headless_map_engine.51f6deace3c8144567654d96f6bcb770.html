@@ -25115,13 +25115,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const t0 = ev.touches[0], t1 = ev.touches[1];
         const x0 = t0.clientX - rect.left, y0 = t0.clientY - rect.top;
         const x1 = t1.clientX - rect.left, y1 = t1.clientY - rect.top;
+        const midX0 = (x0 + x1) * 0.5, midY0 = (y0 + y1) * 0.5;
+        const hitMid = screenToWorld3d(midX0, midY0);
         st3d.touch = {
           mode: "two",
           dist0: Math.max(20, Math.hypot(x1 - x0, y1 - y0)),
           zoom0: eng.getCam().zoom,
           ang0: Math.atan2(y1 - y0, x1 - x0) * RAD2DEG,
           yaw0: st3d.yawDeg,
-          midY0: (y0 + y1) * 0.5,
+          midX0,
+          midY0,
+          lastMidX: midX0,
+          lastMidY: midY0,
+          anchorZ: hitMid ? sampleZ(hitMid[0], hitMid[1]) : st3d.tzFiltered,
           pitch0: st3d.pitchDeg,
           moved: true
         };
@@ -25158,14 +25164,21 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const t0 = ev.touches[0], t1 = ev.touches[1];
         const x0 = t0.clientX - rect.left, y0 = t0.clientY - rect.top;
         const x1 = t1.clientX - rect.left, y1 = t1.clientY - rect.top;
+        const midX = (x0 + x1) * 0.5;
+        const midY = (y0 + y1) * 0.5;
         if (st3d.touch.mode !== "two") {
+          const hitMid = screenToWorld3d(midX, midY);
           st3d.touch = {
             mode: "two",
             dist0: Math.max(20, Math.hypot(x1 - x0, y1 - y0)),
             zoom0: eng.getCam().zoom,
             ang0: Math.atan2(y1 - y0, x1 - x0) * RAD2DEG,
             yaw0: st3d.yawDeg,
-            midY0: (y0 + y1) * 0.5,
+            midX0: midX,
+            midY0: midY,
+            lastMidX: midX,
+            lastMidY: midY,
+            anchorZ: hitMid ? sampleZ(hitMid[0], hitMid[1]) : st3d.tzFiltered,
             pitch0: st3d.pitchDeg,
             moved: true
           };
@@ -25173,11 +25186,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
         }
         const dist = Math.max(20, Math.hypot(x1 - x0, y1 - y0));
         const ang = Math.atan2(y1 - y0, x1 - x0) * RAD2DEG;
-        const midY = (y0 + y1) * 0.5;
 
         const scaleRatio = dist / st3d.touch.dist0;
         const dAng = ang - st3d.touch.ang0;
         const dMidY = midY - st3d.touch.midY0;
+
+        const state = eng.getState();
+        if (state.followTarget || state.followBnId) {
+          if (typeof window.followUnit === "function") window.followUnit(null);
+        }
+        const prevMidX = Number.isFinite(st3d.touch.lastMidX) ? st3d.touch.lastMidX : midX;
+        const prevMidY = Number.isFinite(st3d.touch.lastMidY) ? st3d.touch.lastMidY : midY;
+        const anchorZ = Number.isFinite(st3d.touch.anchorZ) ? st3d.touch.anchorZ : st3d.tzFiltered;
+        const wBefore = screenToWorld3d(prevMidX, prevMidY, anchorZ);
 
         const cam = eng.getCam();
         cam.zoom = st3d.touch.zoom0 * scaleRatio;
@@ -25195,6 +25216,20 @@ window.__createStep3IsvS2Edge = function(ctx) {
           st3d.pitchDeg = Math.max(24.0, Math.min(80.0, st3d.touch.pitch0 + dMidY * 0.22));
           st3d.targetPitchDeg = st3d.pitchDeg;
         }
+        if (wBefore) {
+          const savedTz = st3d.tzFiltered;
+          updateCameraMatrix(eng, null);
+          st3d.tzFiltered = savedTz;
+          const wAfter = screenToWorld3d(midX, midY, anchorZ);
+          if (wAfter) {
+            const maxStep = st3d.camDistM * 0.55;
+            cam.cx += Math.max(-maxStep, Math.min(maxStep, wBefore[0] - wAfter[0]));
+            cam.cy += Math.max(-maxStep, Math.min(maxStep, wBefore[1] - wAfter[1]));
+            eng.clampCamera();
+          }
+        }
+        st3d.touch.lastMidX = midX;
+        st3d.touch.lastMidY = midY;
         note3dInteraction(85);
         eng.requestRender();
       }
@@ -25309,10 +25344,36 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const eng = getEng();
       if (!eng) return;
       ev.preventDefault();
+      stopPanInertia();
+      let dy = ev.deltaMode === 1 ? ev.deltaY * 18 : (ev.deltaMode === 2 ? ev.deltaY * 120 : ev.deltaY);
+      if (!Number.isFinite(dy) || dy === 0) return;
+      dy = Math.max(-90, Math.min(90, dy));
+      const rect = hudCvs.getBoundingClientRect();
+      const sx = ev.clientX - rect.left;
+      const sy = ev.clientY - rect.top;
+      const hitW = screenToWorld3d(sx, sy);
+      const anchorZ = hitW ? sampleZ(hitW[0], hitW[1]) : st3d.tzFiltered;
+      const wBefore = screenToWorld3d(sx, sy, anchorZ);
+      const state = eng.getState();
+      if (state.followTarget || state.followBnId) {
+        if (typeof window.followUnit === "function") window.followUnit(null);
+      }
       const cam = eng.getCam();
-      const factor = Math.exp(-ev.deltaY * 0.0014);
+      const factor = ev.ctrlKey ? Math.exp(-dy * 0.0055) : Math.exp(-dy * 0.0018);
       cam.zoom *= factor;
       eng.clampCamera();
+      if (wBefore) {
+        const savedTz = st3d.tzFiltered;
+        updateCameraMatrix(eng, null);
+        st3d.tzFiltered = savedTz;
+        const wAfter = screenToWorld3d(sx, sy, anchorZ);
+        if (wAfter) {
+          const maxStep = st3d.camDistM * 0.55;
+          cam.cx += Math.max(-maxStep, Math.min(maxStep, wBefore[0] - wAfter[0]));
+          cam.cy += Math.max(-maxStep, Math.min(maxStep, wBefore[1] - wAfter[1]));
+          eng.clampCamera();
+        }
+      }
       if (typeof eng.checkSemanticZoomHaptic === "function") eng.checkSemanticZoomHaptic(cam.zoom);
       note3dInteraction(95);
       eng.requestRender();
@@ -26848,16 +26909,25 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const _baseMapRasterCache = { sig: "", canvas: null, wx0: 0, wy0: 0, wx1: 0, wy1: 0, zoomBuilt: 0, dprBuilt: 0, needsSettleUpgrade: false, orthoAlpha: 0, activeTiles: [] };
       const BASE_TILE_CSS = 512;
       const BASE_TILE_BLEED = 2;
-      const BASE_TILE_LRU_MAX = 72;
+      const BASE_TILE_LRU_MAX = 88;
+      const FINE_CONTOUR_MIN_Z = 5.65;
+      const FINE_5M_MIN_Z = 13.45;
+      const TILE_RELIEF_POOL_SIZE = 16;
       const _baseTileLru = new Map();
       const _baseTileCanvasPool = [];
       let _baseTileStyleSigLast = "";
+      let _pinnedCoarseStyleSig = "";
       let _baseTilesNeedSettleUpgrade = false;
+      let _hasPendingBaseTiles = false;
+      let _allowSyncInViewBuildOnce = true;
       let _progressiveTileRaf = 0;
       let _buildingMotionBaseTile = false;
       let _tileReliefZGrid = null;
-      let _tileReliefCanvas = null;
-      let _tileReliefImg = null;
+      const _tileReliefPool = new Array(TILE_RELIEF_POOL_SIZE);
+      for (let _rpi = 0; _rpi < TILE_RELIEF_POOL_SIZE; _rpi++) {
+        _tileReliefPool[_rpi] = { canvas: null, ctx: null, img: null, w: 0, h: 0 };
+      }
+      let _tileReliefPoolCursor = 0;
       const MC_MAX_EDGES = 9216;
       const _mcStampArr = new Int32Array(MC_MAX_EDGES);
       const _mcVisArr = new Int32Array(MC_MAX_EDGES);
@@ -26872,6 +26942,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const _worldBaseLabelCache = { key: "", playas: [], contour100: [], msrs: [], landmarks: [], buildings: [] };
       const _worldPillLayoutCache = { key: "", items: [] };
       const _worldPillOffsetMemory = new Map();
+      let _worldPillOffsetMemoryScope = "";
       const _axisGuidePathCache = { key: "", recUsed: null, mainUsed: null, unused: null };
       const _tacticalOverlayCache = {
         sig: "",
@@ -26902,6 +26973,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         });
         _baseTileLru.clear();
+        _pinnedCoarseStyleSig = "";
+        _hasPendingBaseTiles = false;
       }
 
       function invalidateFineViewportCaches() {
@@ -26910,12 +26983,20 @@ window.__createStep3IsvS2Edge = function(ctx) {
         _baseMapRasterCache.sig = "";
         _worldBaseLabelCache.key = "";
         _worldPillLayoutCache.key = "";
+        _worldPillOffsetMemory.clear();
+        _worldPillOffsetMemoryScope = "";
         clearBaseTileLru();
         _tacticalOverlayCache.sig = "";
         _fineReliefDeferredDirty = false;
         _microContourDeferredDirty = false;
         _baseTilesNeedSettleUpgrade = false;
+        _hasPendingBaseTiles = false;
         _tacticalOverlayCache.needsSettleUpgrade = false;
+      }
+
+      function _computeSmoothZExag(zVal) {
+        const lz = Math.log2(Math.max(0.5, zVal));
+        return 2.32 - 0.20 * smoothRamp(lz, 2.0, 4.1) - 0.20 * smoothRamp(lz, 4.1, 5.6);
       }
 
       function _getHypsoLut(styleKey, th) {
@@ -26958,15 +27039,21 @@ window.__createStep3IsvS2Edge = function(ctx) {
         return w;
       }
 
-      function ensureWorldBaseLabelCache(zRef, sPxRef) {
+      function ensureWorldBaseLabelCache(qTierIdxArg, basePxArg) {
         if (!VEC_PATHS) return _worldBaseLabelCache;
+        const qTierIdx = Number.isFinite(qTierIdxArg) ? qTierIdxArg : Math.round(Math.log2(Math.max(0.5, cam.zoom)) * 4);
+        const bPx = Number.isFinite(basePxArg) && basePxArg > 0 ? basePxArg : basePxPerM();
+        const zRef = Math.pow(2, qTierIdx * 0.25);
+        const sPxRef = bPx * zRef;
         const gatesOn = Boolean(state.layers && state.layers.gates);
         const realOn = Boolean(state.layers && state.layers.realisticDetail);
         const isDark = state.mapStyle === "dark";
-        const key = `${zRef.toFixed(4)}|${sPxRef.toFixed(6)}|${state.mapStyle}|${realOn ? 1 : 0}|${gatesOn ? 1 : 0}`;
+        const key = `q${qTierIdx}|${bPx.toFixed(6)}|${state.mapStyle}|${realOn ? 1 : 0}|${gatesOn ? 1 : 0}`;
         if (_worldBaseLabelCache.key === key) return _worldBaseLabelCache;
 
+        const bandPad = 1.095; // 2^0.125 = 1.0905 ensures zero pairwise overlap across entire ±0.125-octave qTierIdx band
         const occupiedWorldBoxes = [];
+        const anchorItems = [];
         const overlapsWorldBox = (x0, y0, x1, y1) => {
           for (let bi = 0; bi < occupiedWorldBoxes.length; bi++) {
             const b = occupiedWorldBoxes[bi];
@@ -26974,28 +27061,35 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
           return false;
         };
+        const recordBaseAnchor = (wx, wy, dxM, dyM, uxPx, uyPx, hw, hh, padX, padY) => {
+          const rx = (hw + padX) * bandPad, ry = (hh + padY) * bandPad;
+          occupiedWorldBoxes.push([uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry]);
+          anchorItems.push({ wx, wy, dxM, dyM, ax: uxPx, ay: uyPx, ox0: -hw, oy0: -hh, ox1: hw, oy1: hh });
+        };
 
         // 1. Highest base-map text priority: 26x Building Facility Names
         const buildings = [];
         if (realOn && zRef >= 26.0 && Array.isArray(VEC_PATHS.richBuildings)) {
           const fontB = "800 9.2px ui-monospace, Menlo, monospace";
-          const minSep2 = 78 * 78;
+          const minSep2 = (78 * bandPad) * (78 * bandPad);
           for (let i = 0; i < VEC_PATHS.richBuildings.length; i++) {
             const b = VEC_PATHS.richBuildings[i];
             if (!b.n) continue;
-            const dxM = b.cx - XMIN, dyM = YMAX - b.cy;
+            const wx = Number(b.cx), wy = Number(b.cy);
+            const dxM = wx - XMIN, dyM = YMAX - wy;
             const uxPx = dxM * sPxRef, uyPx = dyM * sPxRef;
             const tw = _measureCachedTextWidth(fontB, b.n) + 8;
             const hw = tw * 0.5;
-            if (overlapsWorldBox(uxPx - hw - 6, uyPx - 9, uxPx + hw + 6, uyPx + 9)) continue;
+            const rx = (hw + 6) * bandPad, ry = 9 * bandPad;
+            if (overlapsWorldBox(uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry)) continue;
             let clash = false;
             for (let j = 0; j < buildings.length; j++) {
               const d0 = uxPx - buildings[j].uxPx, d1 = uyPx - buildings[j].uyPx;
               if (d0 * d0 + d1 * d1 < minSep2) { clash = true; break; }
             }
             if (clash) continue;
-            buildings.push({ dxM, dyM, uxPx, uyPx, txt: b.n, tw });
-            occupiedWorldBoxes.push([uxPx - hw - 6, uyPx - 9, uxPx + hw + 6, uyPx + 9]);
+            buildings.push({ wx, wy, dxM, dyM, uxPx, uyPx, txt: b.n, tw });
+            recordBaseAnchor(wx, wy, dxM, dyM, uxPx, uyPx, hw, 6.5, 6, 2.5);
           }
         }
 
@@ -27018,7 +27112,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
             if (lm.tier === 2 && zRef < 7.0) continue;
             if (lm.tier >= 3 && zRef < 20.0) continue;
-            const dxM = lm.x - XMIN, dyM = YMAX - lm.y;
+            const wx = Number(lm.x), wy = Number(lm.y);
+            const dxM = wx - XMIN, dyM = YMAX - wy;
             const uxPx = dxM * sPxRef, uyPx = dyM * sPxRef;
             const isVil = lm.kind === "VILLAGE" || /village|base|assembly/i.test(lm.kind);
             const isPeak = /summit|dominant|peak|mountain/i.test(lm.kind);
@@ -27030,8 +27125,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
             const txt = pfx + lm.name;
             const tw = _measureCachedTextWidth(font, txt) + 7;
             const hw = tw * 0.5;
-            if (overlapsWorldBox(uxPx - hw - 8, uyPx - 9, uxPx + hw + 8, uyPx + 9)) continue;
-            const minSep = lm.tier === 1 ? 115 : (lm.tier === 2 ? 92 : 76);
+            const rx = (hw + 8) * bandPad, ry = 9 * bandPad;
+            if (overlapsWorldBox(uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry)) continue;
+            const minSep = (lm.tier === 1 ? 115 : (lm.tier === 2 ? 92 : 76)) * bandPad;
             const minSep2 = minSep * minSep;
             let clash = false;
             for (let j = 0; j < landmarks.length; j++) {
@@ -27043,8 +27139,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
             const fg = isVil ? (isDark ? "#fde68a" : "#7c2d12")
               : (isOp ? (isDark ? "#6ee7b7" : "#065f46")
               : (isCop ? (isDark ? "#7dd3fc" : "#0c4a6e") : (isDark ? "#cbd5e1" : "#443728")));
-            landmarks.push({ dxM, dyM, uxPx, uyPx, txt, tw, font, bg, fg });
-            occupiedWorldBoxes.push([uxPx - hw - 8, uyPx - 9, uxPx + hw + 8, uyPx + 9]);
+            landmarks.push({ wx, wy, dxM, dyM, uxPx, uyPx, txt, tw, font, bg, fg });
+            recordBaseAnchor(wx, wy, dxM, dyM, uxPx, uyPx, hw, 6.0, 8, 3.0);
           }
         }
 
@@ -27054,13 +27150,15 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const fontMsr = "800 8.8px ui-monospace, Menlo, monospace";
           for (let i = 0; i < VEC_PATHS.msrsNamed.length; i++) {
             const mr = VEC_PATHS.msrsNamed[i];
-            const dxM = mr.x - XMIN, dyM = YMAX - mr.y;
+            const wx = Number(mr.x), wy = Number(mr.y);
+            const dxM = wx - XMIN, dyM = YMAX - wy;
             const uxPx = dxM * sPxRef, uyPx = dyM * sPxRef;
             const tw = _measureCachedTextWidth(fontMsr, mr.name) + 8;
             const hw = tw * 0.5;
-            if (overlapsWorldBox(uxPx - hw - 6, uyPx - 8, uxPx + hw + 6, uyPx + 8)) continue;
-            msrs.push({ dxM, dyM, uxPx, uyPx, txt: mr.name, tw });
-            occupiedWorldBoxes.push([uxPx - hw - 6, uyPx - 8, uxPx + hw + 6, uyPx + 8]);
+            const rx = (hw + 6) * bandPad, ry = 8 * bandPad;
+            if (overlapsWorldBox(uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry)) continue;
+            msrs.push({ wx, wy, dxM, dyM, uxPx, uyPx, txt: mr.name, tw });
+            recordBaseAnchor(wx, wy, dxM, dyM, uxPx, uyPx, hw, 6.0, 6, 2.0);
           }
         }
 
@@ -27071,58 +27169,66 @@ window.__createStep3IsvS2Edge = function(ctx) {
           for (let i = 0; i < VEC_PATHS.playaLabels.length; i++) {
             const pl = VEC_PATHS.playaLabels[i];
             const txt = pl.name.toUpperCase();
-            const dxM = pl.x - XMIN, dyM = YMAX - pl.y;
+            const wx = Number(pl.x), wy = Number(pl.y);
+            const dxM = wx - XMIN, dyM = YMAX - wy;
             const uxPx = dxM * sPxRef, uyPx = dyM * sPxRef;
             const tw = _measureCachedTextWidth(fontPl, txt) + 8;
             const hw = tw * 0.5;
-            if (overlapsWorldBox(uxPx - hw - 6, uyPx - 8, uxPx + hw + 6, uyPx + 8)) continue;
-            playas.push({ dxM, dyM, uxPx, uyPx, txt, tw });
-            occupiedWorldBoxes.push([uxPx - hw - 6, uyPx - 8, uxPx + hw + 6, uyPx + 8]);
+            const rx = (hw + 6) * bandPad, ry = 8 * bandPad;
+            if (overlapsWorldBox(uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry)) continue;
+            playas.push({ wx, wy, dxM, dyM, uxPx, uyPx, txt, tw });
+            recordBaseAnchor(wx, wy, dxM, dyM, uxPx, uyPx, hw, 6.0, 6, 2.0);
           }
         }
 
-        // 5. 100m Vector Contour Elevation Tags (checked against all landmarks/MSRs/playas/buildings + inter-contour gap)
+        // 5. 100m Vector Contour Elevation Tags (only when coarse VEC_PATHS contours are active below FINE_CONTOUR_MIN_Z)
         const contour100 = [];
-        const useUnifiedFine = Boolean(realOn && zRef >= 14.0);
+        const useUnifiedFine = Boolean(realOn && zRef >= FINE_CONTOUR_MIN_Z);
         if (zRef >= 1.6 && !useUnifiedFine && Array.isArray(VEC_PATHS.contourLabels)) {
-          const minGapPx = zRef >= 18.0 ? 74 : (zRef >= 4.0 ? 86 : 112);
+          const minGapPx = (zRef >= 18.0 ? 74 : (zRef >= 4.0 ? 86 : 112)) * bandPad;
           const minGap2 = minGapPx * minGapPx;
           const fontCl = "700 8.6px ui-monospace, Menlo, monospace";
           for (let i = 0; i < VEC_PATHS.contourLabels.length; i++) {
             const cl = VEC_PATHS.contourLabels[i];
             if (zRef < 2.8 && !cl.major && !cl.step) continue;
-            const dxM = cl.x - XMIN, dyM = YMAX - cl.y;
+            const wx = Number(cl.x), wy = Number(cl.y);
+            const dxM = wx - XMIN, dyM = YMAX - wy;
             const uxPx = dxM * sPxRef, uyPx = dyM * sPxRef;
             const txt = `${cl.z}m`;
             const tw = _measureCachedTextWidth(fontCl, txt) + 6;
             const hw = tw * 0.5;
-            if (overlapsWorldBox(uxPx - hw - 5, uyPx - 7, uxPx + hw + 5, uyPx + 7)) continue;
+            const rx = (hw + 5) * bandPad, ry = 7 * bandPad;
+            if (overlapsWorldBox(uxPx - rx, uyPx - ry, uxPx + rx, uyPx + ry)) continue;
             let tooClose = false;
             for (let j = 0; j < contour100.length; j++) {
               const d0 = uxPx - contour100[j].uxPx, d1 = uyPx - contour100[j].uyPx;
               if (d0 * d0 + d1 * d1 < minGap2) { tooClose = true; break; }
             }
             if (tooClose) continue;
-            contour100.push({ dxM, dyM, uxPx, uyPx, txt, tw });
-            occupiedWorldBoxes.push([uxPx - hw - 5, uyPx - 7, uxPx + hw + 5, uyPx + 7]);
+            contour100.push({ wx, wy, dxM, dyM, uxPx, uyPx, txt, tw });
+            recordBaseAnchor(wx, wy, dxM, dyM, uxPx, uyPx, hw, 5.5, 5, 1.5);
           }
         }
 
         _worldBaseLabelCache.key = key;
+        _worldBaseLabelCache.qTierIdx = qTierIdx;
+        _worldBaseLabelCache.zRef = zRef;
+        _worldBaseLabelCache.sPxRef = sPxRef;
         _worldBaseLabelCache.playas = playas;
         _worldBaseLabelCache.contour100 = contour100;
         _worldBaseLabelCache.msrs = msrs;
         _worldBaseLabelCache.landmarks = landmarks;
         _worldBaseLabelCache.buildings = buildings;
         _worldBaseLabelCache.occupiedWorldBoxes = occupiedWorldBoxes;
+        _worldBaseLabelCache.anchorItems = anchorItems;
         return _worldBaseLabelCache;
       }
 
       function buildTileSelfContainedTerrain(spec, tileSpanM, zTile, sPxTile, styleKey, needRelief, needMicroContours) {
         const N_REL = (zTile >= 18.0) ? 128 : 96;
-        const G_SIDE = N_REL + 5; // gx=2..(N_REL+2) covers [wx0..wx1]
+        const G_SIDE = N_REL + 5; // gx=2..(N_REL+2) covers [wx0..wx1]; gx=1..(N_REL+3) provides 1-cell bleed for bilinear border continuity
         const dxRel = tileSpanM / N_REL;
-        const mcStride = (zTile < 9.0) ? (N_REL === 96 ? 3 : 4) : 2; // 32x32 at 6..9x, 48x48 at 9..18x, 64x64 at >=18x
+        const mcStride = 2; // 48x48 at <18x, 64x64 at >=18x (unified smooth contour surface from zTile >= 5.65)
         const zLen = G_SIDE * G_SIDE;
         if (!_tileReliefZGrid || _tileReliefZGrid.length !== zLen) {
           _tileReliefZGrid = new Float32Array(zLen);
@@ -27171,17 +27277,21 @@ window.__createStep3IsvS2Edge = function(ctx) {
         let reliefCanvas = null;
         let reliefBounds = null;
         if (needRelief) {
-          const W = N_REL + 1, H = N_REL + 1; // 129x129 exact vertex-aligned CPU canvas (zero mid-pass GPU flush!)
-          if (!_tileReliefCanvas || _tileReliefCanvas.width !== W || _tileReliefCanvas.height !== H) {
-            _tileReliefCanvas = document.createElement("canvas");
-            _tileReliefCanvas.width = W;
-            _tileReliefCanvas.height = H;
+          // 1-texel world-continuous border ring (gx=1..N_REL+3) eliminates drawImage edge clamping & normal seams across 512x512 tiles!
+          const W = N_REL + 3, H = N_REL + 3;
+          const slot = _tileReliefPool[_tileReliefPoolCursor];
+          _tileReliefPoolCursor = (_tileReliefPoolCursor + 1) % TILE_RELIEF_POOL_SIZE;
+          if (!slot.canvas || slot.w !== W || slot.h !== H) {
+            slot.canvas = document.createElement("canvas");
+            slot.canvas.width = W;
+            slot.canvas.height = H;
+            slot.ctx = slot.canvas.getContext("2d");
+            slot.img = slot.ctx.createImageData(W, H);
+            slot.w = W;
+            slot.h = H;
           }
-          const g = _tileReliefCanvas.getContext("2d");
-          if (!_tileReliefImg || _tileReliefImg.width !== W || _tileReliefImg.height !== H) {
-            _tileReliefImg = g.createImageData(W, H);
-          }
-          const out = _tileReliefImg.data;
+          const g = slot.ctx;
+          const out = slot.img.data;
           const hypsoLut = _getHypsoLut(styleKey, th);
           const s18 = th.slope18, s25 = th.slope25;
           const inv2Dx = 1.0 / Math.max(0.25, 2.0 * dxRel);
@@ -27189,19 +27299,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const lx1 = -0.525, ly1 = -0.525, lz1 = 0.670;
           const lx2 = -0.664, ly2 = 0.216, lz2 = 0.716;
           const lx3 = 0.220, ly3 = -0.460, lz3 = 0.860;
-          const zExag = zTile >= 35 ? 1.92 : (zTile >= 12 ? 2.12 : 2.32);
+          const zExag = _computeSmoothZExag(zTile);
           const radToDeg = 180.0 / Math.PI;
           const texGain = zTile >= 22 ? Math.min(0.68, (zTile - 22) / 38.0) : 0.0;
           const shadeGainScaled = th.shadeGain * 1.04;
           const shadeBias = th.shadeBias;
 
           for (let py = 0; py < H; py++) {
-            const gy = py + 2;
-            const uy = spec.wy1 - py * dxRel;
+            const gy = py + 1;
+            const uy = spec.wy1 - (py - 1) * dxRel;
             const rCur = gy * G_SIDE, rUp = (gy - 1) * G_SIDE, rDn = (gy + 1) * G_SIDE;
             const tgFy = (texGain > 0.01 && TG) ? Math.max(0, Math.min(TG.ny - 1, Math.round(((TG.ymax - uy) / (TG.ymax - TG.ymin)) * (TG.ny - 1)))) : 0;
             for (let px = 0; px < W; px++) {
-              const gx = px + 2;
+              const gx = px + 1;
               const z = zGrid[rCur + gx];
               const dzdx = (zGrid[rCur + gx + 1] - zGrid[rCur + gx - 1]) * inv2Dx;
               const dzdy = (zGrid[rDn + gx] - zGrid[rUp + gx]) * inv2Dx;
@@ -27229,7 +27339,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               let b = hypsoLut[l0 + 2] + (hypsoLut[l0 + 5] - hypsoLut[l0 + 2]) * fz;
 
               if (texGain > 0.01 && TG && TG.surf) {
-                const ux = spec.wx0 + px * dxRel;
+                const ux = spec.wx0 + (px - 1) * dxRel;
                 const tgFx = Math.max(0, Math.min(TG.nx - 1, Math.round(((ux - TG.xmin) / (TG.xmax - TG.xmin)) * (TG.nx - 1))));
                 const sCls = TG.surf[tgFy * TG.nx + tgFx];
                 const g04m = zTile >= 60 ? (_smoothNoise2D(ux * 2.3, uy * 2.3) - 0.5) * 0.34 : 0.0;
@@ -27261,17 +27371,17 @@ window.__createStep3IsvS2Edge = function(ctx) {
               out[o + 3] = 255;
             }
           }
-          g.putImageData(_tileReliefImg, 0, 0);
-          reliefCanvas = _tileReliefCanvas;
-          reliefBounds = [spec.wx0 - 0.5 * dxRel, spec.wy1 + 0.5 * dxRel, spec.wx1 + 0.5 * dxRel, spec.wy0 - 0.5 * dxRel];
+          g.putImageData(slot.img, 0, 0);
+          reliefCanvas = slot.canvas;
+          reliefBounds = [spec.wx0 - 1.5 * dxRel, spec.wy1 + 1.5 * dxRel, spec.wx1 + 1.5 * dxRel, spec.wy0 - 1.5 * dxRel];
         }
 
         let microContours = null;
         const mcLabels = [];
         if (needMicroContours) {
-          const tier = zTile >= 42.0 ? 3 : (zTile >= 14.0 ? 2 : 1);
-          const nCells = N_REL / mcStride; // 32 or 64
-          const nx = nCells + 3, ny = nCells + 3; // 35 or 67 (1-cell bleed on all 4 sides!)
+          const tier = zTile >= 42.0 ? 3 : (zTile >= FINE_5M_MIN_Z ? 2 : 1);
+          const nCells = N_REL / mcStride; // 48 or 64
+          const nx = nCells + 3, ny = nCells + 3; // 51 or 67 (1-cell bleed on all 4 sides!)
           const dxM = dxRel * mcStride;
           const x0 = spec.wx0 - dxM, y1 = spec.wy1 + dxM;
           const zMc = new Float32Array(nx * ny);
@@ -27315,13 +27425,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
           if (lvEnd >= lvStart && (lvEnd - lvStart) / stepM <= 260) {
             const oxBase = x0 - XMIN, oyBase = YMAX - y1;
             for (let lv = lvStart; lv <= lvEnd; lv += stepM) {
-              if (tier === 1 && lv % 25 === 0) continue;
               const is200 = (lv % 200 === 0);
               const is100 = !is200 && (lv % 100 === 0);
               const is50 = !is200 && !is100 && (lv % 50 === 0);
-              const is25 = !is50 && (lv % 25 === 0);
-              const is10 = !is200 && !is100 && !is50 && (lv % 10 === 0);
-              const is5 = !is25 && !is10 && (lv % 5 === 0);
+              const is25 = !is200 && !is100 && !is50 && (lv % 25 === 0);
+              const is10 = !is200 && !is100 && !is50 && !is25 && (lv % 10 === 0);
+              const is5 = !is200 && !is100 && !is50 && !is25 && !is10 && (lv % 5 === 0);
               const targetPath = is200 ? p200 : (is100 ? p100 : (is50 ? p50 : (is25 ? p25 : (is10 ? p10 : (is5 ? p5 : p2)))));
 
               if (_mcGlobalStamp > 2000000000) {
@@ -27439,12 +27548,14 @@ window.__createStep3IsvS2Edge = function(ctx) {
           microContours = { p200, p100, p50, p25, p10, p5, p2 };
 
           if (rawLabels.length) {
-            const baseLbls = ensureWorldBaseLabelCache(zTile, sPxTile);
-            const occBoxes = baseLbls.occupiedWorldBoxes || [];
-            const minGapPx = zTile >= 18.0 ? 74 : (zTile >= 4.0 ? 86 : 112);
+            // Pure tile-local spacing & border-inset filter (NEVER calls ensureWorldBaseLabelCache here -> 0 intra-frame cache ping-pong!)
+            const bandPad = 1.095;
+            const minGapPx = (zTile >= 18.0 ? 74 : (zTile >= 4.0 ? 86 : 112)) * bandPad;
             const minGap2 = minGapPx * minGapPx;
             const halfGap = minGapPx * 0.5 + 1.0;
             const fontCl = "700 8.6px ui-monospace, Menlo, monospace";
+            // Prioritize index/major contour elevations (200m/100m/50m) over minor 10m/5m tags
+            rawLabels.sort((a, b) => (b.major ? 1 : 0) - (a.major ? 1 : 0));
             for (let i = 0; i < rawLabels.length; i++) {
               const cl = rawLabels[i];
               const locX = (cl.x - spec.wx0) * sPxTile;
@@ -27454,34 +27565,22 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const uxPx = dxM0 * sPxTile, uyPx = dyM0 * sPxTile;
               const txt = `${cl.z}m`;
               const tw = _measureCachedTextWidth(fontCl, txt) + 6;
-              const hw = tw * 0.5;
-              const bx0 = uxPx - hw - 5, by0 = uyPx - 7, bx1 = uxPx + hw + 5, by1 = uyPx + 7;
               let clash = false;
-              for (let bi = 0; bi < occBoxes.length; bi++) {
-                const ob = occBoxes[bi];
-                if (bx1 >= ob[0] && bx0 <= ob[2] && by1 >= ob[1] && by0 <= ob[3]) { clash = true; break; }
-              }
-              if (clash) continue;
-              for (let j = 0; j < baseLbls.contour100.length; j++) {
-                const d0 = uxPx - baseLbls.contour100[j].uxPx, d1 = uyPx - baseLbls.contour100[j].uyPx;
-                if (d0 * d0 + d1 * d1 < minGap2) { clash = true; break; }
-              }
-              if (clash) continue;
               for (let j = 0; j < mcLabels.length; j++) {
                 const d0 = uxPx - mcLabels[j].uxPx, d1 = uyPx - mcLabels[j].uyPx;
                 if (d0 * d0 + d1 * d1 < minGap2) { clash = true; break; }
               }
               if (clash) continue;
-              mcLabels.push({ dxM: dxM0, dyM: dyM0, uxPx, uyPx, txt, tw });
+              mcLabels.push({ wx: Number(cl.x), wy: Number(cl.y), dxM: dxM0, dyM: dyM0, uxPx, uyPx, txt, tw, major: Boolean(cl.major) });
             }
           }
         }
         return { reliefCanvas, reliefBounds, microContours, mcLabels };
       }
 
-      function drawWorldBaseMapLabels(c, topLeft, boxW, boxH, sPx, th, readyTiles) {
-        if (!VEC_PATHS) return;
-        const baseLbls = ensureWorldBaseLabelCache(cam.zoom, sPx);
+      function drawWorldBaseMapLabels(c, topLeft, boxW, boxH, sPx, th, qTierIdx, basePxNow) {
+        if (!VEC_PATHS) return null;
+        const baseLbls = ensureWorldBaseLabelCache(qTierIdx, basePxNow);
         const isDark = state.mapStyle === "dark";
         const drawnBaseRects = [];
         c.save();
@@ -27500,7 +27599,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
           c.lineWidth = 0.8;
           for (let i = 0; i < baseLbls.buildings.length; i++) {
             const b = baseLbls.buildings[i];
-            const sx = topLeft[0] + b.dxM * sPx, sy = topLeft[1] + b.dyM * sPx;
+            const sp = worldToScreen(b.wx, b.wy);
+            const sx = sp[0], sy = sp[1];
             const hw = b.tw * 0.5;
             if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 8 < -4 || sy - 8 > viewH + 4) continue;
             c.fillStyle = bBg;
@@ -27509,7 +27609,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             c.strokeRect(sx - hw, sy - 6.5, b.tw, 13);
             c.fillStyle = bFg;
             c.fillText(b.txt, sx, sy + 0.5);
-            drawnBaseRects.push({ kind: "bldg", txt: b.txt, x0: sx - hw, y0: sy - 6.5, x1: sx + hw, y1: sy + 6.5 });
+            drawnBaseRects.push({ kind: "bldg", txt: b.txt, wx: b.wx, wy: b.wy, sx, sy, x0: sx - hw, y0: sy - 6.5, x1: sx + hw, y1: sy + 6.5 });
           }
         }
 
@@ -27518,7 +27618,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
           let curFont = "";
           for (let i = 0; i < baseLbls.landmarks.length; i++) {
             const lm = baseLbls.landmarks[i];
-            const sx = topLeft[0] + lm.dxM * sPx, sy = topLeft[1] + lm.dyM * sPx;
+            const sp = worldToScreen(lm.wx, lm.wy);
+            const sx = sp[0], sy = sp[1];
             const hw = lm.tw * 0.5;
             if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 8 < -4 || sy - 8 > viewH + 4) continue;
             if (lm.font !== curFont) { curFont = lm.font; c.font = curFont; }
@@ -27526,7 +27627,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             c.fillRect(sx - hw, sy - 6, lm.tw, 12);
             c.fillStyle = lm.fg;
             c.fillText(lm.txt, sx, sy + 0.5);
-            drawnBaseRects.push({ kind: "landmark", txt: lm.txt, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
+            drawnBaseRects.push({ kind: "landmark", txt: lm.txt, wx: lm.wx, wy: lm.wy, sx, sy, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
           }
         }
 
@@ -27536,44 +27637,29 @@ window.__createStep3IsvS2Edge = function(ctx) {
           c.fillStyle = th.playaLabel;
           for (let i = 0; i < baseLbls.playas.length; i++) {
             const pl = baseLbls.playas[i];
-            const sx = topLeft[0] + pl.dxM * sPx, sy = topLeft[1] + pl.dyM * sPx;
+            const sp = worldToScreen(pl.wx, pl.wy);
+            const sx = sp[0], sy = sp[1];
             if (sx < -120 || sx > viewW + 120 || sy < -24 || sy > viewH + 24) continue;
             c.fillText(pl.txt, sx, sy);
             const hw = (pl.tw || 56) * 0.5;
-            drawnBaseRects.push({ kind: "playa", txt: pl.txt, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
+            drawnBaseRects.push({ kind: "playa", txt: pl.txt, wx: pl.wx, wy: pl.wy, sx, sy, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
           }
         }
 
-        // 4. World-Locked 100m + Per-Tile 10m/5m/2m Micro-Contour Elevation Tags
-        if (cam.zoom >= 1.6) {
+        // 4. World-Locked 100m Vector Contour Elevation Tags (< FINE_CONTOUR_MIN_Z)
+        if (cam.zoom >= 1.6 && baseLbls.contour100.length) {
           c.font = "700 8.6px ui-monospace, Menlo, monospace";
           for (let i = 0; i < baseLbls.contour100.length; i++) {
             const cl = baseLbls.contour100[i];
-            const sx = topLeft[0] + cl.dxM * sPx, sy = topLeft[1] + cl.dyM * sPx;
+            const sp = worldToScreen(cl.wx, cl.wy);
+            const sx = sp[0], sy = sp[1];
             const hw = cl.tw * 0.5;
             if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 7 < -4 || sy - 7 > viewH + 4) continue;
             c.fillStyle = th.cLblBg;
             c.fillRect(sx - hw, sy - 5.5, cl.tw, 11);
             c.fillStyle = th.cLblFg;
             c.fillText(cl.txt, sx, sy + 0.5);
-            drawnBaseRects.push({ kind: "c100", txt: cl.txt, x0: sx - hw, y0: sy - 5.5, x1: sx + hw, y1: sy + 5.5 });
-          }
-          if (Array.isArray(readyTiles)) {
-            for (let ti = 0; ti < readyTiles.length; ti++) {
-              const mcs = readyTiles[ti].mcLabels;
-              if (!mcs || !mcs.length) continue;
-              for (let j = 0; j < mcs.length; j++) {
-                const cl = mcs[j];
-                const sx = topLeft[0] + cl.dxM * sPx, sy = topLeft[1] + cl.dyM * sPx;
-                const hw = cl.tw * 0.5;
-                if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 7 < -4 || sy - 7 > viewH + 4) continue;
-                c.fillStyle = th.cLblBg;
-                c.fillRect(sx - hw, sy - 5.5, cl.tw, 11);
-                c.fillStyle = th.cLblFg;
-                c.fillText(cl.txt, sx, sy + 0.5);
-                drawnBaseRects.push({ kind: "mc", txt: cl.txt, x0: sx - hw, y0: sy - 5.5, x1: sx + hw, y1: sy + 5.5 });
-              }
-            }
+            drawnBaseRects.push({ kind: "c100", txt: cl.txt, wx: cl.wx, wy: cl.wy, sx, sy, x0: sx - hw, y0: sy - 5.5, x1: sx + hw, y1: sy + 5.5 });
           }
         }
 
@@ -27583,7 +27669,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
           c.lineWidth = 0.85;
           for (let i = 0; i < baseLbls.msrs.length; i++) {
             const mr = baseLbls.msrs[i];
-            const sx = topLeft[0] + mr.dxM * sPx, sy = topLeft[1] + mr.dyM * sPx;
+            const sp = worldToScreen(mr.wx, mr.wy);
+            const sx = sp[0], sy = sp[1];
             const hw = mr.tw * 0.5;
             if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 8 < -4 || sy - 8 > viewH + 4) continue;
             c.fillStyle = "rgba(30, 41, 59, 0.88)";
@@ -27592,7 +27679,110 @@ window.__createStep3IsvS2Edge = function(ctx) {
             c.strokeRect(sx - hw, sy - 6, mr.tw, 12);
             c.fillStyle = "#fef3c7";
             c.fillText(mr.txt, sx, sy + 0.5);
-            drawnBaseRects.push({ kind: "msr", txt: mr.txt, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
+            drawnBaseRects.push({ kind: "msr", txt: mr.txt, wx: mr.wx, wy: mr.wy, sx, sy, x0: sx - hw, y0: sy - 6, x1: sx + hw, y1: sy + 6 });
+          }
+        }
+        window.__lastDrawnBaseLabelRects = drawnBaseRects;
+        c.restore();
+        return baseLbls;
+      }
+
+      function drawWorldMicroContourLabels(c, topLeft, boxW, boxH, sPx, th, readyTiles, baseLbls, worldPills, frameData) {
+        if (!Array.isArray(readyTiles) || !readyTiles.length || cam.zoom < 1.6) return;
+        const drawnBaseRects = window.__lastDrawnBaseLabelRects || [];
+        const baseAnchors = (baseLbls && baseLbls.anchorItems) ? baseLbls.anchorItems : [];
+        const pills = Array.isArray(worldPills) ? worldPills : [];
+        const vehs = (frameData && Array.isArray(frameData.allVeh)) ? frameData.allVeh : [];
+        const gatesActive = Boolean(state.layers && state.layers.gates);
+        const zTierRef = (baseLbls && Number.isFinite(baseLbls.zRef)) ? baseLbls.zRef : cam.zoom;
+        const acceptedMc = [];
+        c.save();
+        c.beginPath();
+        c.rect(topLeft[0], topLeft[1], boxW, boxH);
+        c.clip();
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.font = "700 8.6px ui-monospace, Menlo, monospace";
+
+        for (let ti = 0; ti < readyTiles.length; ti++) {
+          const mcs = readyTiles[ti].mcLabels;
+          if (!mcs || !mcs.length) continue;
+          for (let j = 0; j < mcs.length; j++) {
+            const cl = mcs[j];
+            const hw = cl.tw * 0.5;
+            const sp = worldToScreen(cl.wx, cl.wy);
+            const sx = sp[0], sy = sp[1];
+            if (sx + hw < -4 || sx - hw > viewW + 4 || sy + 7 < -4 || sy - 7 > viewH + 4) continue;
+
+            // 100% pan-invariant world-coordinate collision checks against base labels, world tactical pills, gate/pass icons & active vehicles
+            const mHalfW = hw + 4.0, mHalfH = 9.0;
+            let clash = false;
+            for (let bi = 0; bi < baseAnchors.length; bi++) {
+              const b = baseAnchors[bi];
+              const dbx = (b.wx - cl.wx) * sPx, dby = (cl.wy - b.wy) * sPx;
+              if (mHalfW >= dbx + b.ox0 && -mHalfW <= dbx + b.ox1 && mHalfH >= dby + b.oy0 && -mHalfH <= dby + b.oy1) {
+                clash = true;
+                break;
+              }
+            }
+            if (clash) continue;
+            for (let pi = 0; pi < pills.length; pi++) {
+              const p = pills[pi];
+              const px0 = (p.wx - cl.wx) * sPx + p.offX, py0 = (cl.wy - p.wy) * sPx + p.offY;
+              if (mHalfW >= px0 && -mHalfW <= px0 + p.tw && mHalfH >= py0 && -mHalfH <= py0 + p.th) {
+                clash = true;
+                break;
+              }
+            }
+            if (clash) continue;
+            if (gatesActive) {
+              for (let gi = 0; gi < GATES.length; gi++) {
+                const gt = GATES[gi];
+                if (Number(gt.tier || 1) >= 2 && zTierRef < 3.05) continue;
+                const gxy = gt.xy || [gt.x || 0, gt.y || 0];
+                if (Math.abs((Number(gxy[0]) - cl.wx) * sPx) <= hw + 8.5 && Math.abs((cl.wy - Number(gxy[1])) * sPx) <= 12.5) {
+                  clash = true;
+                  break;
+                }
+              }
+              if (clash) continue;
+              for (let psi = 0; psi < NON_GATE_PASSES.length; psi++) {
+                const ps = NON_GATE_PASSES[psi];
+                const pxy = ps.true_saddle_xy;
+                if (!pxy) continue;
+                const mob = String(ps.mobility_class || "ARMOR_WHEELED_MAIN").toUpperCase();
+                const minZ = ((mob === "ISV_DISMOUNT_CRAG" || mob === "TRACKED_RECON_SEAM") && state.isvEdgeOn) ? 3.5 : 4.5;
+                if (zTierRef < minZ - 0.25) continue;
+                if (Math.abs((Number(pxy[0]) - cl.wx) * sPx) <= hw + 9.5 && Math.abs((cl.wy - Number(pxy[1])) * sPx) <= 13.0) {
+                  clash = true;
+                  break;
+                }
+              }
+              if (clash) continue;
+            }
+            for (let vi = 0; vi < vehs.length; vi++) {
+              const v = vehs[vi];
+              if (Math.abs((v.x - cl.wx) * sPx) <= hw + 7 && Math.abs((cl.wy - v.y) * sPx) <= 12) {
+                clash = true;
+                break;
+              }
+            }
+            if (clash) continue;
+            for (let mi = 0; mi < acceptedMc.length; mi++) {
+              const prev = acceptedMc[mi];
+              if (Math.abs((prev.wx - cl.wx) * sPx) <= hw + prev.hw + 4.0 && Math.abs((cl.wy - prev.wy) * sPx) <= 13.0) {
+                clash = true;
+                break;
+              }
+            }
+            if (clash) continue;
+
+            acceptedMc.push({ wx: cl.wx, wy: cl.wy, hw });
+            c.fillStyle = th.cLblBg;
+            c.fillRect(sx - hw, sy - 5.5, cl.tw, 11);
+            c.fillStyle = th.cLblFg;
+            c.fillText(cl.txt, sx, sy + 0.5);
+            drawnBaseRects.push({ kind: "mc", txt: cl.txt, wx: cl.wx, wy: cl.wy, sx, sy, x0: sx - hw, y0: sy - 5.5, x1: sx + hw, y1: sy + 5.5 });
           }
         }
         window.__lastDrawnBaseLabelRects = drawnBaseRects;
@@ -27600,11 +27790,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
 
       function _makeOffscreen2D(w, h) {
-        if (typeof OffscreenCanvas !== "undefined") {
-          try { return new OffscreenCanvas(w, h); } catch (_) {}
-        }
         const c = document.createElement("canvas");
-        c.width = w; c.height = h;
+        c.width = w;
+        c.height = h;
         return c;
       }
 
@@ -27703,7 +27891,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const lx1 = -0.525, ly1 = -0.525, lz1 = 0.670;
         const lx2 = -0.664, ly2 = 0.216, lz2 = 0.716;
         const lx3 = 0.220, ly3 = -0.460, lz3 = 0.860;
-        const zExag = cam.zoom >= 35 ? 1.92 : (cam.zoom >= 12 ? 2.12 : 2.32);
+        const zExag = _computeSmoothZExag(cam.zoom);
         const radToDeg = 180.0 / Math.PI;
         const texGain = cam.zoom >= 22 ? Math.min(0.68, (cam.zoom - 22) / 38.0) : 0.0;
 
@@ -27793,7 +27981,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
       }
 
       function ensureViewportMicroContours(wTL, wBR, alreadyPadded) {
-        const tier = cam.zoom >= 42.0 ? 3 : (cam.zoom >= 14.0 ? 2 : 1); // 1=10m (+global 25/50/100), 2=unified 5m..200m, 3=unified 2m..200m
+        const tier = cam.zoom >= 42.0 ? 3 : (cam.zoom >= FINE_5M_MIN_Z ? 2 : 1); // 1=unified 10m..200m, 2=unified 5m..200m, 3=unified 2m..200m
         const camMoving = typeof isCameraInteracting === "function" && isCameraInteracting();
         const qTier = camMoving ? 0 : 1;
         const curKey = `mc_${tier}_${hiPatchesHydrated ? 1 : 0}_q${qTier}`;
@@ -27849,13 +28037,12 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (lvEnd >= lvStart && (lvEnd - lvStart) / stepM <= 260) {
           const oxBase = x0 - XMIN, oyBase = YMAX - y1;
           for (let lv = lvStart; lv <= lvEnd; lv += stepM) {
-            if (tier === 1 && lv % 25 === 0) continue; // Tier 1 overlays global 25m/50m/100m contours
             const is200 = (lv % 200 === 0);
             const is100 = !is200 && (lv % 100 === 0);
             const is50 = !is200 && !is100 && (lv % 50 === 0);
-            const is25 = !is50 && (lv % 25 === 0);
-            const is10 = !is200 && !is100 && !is50 && (lv % 10 === 0);
-            const is5 = !is25 && !is10 && (lv % 5 === 0);
+            const is25 = !is200 && !is100 && !is50 && (lv % 25 === 0);
+            const is10 = !is200 && !is100 && !is50 && !is25 && (lv % 10 === 0);
+            const is5 = !is200 && !is100 && !is50 && !is25 && !is10 && (lv % 5 === 0);
             const targetPath = is200 ? p200 : (is100 ? p100 : (is50 ? p50 : (is25 ? p25 : (is10 ? p10 : (is5 ? p5 : p2)))));
             const pm = new Map(), am = new Map();
 
@@ -28192,7 +28379,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           c.stroke(VEC_PATHS.playas);
         }
 
-        const useUnifiedFineContours = Boolean(state.layers.realisticDetail && cam.zoom >= 14.0);
+        const useUnifiedFineContours = Boolean(state.layers.realisticDetail && cam.zoom >= FINE_CONTOUR_MIN_Z);
         if (!useUnifiedFineContours) {
           if (useSectorCull) {
             for (let gy = gy0; gy <= gy1; gy++) {
@@ -28251,9 +28438,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         }
 
-        // 3b. Self-Contained Per-Tile 10m (>=6.0x), 5m (>=14x) & 2m (>=42x) Bare-Earth LiDAR Micro-Contours (NEVER skipped during pan!)
+        // 3b. Self-Contained Unified Per-Tile 200m/100m/50m/10m (>=5.66x), 25m/5m (>=13.45x) & 2m (>=42x) Bare-Earth Contours (ZERO dual-DEM braiding!)
         let microContours = null;
-        if (state.layers.realisticDetail && cam.zoom >= 6.0) {
+        if (state.layers.realisticDetail && cam.zoom >= FINE_CONTOUR_MIN_Z) {
           if (tileMicroContours) {
             microContours = tileMicroContours;
           } else {
@@ -28270,37 +28457,37 @@ window.__createStep3IsvS2Edge = function(ctx) {
               c.stroke(microContours.p2);
               c.setLineDash([]);
             }
-            if (cam.zoom >= 14.0 && microContours.p5) {
-              const f5 = Math.min(1.0, (cam.zoom - 14.0) / 6.0);
+            if (cam.zoom >= FINE_5M_MIN_Z && microContours.p5) {
+              const f5 = Math.min(1.0, Math.max(0.16, (cam.zoom - 13.1) / 5.8));
               c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${(0.38 * f5).toFixed(3)})`;
               c.lineWidth = 0.76 / sPx;
               c.stroke(microContours.p5);
             }
             if (microContours.p10) {
-              const f10 = Math.min(1.0, (cam.zoom - 6.0) / 3.0);
+              const f10 = Math.min(1.0, Math.max(0.22, (cam.zoom - 5.3) / 3.0));
               c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},${((cam.zoom >= 42.0 ? 0.56 : 0.44) * f10).toFixed(3)})`;
-              c.lineWidth = (cam.zoom >= 42.0 ? 1.08 : 0.90) / sPx;
+              c.lineWidth = (cam.zoom >= 42.0 ? 1.08 : 0.88) / sPx;
               c.stroke(microContours.p10);
             }
             if (useUnifiedFineContours) {
-              if (microContours.p25) {
+              if (cam.zoom >= FINE_5M_MIN_Z && microContours.p25) {
                 c.strokeStyle = `rgba(${cRgb[0]},${cRgb[1]},${cRgb[2]},0.48)`;
                 c.lineWidth = 0.96 / sPx;
                 c.stroke(microContours.p25);
               }
               if (microContours.p50) {
                 c.strokeStyle = th.c50;
-                c.lineWidth = 1.18 / sPx;
+                c.lineWidth = (cam.zoom >= 10.0 ? 1.16 : 0.96) / sPx;
                 c.stroke(microContours.p50);
               }
               if (microContours.p100) {
                 c.strokeStyle = th.c100;
-                c.lineWidth = 1.42 / sPx;
+                c.lineWidth = (cam.zoom >= 10.0 ? 1.40 : 1.16) / sPx;
                 c.stroke(microContours.p100);
               }
               if (microContours.p200) {
                 c.strokeStyle = th.c100Major;
-                c.lineWidth = 1.72 / sPx;
+                c.lineWidth = (cam.zoom >= 10.0 ? 1.70 : 1.54) / sPx;
                 c.stroke(microContours.p200);
               }
             }
@@ -28771,7 +28958,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         if (_progressiveTileRaf) return;
         _progressiveTileRaf = requestAnimationFrame(() => {
           _progressiveTileRaf = 0;
-          if (!_baseTilesNeedSettleUpgrade) return;
+          if (!_hasPendingBaseTiles && !_baseTilesNeedSettleUpgrade) return;
           renderFrame({ reuseSim: true });
         });
       }
@@ -28792,6 +28979,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             _microContourDeferredDirty ||
             _baseMapRasterCache.needsSettleUpgrade ||
             _baseTilesNeedSettleUpgrade ||
+            _hasPendingBaseTiles ||
             _tacticalOverlayCache.needsSettleUpgrade
           ) {
             renderFrame({ reuseSim: true });
@@ -29120,6 +29308,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         _camInteractHoldUntil = 0;
         _lastCamRenderEndTs = 0;
         _lastCamRenderTs = 0;
+        _allowSyncInViewBuildOnce = true;
         cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, Number(z || 1.0)));
         if (cxUtm !== undefined && cyUtm !== undefined && Number.isFinite(Number(cxUtm)) && Number.isFinite(Number(cyUtm))) {
           cam.cx = Number(cxUtm);
@@ -29139,6 +29328,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         _camInteractHoldUntil = 0;
         _lastCamRenderEndTs = 0;
         _lastCamRenderTs = 0;
+        _allowSyncInViewBuildOnce = true;
         const key = String(idOrName || "THEATER").toUpperCase();
         const bm = BOOKMARKS.find((b) =>
           String(b.id).toUpperCase() === key ||
@@ -37220,7 +37410,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
 
             const needTileFineRelief = Boolean(tileSpec && state.layers.relief && state.layers.realisticDetail && cam.zoom >= 2.15);
-            const needTileMicroContours = Boolean(tileSpec && state.layers.realisticDetail && cam.zoom >= 6.0);
+            const needTileMicroContours = Boolean(tileSpec && state.layers.realisticDetail && cam.zoom >= FINE_CONTOUR_MIN_Z);
             const tileTerrain = (needTileFineRelief || needTileMicroContours)
               ? buildTileSelfContainedTerrain(tileSpec, tileSpanMArg, zTileArg, sPxTileArg, state.mapStyle, needTileFineRelief, needTileMicroContours)
               : null;
@@ -37364,8 +37554,17 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const camMoving = isCameraInteracting();
         const zoomChanging = Boolean(
           zoomAnim.active ||
+          state.flyAnimRaf ||
           (typeof touchState !== "undefined" && touchState && touchState.pinchMoved)
         );
+        const qTierIdx = Math.round(Math.log2(Math.max(0.5, cam.zoom)) * 4);
+        const zTile = Math.pow(2, qTierIdx * 0.25);
+        const zTierKey = `q${qTierIdx}`;
+        const tileDpr = Math.max(1.75, Math.min(dpr, 2.0));
+        const sPxTile = basePxNow * zTile;
+        const tileSpanM = BASE_TILE_CSS / Math.max(1e-6, sPxTile);
+        const effDetailTier = resolveEffectiveDetailLevel(zTile);
+
         const tacLayerBits = `${state.layers.ntcBoxBounds ? 1 : 0}${state.layers.entryDoors ? 1 : 0}${state.layers.redPaaNais ? 1 : 0}${state.layers.voaGraphics ? 1 : 0}${state.layers.c2Radars ? 1 : 0}${state.layers.dwellHeatmap ? 1 : 0}${state.layers.adaEwDomes ? 1 : 0}${state.layers.faFans ? 1 : 0}${state.layers.uasOrbits ? 1 : 0}${state.layers.s3Seams ? 1 : 0}${state.layers.nais ? 1 : 0}${state.layers.phaseLines ? 1 : 0}${state.layers.axisGuides ? 1 : 0}${state.layers.platoonBps ? 1 : 0}${state.layers.hulls ? 1 : 0}${state.layers.reaVisuals ? 1 : 0}${state.layers.dustPlumes ? 1 : 0}${state.layers.realisticDetail ? 1 : 0}${state.layers.gates ? 1 : 0}${state.layers.keyTerrain ? 1 : 0}${state.layers.coPills ? 1 : 0}${state.isvEdgeOn ? 1 : 0}${state.fogOfWarOn ? 1 : 0}`;
         const tacSelSig = `${state.selectedBnId || ""}:${state.selectedUnitId || ""}:${state.selectedBpUnitId || ""}:${state.selectedBpPltId || ""}:${state.selectedGateId || ""}:${state.selectedPassId || ""}:${state.selectedKtId || ""}:${state.selectedNaiCode || window.__HIGHLIGHT_NAI_CODE || ""}:${state.selectedRedPaaId || ""}:${state.selectedRedEnaiId || ""}`;
 
@@ -37375,27 +37574,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const sandboxPillSig = `${state.blueSentinelsOn ? 1 : 0}:${state.selectedSentinelId || ""}:${state.activeFlotId || ""}:${state.enemyMissionFocus || ""}:${state.selectedC2NodeId || ""}:${state.hoveredPassId || ""}:${state.opPins.length}:${state.fascamDrops.length}:${state.ghostMode || "off"}`;
         const readerPtrPillSig = (state.layout.readerOpen && state.readerPointersOn) ? `rb:${state.readerBeatIdx}:${state.currentT.toFixed(2)}` : "0";
         const step4PreCount = (extStep4 && typeof extStep4.getLastStep4PillRects === "function") ? extStep4.getLastStep4PillRects().length : 0;
-        const worldPillSigPre = `${_cachedSimSig}|${sPx.toFixed(6)}|${cam.zoom.toFixed(4)}|${state.mapStyle}|${state.uiTheme}|${state.uiScale}|${effDetail}|${state.naiQuadFilter || "ALL"}|${tacLayerBits}|${tacSelSig}|${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${spotPillSig}|${sandboxPillSig}|${readerPtrPillSig}`;
+        const worldPillSigPre = `${_cachedSimSig}|${zTierKey}|${basePxNow.toFixed(6)}|${state.mapStyle}|${state.uiTheme}|${state.uiScale}|${effDetailTier}|${state.naiQuadFilter || "ALL"}|${tacLayerBits}|${tacSelSig}|${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}|${spotPillSig}|${sandboxPillSig}|${readerPtrPillSig}`;
         const pillCollector = (_worldPillLayoutCache.key !== `${worldPillSigPre}|s4:0` || step4PreCount > 0) ? deferredPills : null;
 
-        // Steady exact cam.zoom & steady Retina tileDpr during BOTH settled AND pure-pan/drag frames (ZERO drag-vs-settle contour/blur pop!)
-        // NOTE: All offscreen tile rasterization runs BEFORE opening mainCtx's GPU render pass so Metal MSAA sample masks are 100% bit-identical!
-        const qTierIdx = Math.round(Math.log2(Math.max(0.5, cam.zoom)) * 4);
-        const qZoom = Math.pow(2, qTierIdx * 0.25);
-        const steadyTileDpr = Math.max(1.5, Math.min(dpr, 2.0));
-        const zTile = zoomChanging ? qZoom : cam.zoom;
-        const zTierKey = zoomChanging ? `q${qTierIdx}` : `s${cam.zoom.toFixed(4)}`;
-        const tileDpr = zoomChanging ? 1.0 : steadyTileDpr;
-        const sPxTile = basePxNow * zTile;
-        const tileSpanM = BASE_TILE_CSS / Math.max(1e-6, sPxTile);
-
+        // Unified Discrete 0.25-Octave Zoom-Tier Pyramid at Steady Retina tileDpr across ALL states (zooming, panning & settled -> 0 settle eviction, 0 drag-vs-settle diff!)
+        // NOTE: All offscreen HTMLCanvasElement tile rasterization runs BEFORE opening mainCtx's GPU render pass!
         const tx0 = Math.floor((wTL[0] - XMIN) / tileSpanM);
         const tx1 = Math.floor((wBR[0] - XMIN) / tileSpanM);
         const ty0 = Math.floor((YMAX - wTL[1]) / tileSpanM);
         const ty1 = Math.floor((YMAX - wBR[1]) / tileSpanM);
 
-        // When settled (!camMoving && !zoomChanging), pre-warm a 1-tile outer ring + pool canvases so subsequent pans hit warm IOSurfaces!
-        // During active pan (camMoving && !zoomChanging), if 0 visible tiles are missing, stream at most 1 upcoming +1 border tile per frame!
         const pxSideTarget = Math.max(64, Math.round((BASE_TILE_CSS + BASE_TILE_BLEED * 2) * tileDpr));
         if (!camMoving && !zoomChanging && _baseTileCanvasPool.length < 10) {
           while (_baseTileCanvasPool.length < 10) {
@@ -37406,6 +37594,73 @@ window.__createStep3IsvS2Edge = function(ctx) {
             _baseTileCanvasPool.push(pc);
           }
         }
+
+        const buildTileEntry = (spec, zBuild, sPxBuild, spanBuild, tierIdxBuild, pinnedFlag) => {
+          const pxSide = Math.max(64, Math.round((BASE_TILE_CSS + BASE_TILE_BLEED * 2) * tileDpr));
+          let tCanv = _baseTileCanvasPool.pop() || null;
+          if (!tCanv || tCanv.width !== pxSide || tCanv.height !== pxSide) {
+            tCanv = _makeOffscreen2D(pxSide, pxSide);
+          }
+          const tCtx = tCanv.getContext("2d");
+          const savedVW = viewW, savedVH = viewH;
+          const savedCx = cam.cx, savedCy = cam.cy, savedZoom = cam.zoom;
+          const savedLock = _lockedBasePxPerM;
+          const savedMotionFlag = _buildingMotionBaseTile;
+          let meta = { orthoAlpha: 0, activeTiles: [], mcLabels: [] };
+          try {
+            _lockedBasePxPerM = basePxNow;
+            _buildingMotionBaseTile = false;
+            viewW = BASE_TILE_CSS;
+            viewH = BASE_TILE_CSS;
+            cam.cx = spec.tcx;
+            cam.cy = spec.tcy;
+            cam.zoom = zBuild;
+            tCtx.save();
+            tCtx.setTransform(tileDpr, 0, 0, tileDpr, BASE_TILE_BLEED * tileDpr, BASE_TILE_BLEED * tileDpr);
+            meta = drawBaseMapContent(tCtx, BASE_TILE_BLEED, BASE_TILE_BLEED, spec, spanBuild, zBuild, sPxBuild);
+            tCtx.restore();
+          } finally {
+            viewW = savedVW;
+            viewH = savedVH;
+            cam.cx = savedCx;
+            cam.cy = savedCy;
+            cam.zoom = savedZoom;
+            _lockedBasePxPerM = savedLock;
+            _buildingMotionBaseTile = savedMotionFlag;
+          }
+          const entry = {
+            key: spec.tKey,
+            styleSig: baseTileStyleSig,
+            tierIdx: tierIdxBuild,
+            pinned: Boolean(pinnedFlag),
+            canvas: tCanv,
+            dpr: tileDpr,
+            wx0: spec.wx0,
+            wy0: spec.wy0,
+            wx1: spec.wx1,
+            wy1: spec.wy1,
+            orthoAlpha: meta.orthoAlpha,
+            activeTiles: meta.activeTiles,
+            mcLabels: meta.mcLabels || []
+          };
+          if (!_baseTileLru.has(spec.tKey) && _baseTileLru.size >= BASE_TILE_LRU_MAX) {
+            let evictKey = null;
+            for (const [k, v] of _baseTileLru) {
+              if (!v || !v.pinned) { evictKey = k; break; }
+            }
+            if (evictKey === null) evictKey = _baseTileLru.keys().next().value;
+            if (evictKey !== undefined && evictKey !== null) {
+              const oldest = _baseTileLru.get(evictKey);
+              _baseTileLru.delete(evictKey);
+              if (oldest && oldest.canvas && _baseTileCanvasPool.length < BASE_TILE_LRU_MAX + 4) {
+                _baseTileCanvasPool.push(oldest.canvas);
+              }
+            }
+          }
+          _baseTileLru.set(spec.tKey, entry);
+          return entry;
+        };
+
         const buildPadRing = (zoomChanging || cam.zoom < 2.0) ? 0 : 1;
         const minValidTx = -1, maxValidTx = Math.ceil((XMAX - XMIN) / tileSpanM);
         const minValidTy = -1, maxValidTy = Math.ceil((YMAX - YMIN) / tileSpanM);
@@ -37434,89 +37689,62 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         }
 
-        const maxBuildThisFrame = zoomChanging
-          ? 1
-          : (camMoving
-            ? (missingInViewCount > 0 ? missingInViewCount : Math.min(1, missingTileSpecs.length))
-            : missingTileSpecs.length);
+        let maxBuildThisFrame = zoomChanging
+          ? Math.min(2, missingTileSpecs.length)
+          : (missingInViewCount > 0 ? Math.min(3, missingTileSpecs.length) : Math.min(1, missingTileSpecs.length));
+        if (_allowSyncInViewBuildOnce) {
+          _allowSyncInViewBuildOnce = false;
+          if (!zoomChanging && missingInViewCount > maxBuildThisFrame) {
+            maxBuildThisFrame = Math.min(TILE_RELIEF_POOL_SIZE, missingInViewCount);
+          }
+        }
+        let builtThisFrameCount = 0;
         if (missingTileSpecs.length > 0) {
-          if (zoomChanging || buildPadRing > 0) missingTileSpecs.sort((a, b) => a.dist2 - b.dist2);
-
-          const buildTileEntry = (spec) => {
-            const pxSide = Math.max(64, Math.round((BASE_TILE_CSS + BASE_TILE_BLEED * 2) * tileDpr));
-            let tCanv = _baseTileCanvasPool.pop() || null;
-            if (!tCanv || tCanv.width !== pxSide || tCanv.height !== pxSide) {
-              tCanv = _makeOffscreen2D(pxSide, pxSide);
-            }
-            const tCtx = tCanv.getContext("2d");
-            const savedVW = viewW, savedVH = viewH;
-            const savedCx = cam.cx, savedCy = cam.cy, savedZoom = cam.zoom;
-            const savedLock = _lockedBasePxPerM;
-            const savedMotionFlag = _buildingMotionBaseTile;
-            let meta = { orthoAlpha: 0, activeTiles: [], mcLabels: [] };
-            try {
-              _lockedBasePxPerM = basePxNow;
-              _buildingMotionBaseTile = false;
-              viewW = BASE_TILE_CSS;
-              viewH = BASE_TILE_CSS;
-              cam.cx = spec.tcx;
-              cam.cy = spec.tcy;
-              cam.zoom = zTile;
-              tCtx.save();
-              tCtx.setTransform(tileDpr, 0, 0, tileDpr, BASE_TILE_BLEED * tileDpr, BASE_TILE_BLEED * tileDpr);
-              meta = drawBaseMapContent(tCtx, BASE_TILE_BLEED, BASE_TILE_BLEED, spec, tileSpanM, zTile, sPxTile);
-              tCtx.restore();
-            } finally {
-              viewW = savedVW;
-              viewH = savedVH;
-              cam.cx = savedCx;
-              cam.cy = savedCy;
-              cam.zoom = savedZoom;
-              _lockedBasePxPerM = savedLock;
-              _buildingMotionBaseTile = savedMotionFlag;
-            }
-            const entry = {
-              key: spec.tKey,
-              canvas: tCanv,
-              dpr: tileDpr,
-              wx0: spec.wx0,
-              wy0: spec.wy0,
-              wx1: spec.wx1,
-              wy1: spec.wy1,
-              orthoAlpha: meta.orthoAlpha,
-              activeTiles: meta.activeTiles,
-              mcLabels: meta.mcLabels || []
-            };
-            if (_baseTileLru.size >= BASE_TILE_LRU_MAX) {
-              const oldestKey = _baseTileLru.keys().next().value;
-              const oldest = _baseTileLru.get(oldestKey);
-              _baseTileLru.delete(oldestKey);
-              if (oldest && oldest.canvas && _baseTileCanvasPool.length < BASE_TILE_LRU_MAX + 4) {
-                _baseTileCanvasPool.push(oldest.canvas);
-              }
-            }
-            _baseTileLru.set(spec.tKey, entry);
-            return entry;
-          };
-
+          if (missingTileSpecs.length > 1) missingTileSpecs.sort((a, b) => a.dist2 - b.dist2);
           for (let bi = 0; bi < maxBuildThisFrame; bi++) {
-            buildTileEntry(missingTileSpecs[bi]);
+            buildTileEntry(missingTileSpecs[bi], zTile, sPxTile, tileSpanM, qTierIdx, false);
+            builtThisFrameCount += 1;
           }
-          if (zoomChanging) {
-            _baseTilesNeedSettleUpgrade = true;
-            if (missingTileSpecs.length > maxBuildThisFrame) {
-              scheduleProgressiveBaseTileRaf();
-            }
-          } else {
-            _baseTilesNeedSettleUpgrade = false;
-            _baseMapRasterCache.needsSettleUpgrade = false;
-          }
-        } else {
-          _baseTilesNeedSettleUpgrade = zoomChanging;
-          if (!zoomChanging) _baseMapRasterCache.needsSettleUpgrade = false;
         }
 
-        // Now open mainCtx render pass and draw backdrop + ready tiles in one continuous unsplit GPU pass!
+        // Pre-warm and pin the coarse theater parent tier (qTierIdx = 0, zTile = 1.0, ~2-6 tiles covering all Fort Irwin, 0 relief pool slots, <1.8ms once!)
+        if (_pinnedCoarseStyleSig !== baseTileStyleSig) {
+          const zCoarse = 1.0;
+          const sPxCoarse = basePxNow * zCoarse;
+          const spanCoarse = BASE_TILE_CSS / Math.max(1e-6, sPxCoarse);
+          const pTxMax = Math.max(0, Math.ceil((XMAX - XMIN - 1e-3) / spanCoarse) - 1);
+          const pTyMax = Math.max(0, Math.ceil((YMAX - YMIN - 1e-3) / spanCoarse) - 1);
+          for (let pty = 0; pty <= pTyMax; pty++) {
+            const pwy1 = YMAX - pty * spanCoarse;
+            const pwy0 = pwy1 - spanCoarse;
+            for (let ptx = 0; ptx <= pTxMax; ptx++) {
+              const pwx0 = XMIN + ptx * spanCoarse;
+              const pwx1 = pwx0 + spanCoarse;
+              const pKey = `${baseTileStyleSig}|q0|${ptx}:${pty}`;
+              const existingP = _baseTileLru.get(pKey);
+              if (existingP) {
+                existingP.pinned = true;
+              } else {
+                buildTileEntry({
+                  tx: ptx, ty: pty,
+                  wx0: pwx0, wy0: pwy0, wx1: pwx1, wy1: pwy1,
+                  tcx: (pwx0 + pwx1) * 0.5, tcy: (pwy0 + pwy1) * 0.5,
+                  tKey: pKey
+                }, zCoarse, sPxCoarse, spanCoarse, 0, true);
+              }
+            }
+          }
+          _pinnedCoarseStyleSig = baseTileStyleSig;
+        }
+
+        _hasPendingBaseTiles = (missingTileSpecs.length > maxBuildThisFrame);
+        _baseTilesNeedSettleUpgrade = false;
+        _baseMapRasterCache.needsSettleUpgrade = false;
+        if (_hasPendingBaseTiles) {
+          scheduleProgressiveBaseTileRaf();
+        }
+
+        // Now open mainCtx render pass and draw backdrop + ready/fallback tiles in one continuous unsplit GPU pass!
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = th.outerBg;
@@ -37535,60 +37763,157 @@ window.__createStep3IsvS2Edge = function(ctx) {
         ctx.strokeStyle = th.boxFrame;
         ctx.lineWidth = 1.1;
         ctx.strokeRect(topLeft[0], topLeft[1], boxW, boxH);
-        if (zoomChanging && missingTileSpecs.length > maxBuildThisFrame && VEC_PATHS) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(topLeft[0], topLeft[1], boxW, boxH);
-          ctx.clip();
-          ctx.translate(topLeft[0], topLeft[1]);
-          ctx.scale(sPx, sPx);
-          ctx.strokeStyle = th.msrCore;
-          ctx.lineWidth = 2.4 / sPx;
-          ctx.stroke(VEC_PATHS.msrs);
-          ctx.restore();
-        }
 
-        // Collect readyTilesToBlit in deterministic row-major (ty, tx) grid order for 100% cold-vs-cached pixel identity
+        // Blit visible tiles in deterministic row-major (ty, tx) grid order, using exact world-bounds parent/child fallback + live vector spine for any streaming slot!
         const readyTilesToBlit = [];
+        let fallbackSlotsUsed = 0;
+        let vectorSpineSlotsUsed = 0;
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        const invMainDpr = 1.0 / Math.max(1, dpr);
         for (let ty = ty0; ty <= ty1; ty++) {
+          const sWy1 = YMAX - ty * tileSpanM;
+          const sWy0 = sWy1 - tileSpanM;
           for (let tx = tx0; tx <= tx1; tx++) {
+            const sWx0 = XMIN + tx * tileSpanM;
+            const sWx1 = sWx0 + tileSpanM;
+            const sp0 = worldToScreen(sWx0, sWy1);
+            const sp1 = worldToScreen(sWx1, sWy0);
+            const dx0 = Math.round(sp0[0] * dpr) * invMainDpr;
+            const dy0 = Math.round(sp0[1] * dpr) * invMainDpr;
+            const dx1 = Math.round(sp1[0] * dpr) * invMainDpr;
+            const dy1 = Math.round(sp1[1] * dpr) * invMainDpr;
+            if (dx1 <= 0 || dx0 >= viewW || dy1 <= 0 || dy0 >= viewH) continue;
+
             const tKey = `${baseTileStyleSig}|${zTierKey}|${tx}:${ty}`;
             const hitTile = _baseTileLru.get(tKey);
             if (hitTile) {
               _baseTileLru.delete(tKey);
               _baseTileLru.set(tKey, hitTile);
               readyTilesToBlit.push(hitTile);
-            } else if (zoomChanging) {
-              const qPrevKey = `${baseTileStyleSig}|q${qTierIdx - 1}|${Math.floor(tx * 0.5)}:${Math.floor(ty * 0.5)}`;
-              const fbTile = _baseTileLru.get(qPrevKey);
-              if (fbTile && readyTilesToBlit.indexOf(fbTile) < 0) readyTilesToBlit.push(fbTile);
+              const sb = BASE_TILE_BLEED * hitTile.dpr;
+              const sw = BASE_TILE_CSS * hitTile.dpr;
+              ctx.drawImage(hitTile.canvas, sb, sb, sw, sw, dx0, dy0, dx1 - dx0, dy1 - dy0);
+              if (hitTile.orthoAlpha > orthoAlpha) orthoAlpha = hitTile.orthoAlpha;
+              for (let ai = 0; ai < hitTile.activeTiles.length; ai++) activeTilesSet.add(hitTile.activeTiles[ai]);
+            } else {
+              fallbackSlotsUsed += 1;
+              const overlaps = [];
+              _baseTileLru.forEach((cand) => {
+                if (!cand || cand.styleSig !== baseTileStyleSig) return;
+                if (cand.wx1 > sWx0 + 1e-3 && cand.wx0 < sWx1 - 1e-3 && cand.wy1 > sWy0 + 1e-3 && cand.wy0 < sWy1 - 1e-3) {
+                  overlaps.push(cand);
+                }
+              });
+              // Draw coarse parent coverage first and closest |tierIdx - qTierIdx| on top!
+              if (overlaps.length > 1) {
+                overlaps.sort((a, b) => {
+                  const da = Math.abs(a.tierIdx - qTierIdx);
+                  const db = Math.abs(b.tierIdx - qTierIdx);
+                  if (da !== db) return db - da;
+                  if (a.tierIdx !== b.tierIdx) return a.tierIdx - b.tierIdx;
+                  return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+                });
+              }
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(dx0, dy0, dx1 - dx0, dy1 - dy0);
+              ctx.clip();
+              for (let fi = 0; fi < overlaps.length; fi++) {
+                const fb = overlaps[fi];
+                const fp0 = worldToScreen(fb.wx0, fb.wy1);
+                const fp1 = worldToScreen(fb.wx1, fb.wy0);
+                const fDx0 = Math.round(fp0[0] * dpr) * invMainDpr;
+                const fDy0 = Math.round(fp0[1] * dpr) * invMainDpr;
+                const fDx1 = Math.round(fp1[0] * dpr) * invMainDpr;
+                const fDy1 = Math.round(fp1[1] * dpr) * invMainDpr;
+                if (fDx1 <= dx0 || fDx0 >= dx1 || fDy1 <= dy0 || fDy0 >= dy1) continue;
+                const fbSb = BASE_TILE_BLEED * fb.dpr;
+                const fbSw = BASE_TILE_CSS * fb.dpr;
+                ctx.drawImage(fb.canvas, fbSb, fbSb, fbSw, fbSw, fDx0, fDy0, fDx1 - fDx0, fDy1 - fDy0);
+                if (fb.orthoAlpha > orthoAlpha) orthoAlpha = fb.orthoAlpha;
+                for (let ai = 0; ai < fb.activeTiles.length; ai++) activeTilesSet.add(fb.activeTiles[ai]);
+              }
+
+              // Check 4x4 interior grid coverage by close tiers (|tierIdx - qTierIdx| <= 6); if not fully covered, stroke crisp <0.12ms vector contour/road spine!
+              const cWx0 = Math.max(XMIN, sWx0), cWx1 = Math.min(XMAX, sWx1);
+              const cWy0 = Math.max(YMIN, sWy0), cWy1 = Math.min(YMAX, sWy1);
+              let coveredByCloseTier = true;
+              if (cWx1 > cWx0 + 1.0 && cWy1 > cWy0 + 1.0) {
+                for (let gy = 0; gy < 4 && coveredByCloseTier; gy++) {
+                  const pyTest = cWy0 + ((gy + 0.5) * 0.25) * (cWy1 - cWy0);
+                  for (let gx = 0; gx < 4; gx++) {
+                    const pxTest = cWx0 + ((gx + 0.5) * 0.25) * (cWx1 - cWx0);
+                    let ptHit = false;
+                    for (let fi = overlaps.length - 1; fi >= 0; fi--) {
+                      const fb = overlaps[fi];
+                      if (Math.abs(fb.tierIdx - qTierIdx) <= 6 &&
+                          pxTest >= fb.wx0 - 1e-2 && pxTest <= fb.wx1 + 1e-2 &&
+                          pyTest >= fb.wy0 - 1e-2 && pyTest <= fb.wy1 + 1e-2) {
+                        ptHit = true;
+                        break;
+                      }
+                    }
+                    if (!ptHit) { coveredByCloseTier = false; break; }
+                  }
+                }
+              }
+              if (!coveredByCloseTier && VEC_PATHS && cWx1 > cWx0 + 1.0 && cWy1 > cWy0 + 1.0) {
+                vectorSpineSlotsUsed += 1;
+                ctx.beginPath();
+                ctx.rect(topLeft[0], topLeft[1], boxW, boxH);
+                ctx.clip();
+                ctx.translate(topLeft[0], topLeft[1]);
+                ctx.scale(sPx, sPx);
+                ctx.lineJoin = "round";
+                ctx.lineCap = "round";
+                const sgx0 = Math.max(0, Math.min(3, Math.floor((cWx0 - XMIN) / VEC_PATHS.secW)));
+                const sgx1 = Math.max(0, Math.min(3, Math.floor((cWx1 - XMIN) / VEC_PATHS.secW)));
+                const sgy0 = Math.max(0, Math.min(3, Math.floor((YMAX - cWy1) / VEC_PATHS.secH)));
+                const sgy1 = Math.max(0, Math.min(3, Math.floor((YMAX - cWy0) / VEC_PATHS.secH)));
+                for (let sgy = sgy0; sgy <= sgy1; sgy++) {
+                  for (let sgx = sgx0; sgx <= sgx1; sgx++) {
+                    const cell = VEC_PATHS.spatialGrid[sgy * 4 + sgx];
+                    if (cam.zoom >= 2.2) {
+                      ctx.strokeStyle = th.c50;
+                      ctx.lineWidth = (cam.zoom >= 5.0 ? 0.92 : 0.72) / sPx;
+                      ctx.stroke(cell.c50);
+                    }
+                    ctx.strokeStyle = th.c100;
+                    ctx.lineWidth = (cam.zoom >= 4.0 ? 1.12 : 0.88) / sPx;
+                    ctx.stroke(cell.c100Minor);
+                    ctx.strokeStyle = th.c100Major;
+                    ctx.lineWidth = (cam.zoom >= 4.0 ? 1.55 : 1.25) / sPx;
+                    ctx.stroke(cell.c100Major);
+                    if (cam.zoom >= 2.5) {
+                      ctx.strokeStyle = th.roadMinor;
+                      ctx.lineWidth = Math.max(0.85, Math.min(16.0, 0.75 + cam.zoom * 0.11)) / sPx;
+                      ctx.setLineDash([4.5 / sPx, 3.5 / sPx]);
+                      ctx.stroke(cell.roadsMinor);
+                      ctx.setLineDash([]);
+                    }
+                    if (cell.hasMsrs) {
+                      const msrW = Math.max(2.4, Math.min(6.8, 2.0 + Math.sqrt(cam.zoom) * 1.15));
+                      ctx.strokeStyle = th.msrCase;
+                      ctx.lineWidth = (msrW + 1.9) / sPx;
+                      ctx.stroke(cell.msrs);
+                      ctx.strokeStyle = th.msrCore;
+                      ctx.lineWidth = msrW / sPx;
+                      ctx.stroke(cell.msrs);
+                    }
+                  }
+                }
+              }
+              ctx.restore();
             }
           }
-        }
-
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        const invMainDpr = 1.0 / Math.max(1, dpr);
-        for (let ri = 0; ri < readyTilesToBlit.length; ri++) {
-          const tl = readyTilesToBlit[ri];
-          const p0 = worldToScreen(tl.wx0, tl.wy1);
-          const p1 = worldToScreen(tl.wx1, tl.wy0);
-          const dx0 = Math.round(p0[0] * dpr) * invMainDpr;
-          const dy0 = Math.round(p0[1] * dpr) * invMainDpr;
-          const dx1 = Math.round(p1[0] * dpr) * invMainDpr;
-          const dy1 = Math.round(p1[1] * dpr) * invMainDpr;
-          if (dx1 <= 0 || dx0 >= viewW || dy1 <= 0 || dy0 >= viewH) continue;
-          const sb = BASE_TILE_BLEED * tl.dpr;
-          const sw = BASE_TILE_CSS * tl.dpr;
-          ctx.drawImage(tl.canvas, sb, sb, sw, sw, dx0, dy0, dx1 - dx0, dy1 - dy0);
-          if (tl.orthoAlpha > orthoAlpha) orthoAlpha = tl.orthoAlpha;
-          for (let ai = 0; ai < tl.activeTiles.length; ai++) activeTilesSet.add(tl.activeTiles[ai]);
         }
         ctx.restore();
         const activeTiles = Array.from(activeTilesSet);
 
-        // 4a. Pan-invariant world-space base-terrain labels (Sabertooth Ridge, contour elevations 1130m/1260m/960m, playas, MSRs, 26x buildings) at full Retina dpr!
-        drawWorldBaseMapLabels(ctx, topLeft, boxW, boxH, sPx, th, readyTilesToBlit);
+        // 4a. Pan-invariant world-space base-terrain labels (Sabertooth Ridge, contour100 <5.65x, playas, MSRs, 26x buildings) at full Retina dpr!
+        const activeBaseLbls = drawWorldBaseMapLabels(ctx, topLeft, boxW, boxH, sPx, th, qTierIdx, basePxNow);
 
         // 4b. Adaptive Military MGRS Grid Overlay (drawn live on mainCtx so edge MGRS digits stay pinned to bezel!)
         if (state.layers.mgrsGrid) {
@@ -39278,6 +39603,23 @@ window.__createStep3IsvS2Edge = function(ctx) {
           if (haloOnly) {
             const haloCol = isLightMap ? "rgba(236, 230, 216, 0.96)" : (state.mapStyle === "slate" ? "rgba(24, 30, 38, 0.92)" : "rgba(24, 23, 20, 0.95)");
             const inkCol = haloFg || (isLightMap ? "#26231e" : "#dfd9cb");
+            if (!skipLeader) {
+              const nearX = Math.max(bx, Math.min(bx + tw, ax));
+              const nearY = Math.max(by, Math.min(by + th, ay));
+              const leaderDist = Math.hypot(ax - nearX, ay - nearY);
+              if (leaderDist > 13.5 && leaderDist < 220) {
+                const uxL = (nearX - ax) / leaderDist, uyL = (nearY - ay) / leaderDist;
+                ctx.beginPath();
+                ctx.moveTo(ax + uxL * 5.5, ay + uyL * 5.5);
+                ctx.lineTo(nearX, nearY);
+                ctx.strokeStyle = haloCol;
+                ctx.lineWidth = 2.4;
+                ctx.stroke();
+                ctx.strokeStyle = inkCol;
+                ctx.lineWidth = 1.0;
+                ctx.stroke();
+              }
+            }
             ctx.textAlign = "left";
             ctx.lineJoin = "round";
             ctx.miterLimit = 2;
@@ -39303,7 +39645,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const nearX = Math.max(bx, Math.min(bx + tw, ax));
               const nearY = Math.max(by, Math.min(by + th, ay));
               const leaderDist = Math.hypot(ax - nearX, ay - nearY);
-              if (leaderDist > 5.5 && leaderDist < 180) {
+              if (leaderDist > 5.5 && leaderDist < 220) {
                 ctx.beginPath();
                 ctx.moveTo(ax, ay);
                 ctx.lineTo(nearX, nearY);
@@ -39337,15 +39679,33 @@ window.__createStep3IsvS2Edge = function(ctx) {
         };
 
         if (_worldPillLayoutCache.key !== worldPillSig) {
+          const zPill = zTile;
+          const sPxPill = sPxTile;
+          const conciseTheaterPill = zPill < 1.85;
+          const effDetailPill = effDetailTier;
+          const semZoomPill = extStep2 ? extStep2.getSemanticZoomAlphas(zPill) : semZoom;
+          const invCurSPx = 1.0 / Math.max(1e-6, sPx);
+
+          // Store anchor-separated linear interval boxes { ax, ay, ox0, oy0, ox1, oy1 } at sPxPill so non-overlap holds across ENTIRE ±9% qTierIdx band!
           const placedWorldBoxes = [];
+          const baseAnchors = (activeBaseLbls && Array.isArray(activeBaseLbls.anchorItems)) ? activeBaseLbls.anchorItems : [];
+          for (let bi = 0; bi < baseAnchors.length; bi++) {
+            placedWorldBoxes.push(baseAnchors[bi]);
+          }
           if (deferredPills.voaBadges && deferredPills.voaBadges.length) {
             deferredPills.voaBadges.forEach((vb) => {
-              placedWorldBoxes.push([vb[0] - topLeft[0], vb[1] - topLeft[1], vb[2] - topLeft[0], vb[3] - topLeft[1]]);
+              const cxW = cam.cx + (0.5 * (vb[0] + vb[2]) - viewW * 0.5) * invCurSPx;
+              const cyW = cam.cy - (0.5 * (vb[1] + vb[3]) - viewH * 0.5) * invCurSPx;
+              const hw = 0.5 * (vb[2] - vb[0]), hh = 0.5 * (vb[3] - vb[1]);
+              placedWorldBoxes.push({ wx: cxW, wy: cyW, ax: (cxW - XMIN) * sPxPill, ay: (YMAX - cyW) * sPxPill, ox0: -hw, oy0: -hh, ox1: hw, oy1: hh });
             });
           }
           if (step4RectsNow.length) {
             step4RectsNow.forEach((r) => {
-              placedWorldBoxes.push([r.x0 - topLeft[0], r.y0 - topLeft[1], r.x1 - topLeft[0], r.y1 - topLeft[1]]);
+              const cxW = cam.cx + (0.5 * (r.x0 + r.x1) - viewW * 0.5) * invCurSPx;
+              const cyW = cam.cy - (0.5 * (r.y0 + r.y1) - viewH * 0.5) * invCurSPx;
+              const hw = 0.5 * (r.x1 - r.x0), hh = 0.5 * (r.y1 - r.y0);
+              placedWorldBoxes.push({ wx: cxW, wy: cyW, ax: (cxW - XMIN) * sPxPill, ay: (YMAX - cyW) * sPxPill, ox0: -hw, oy0: -hh, ox1: hw, oy1: hh });
             });
           }
           const preBeat = (state.layout.readerOpen && state.readerPointersOn) ? getActiveReaderBeat(state.currentT) : null;
@@ -39353,13 +39713,19 @@ window.__createStep3IsvS2Edge = function(ctx) {
           if (preBeatPtrs.length) {
             preBeatPtrs.forEach((ptr) => {
               if (!ptr || !Array.isArray(ptr.xy)) return;
-              const bux = (Number(ptr.xy[0]) - XMIN) * sPx;
-              const buy = (YMAX - Number(ptr.xy[1])) * sPx;
-              placedWorldBoxes.push([bux - 18, buy - 18, bux + 18, buy + 18]);
+              const pwx = Number(ptr.xy[0]), pwy = Number(ptr.xy[1]);
+              const bux = (pwx - XMIN) * sPxPill;
+              const buy = (YMAX - pwy) * sPxPill;
+              placedWorldBoxes.push({ wx: pwx, wy: pwy, ax: bux, ay: buy, ox0: -18, oy0: -18, ox1: 18, oy1: 18 });
             });
           }
 
-          if (_worldPillOffsetMemory.size > 600) _worldPillOffsetMemory.clear();
+          // Scope offset hysteresis strictly to the active qTierIdx so coarse-zoom (1.0x/1.2x) offsets NEVER poison mid/close zooms!
+          const memScopeKey = `${zTierKey}|${state.mapStyle}|${state.uiScale}|${window.__ACTIVE_THREAT_ACTOR__ || "DONOVIA"}`;
+          if (_worldPillOffsetMemoryScope !== memScopeKey || _worldPillOffsetMemory.size > 600) {
+            _worldPillOffsetMemory.clear();
+            _worldPillOffsetMemoryScope = memScopeKey;
+          }
           const pScale = 0.95 + 0.18 * (state.uiScale - 1.0);
           const fPxHalo = (10.9 * pScale).toFixed(1);
           const fPxBox = (11.3 * pScale).toFixed(1);
@@ -39370,23 +39736,34 @@ window.__createStep3IsvS2Edge = function(ctx) {
             [0, -12], [0, 12], [-14, 0], [14, 0],
             [-8, -8], [8, -8], [-8, 8], [8, 8]
           ];
-          const canPlaceWorld = (wx0, wy0, bw, bh) => {
-            const pad = 4;
+          const R_BAND_MIN = 0.914, R_BAND_MAX = 1.094;
+          const canPlaceWorldWithPad = (axTier, ayTier, cOx, cOy, bw, bh, pad) => {
+            const cOx1 = cOx + bw, cOy1 = cOy + bh;
             for (let i = 0; i < placedWorldBoxes.length; i++) {
               const o = placedWorldBoxes[i];
-              if (!(wx0 + bw + pad <= o[0] || wx0 - pad >= o[2] || wy0 + bh + pad <= o[1] || wy0 - pad >= o[3])) return false;
+              const dAx = axTier - o.ax, dAy = ayTier - o.ay;
+              const sepLeft  = (dAx * R_BAND_MIN + cOx1 + pad <= o.ox0) && (dAx * R_BAND_MAX + cOx1 + pad <= o.ox0);
+              const sepRight = (dAx * R_BAND_MIN + cOx - pad >= o.ox1)  && (dAx * R_BAND_MAX + cOx - pad >= o.ox1);
+              const sepUp    = (dAy * R_BAND_MIN + cOy1 + pad <= o.oy0) && (dAy * R_BAND_MAX + cOy1 + pad <= o.oy0);
+              const sepDown  = (dAy * R_BAND_MIN + cOy - pad >= o.oy1)  && (dAy * R_BAND_MAX + cOy - pad >= o.oy1);
+              if (!(sepLeft || sepRight || sepUp || sepDown)) return false;
             }
             return true;
           };
+          const canPlaceWorld = (axTier, ayTier, cOx, cOy, bw, bh) => canPlaceWorldWithPad(axTier, ayTier, cOx, cOy, bw, bh, 4);
 
           const solvedItems = [];
-          const solveWorldPill = (uxPx, uyPx, txt, bg, stroke, fg, hitObj, opts) => {
+          const solveWorldPill = (wxArg, wyArg, txt, bg, stroke, fg, hitObj, opts) => {
             if (!txt) return false;
+            const wx = Number(wxArg), wy = Number(wyArg);
+            if (!Number.isFinite(wx) || !Number.isFinite(wy)) return false;
             if (window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function") {
               txt = window.__aliasThreatText(txt, "OLVANA");
             }
             const pillAlpha = (opts && opts.alpha !== undefined) ? Number(opts.alpha) : 1.0;
             if (pillAlpha < 0.08) return false;
+            const dxM = wx - XMIN, dyM = YMAX - wy;
+            const uxPx = dxM * sPxPill, uyPx = dyM * sPxPill;
             const haloOnly = Boolean(opts && opts.haloOnly);
             const _rawSubTxt = (opts && opts.subTxt) ? String(opts.subTxt) : "";
             const subTxt = (_rawSubTxt && window.__ACTIVE_THREAT_ACTOR__ === "OLVANA" && typeof window.__aliasThreatText === "function")
@@ -39406,49 +39783,71 @@ window.__createStep3IsvS2Edge = function(ctx) {
             const extraClear = Boolean(opts && opts.clearVehHull);
             const yUp = extraClear ? (th + 11) : (th + 5);
             const yDn = extraClear ? 18 : 12;
+            const cx0 = -Math.round(tw * 0.5);
+            const yUp2 = yUp + th + 6, yDn2 = yDn + th + 6;
+            const yUp3 = yUp + th * 2 + 12, yDn3 = yDn + th * 2 + 12;
             const offsets = alignCorner
-              ? [[0, -Math.round(th * 0.5)], [0, -(th + 4)], [0, 6], [12, -Math.round(th * 0.5)], [24, -(th + 6)]]
+              ? [
+                  [0, -Math.round(th * 0.5)], [0, -(th + 4)], [0, 6],
+                  [12, -Math.round(th * 0.5)], [24, -(th + 6)], [24, 8],
+                  [0, -(th * 2 + 6)], [0, th + 10]
+                ]
               : [
-                  [0, -yUp],
-                  [0, yDn],
-                  [14, -Math.round(th * 0.5)],
-                  [-tw - 14, -Math.round(th * 0.5)],
-                  [14, -(yUp + 5)],
-                  [-tw - 14, -(yUp + 5)],
-                  [14, yDn],
-                  [-tw - 14, yDn],
-                  [0, -(th * 2 + 12)],
-                  [0, th + 18],
-                  [Math.round(tw * 0.45), -(yUp + 9)],
-                  [-Math.round(tw * 1.45), -(yUp + 9)],
-                  [0, -(th * 3 + 18)],
-                  [0, th * 2 + 24],
-                  [Math.round(tw * 0.65), yDn + th + 6],
-                  [-Math.round(tw * 1.65), yDn + th + 6]
+                  [cx0, -yUp],
+                  [cx0, yDn],
+                  [-Math.round(tw * 0.25), -yUp],
+                  [-Math.round(tw * 0.75), -yUp],
+                  [-Math.round(tw * 0.25), yDn],
+                  [-Math.round(tw * 0.75), yDn],
+                  [11, -Math.round(th * 0.5)],
+                  [-tw - 11, -Math.round(th * 0.5)],
+                  [8, -yUp],
+                  [-tw - 8, -yUp],
+                  [8, yDn],
+                  [-tw - 8, yDn],
+                  [cx0, -yUp2],
+                  [cx0, yDn2],
+                  [-Math.round(tw * 0.22), -yUp2],
+                  [-Math.round(tw * 0.78), -yUp2],
+                  [-Math.round(tw * 0.22), yDn2],
+                  [-Math.round(tw * 0.78), yDn2],
+                  [14, -yUp2],
+                  [-tw - 14, -yUp2],
+                  [14, yDn2],
+                  [-tw - 14, yDn2],
+                  [cx0, -yUp3],
+                  [cx0, yDn3],
+                  [18, -yUp3],
+                  [-tw - 18, -yUp3],
+                  [18, yDn3],
+                  [-tw - 18, yDn3]
                 ];
             const pillKey = (opts && opts.key)
               ? String(opts.key)
               : (hitObj
                 ? `${hitObj.type || "h"}:${hitObj.id || ""}:${hitObj.unitId || ""}:${hitObj.pltId || ""}:${hitObj.ptrIdx !== undefined ? hitObj.ptrIdx : ""}`
-                : `txt:${String(txt).split("(")[0].replace(/\d+\s*v\b/gi, "").trim()}:${Math.round(uxPx * 0.05)}:${Math.round(uyPx * 0.05)}`);
+                : `txt:${String(txt).split("(")[0].replace(/\d+\s*v\b/gi, "").trim()}:${Math.round(dxM * 0.01)}:${Math.round(dyM * 0.01)}`);
             const prevRec = _worldPillOffsetMemory.get(pillKey);
 
-            let targetOffX = alignCorner ? 0 : -Math.round(tw * 0.5);
+            let targetOffX = alignCorner ? 0 : cx0;
             let targetOffY = -yUp;
             let ok = false;
 
             if (prevRec && !alignCorner) {
               const pOx = prevRec.offX + Math.round((prevRec.tw - tw) * 0.5);
               const pOy = prevRec.offY;
-              if (canPlaceWorld(uxPx + pOx, uyPx + pOy, tw, th)) {
+              const distFromHome = Math.hypot(pOx - cx0, pOy + yUp);
+              if (distFromHome > 14 && canPlaceWorldWithPad(uxPx, uyPx, cx0, -yUp, tw, th, 8)) {
+                targetOffX = cx0; targetOffY = -yUp; ok = true;
+              } else if (canPlaceWorld(uxPx, uyPx, pOx, pOy, tw, th)) {
                 targetOffX = pOx; targetOffY = pOy; ok = true;
               } else {
-                const maxDrift = Math.min(54, Math.max(36, tw * 0.32));
+                const maxDrift = Math.min(44, Math.max(28, tw * 0.28));
                 for (let mi = 0; mi < microNudges.length; mi++) {
                   const nOx = pOx + microNudges[mi][0];
                   const nOy = pOy + microNudges[mi][1];
-                  if (Math.hypot(nOx + tw * 0.5, nOy) > maxDrift) continue;
-                  if (canPlaceWorld(uxPx + nOx, uyPx + nOy, tw, th)) {
+                  if (Math.hypot(nOx - cx0, nOy + yUp) > maxDrift) continue;
+                  if (canPlaceWorld(uxPx, uyPx, nOx, nOy, tw, th)) {
                     targetOffX = nOx; targetOffY = nOy; ok = true; break;
                   }
                 }
@@ -39456,17 +39855,21 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
 
             if (!ok) {
-              let bestDist = 1e18;
+              let bestScore = 1e18;
+              const pOxRef = prevRec ? (prevRec.offX + Math.round((prevRec.tw - tw) * 0.5)) : cx0;
+              const pOyRef = prevRec ? prevRec.offY : -yUp;
               for (let oi = 0; oi < offsets.length; oi++) {
-                const cOx = alignCorner ? offsets[oi][0] : (offsets[oi][0] === 0 ? -Math.round(tw * 0.5) : offsets[oi][0]);
+                const cOx = offsets[oi][0];
                 const cOy = offsets[oi][1];
-                if (canPlaceWorld(uxPx + cOx, uyPx + cOy, tw, th)) {
+                if (canPlaceWorld(uxPx, uyPx, cOx, cOy, tw, th)) {
                   if (!prevRec) {
                     targetOffX = cOx; targetOffY = cOy; ok = true; break;
                   }
-                  const dPrev = Math.hypot(cOx - prevRec.offX, cOy - prevRec.offY);
-                  if (dPrev < bestDist) {
-                    bestDist = dPrev;
+                  const nearEdgeX = Math.max(cOx, Math.min(cOx + tw, 0));
+                  const nearEdgeY = Math.max(cOy, Math.min(cOy + th, 0));
+                  const score = Math.hypot(nearEdgeX, nearEdgeY) + 0.22 * Math.hypot(cOx - pOxRef, cOy - pOyRef) + oi * 0.35;
+                  if (score < bestScore) {
+                    bestScore = score;
                     targetOffX = cOx; targetOffY = cOy; ok = true;
                   }
                 }
@@ -39475,9 +39878,11 @@ window.__createStep3IsvS2Edge = function(ctx) {
             if (!ok) return false;
 
             _worldPillOffsetMemory.set(pillKey, { offX: targetOffX, offY: targetOffY, tw });
-            placedWorldBoxes.push([uxPx + targetOffX, uyPx + targetOffY, uxPx + targetOffX + tw, uyPx + targetOffY + th]);
+            placedWorldBoxes.push({ wx, wy, ax: uxPx, ay: uyPx, ox0: targetOffX, oy0: targetOffY, ox1: targetOffX + tw, oy1: targetOffY + th });
             solvedItems.push({
               key: pillKey,
+              wx, wy,
+              dxM, dyM,
               uxPx, uyPx,
               offX: targetOffX, offY: targetOffY,
               tw, th,
@@ -39495,9 +39900,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
           };
 
           const solveScreenAnchoredAsWorld = (ax, ay, txt, bg, stroke, fg, hitObj, opts) =>
-            solveWorldPill(ax - topLeft[0], ay - topLeft[1], txt, bg, stroke, fg, hitObj, opts);
+            solveWorldPill(
+              cam.cx + (ax - viewW * 0.5) * invCurSPx,
+              cam.cy - (ay - viewH * 0.5) * invCurSPx,
+              txt, bg, stroke, fg, hitObj, opts
+            );
           const solveUtmWorld = (wx, wy, txt, bg, stroke, fg, hitObj, opts) =>
-            solveWorldPill((Number(wx) - XMIN) * sPx, (YMAX - Number(wy)) * sPx, txt, bg, stroke, fg, hitObj, opts);
+            solveWorldPill(Number(wx), Number(wy), txt, bg, stroke, fg, hitObj, opts);
 
           // Priority 1: SPOTREP Origin & Top-3 Route ETA pills + Sandbox OP / FASCAM / Sentinel / C2 pills
           spotPillQueue.forEach((spq, idx) => {
@@ -39547,7 +39956,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               }
               const suit = (d.suitability && d.suitability[sk]) || "GOOD";
               const st = doorStyleForSuit(suit);
-              const lbl = conciseTheater
+              const lbl = conciseTheaterPill
                 ? `D${d.door_num} · ${st.tag}`
                 : `${d.short_name || ("D" + d.door_num)} · ${st.tag} (${Number(d.max_slope_deg || 0).toFixed(0)}°)`;
               solveUtmWorld(gxy[0], gxy[1], cleanDisplay(lbl), st.bg, st.stroke, st.fg, { type: "door", id: d.id }, { key: `door:${d.id}` });
@@ -39556,8 +39965,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const xy = b.center || b.xy;
               if (!xy) return;
               const lbl = b.is_external_pointer
-                ? (conciseTheater ? "→ Silurian" : `→ Silurian Bowl (${b.width_label || "15-26k E"})`)
-                : (conciseTheater ? `${b.short_name || b.name}` : `${b.short_name || b.name} (${b.width_label || ""})`);
+                ? (conciseTheaterPill ? "→ Silurian" : `→ Silurian Bowl (${b.width_label || "15-26k E"})`)
+                : (conciseTheaterPill ? `${b.short_name || b.name}` : `${b.short_name || b.name} (${b.width_label || ""})`);
               solveUtmWorld(xy[0], xy[1], cleanDisplay(lbl), "rgba(8, 51, 68, 0.90)", "#22d3ee", "#cffafe", null, { key: `bowl:${b.id || idx}` });
             });
           }
@@ -39568,7 +39977,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const xy = paa.xy || [550000, 3915000];
               const isSel = state.selectedRedPaaId === paa.id;
               const uShort = String(paa.unit || "").replace(/\s+Southern Bty\s*\(ECOA 2\)/i, " (E2)").replace(/\s*\(2nd Ech\)/i, " (2E)");
-              const lbl = conciseTheater ? `${paa.code} · ${uShort.split(" ").slice(0, 2).join(" ")}` : `${paa.code} · ${uShort}`;
+              const lbl = conciseTheaterPill ? `${paa.code} · ${uShort.split(" ").slice(0, 2).join(" ")}` : `${paa.code} · ${uShort}`;
               solveUtmWorld(xy[0], xy[1], cleanDisplay(lbl),
                 isSel ? "rgba(153, 27, 27, 0.98)" : "rgba(127, 29, 29, 0.92)",
                 isSel ? "#fef08a" : "#ef4444", "#fee2e2",
@@ -39579,7 +39988,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const xy = en.xy || [540000, 3905000];
               const isSel = state.selectedRedEnaiId === en.id;
               const shortNm = String(en.name || en.code).replace(/^E-NAI\s*\d+\s*·\s*/i, "").split("/")[0].trim();
-              const lbl = conciseTheater ? `${en.short_code || en.code}` : `${en.short_code || en.code} · ${shortNm}`;
+              const lbl = conciseTheaterPill ? `${en.short_code || en.code}` : `${en.short_code || en.code} · ${shortNm}`;
               solveUtmWorld(xy[0], xy[1], cleanDisplay(lbl),
                 isSel ? "rgba(131, 24, 67, 0.98)" : "rgba(80, 7, 36, 0.90)",
                 isSel ? "#ffffff" : "#f472b6", "#fce7f3",
@@ -39598,14 +40007,14 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const qCnt = frameData.gateJamCounts[gid] || 0;
               const hCnt = frameData.gateHaltedCounts[gid] || 0;
               const isSel = (state.selectedGateId === gid) || Boolean(prof && prof.passId && state.selectedPassId === prof.passId);
-              if (gTier === 1 && cam.zoom < 1.15 && !isSel && qCnt === 0 && hCnt === 0) return;
+              if (gTier === 1 && zPill < 1.15 && !isSel && qCnt === 0 && hCnt === 0) return;
               let gAlpha = 1.0;
               if (gTier >= 2 && !isSel && qCnt === 0 && hCnt === 0) {
-                if (cam.zoom < 3.05) return;
-                gAlpha = smoothRamp(cam.zoom, 3.05, 3.65);
+                if (zPill < 3.05) return;
+                gAlpha = smoothRamp(zPill, 3.05, 3.65);
               }
-              if (!isSel && cam.zoom > 45.0) {
-                gAlpha *= (1.0 - 0.88 * smoothRamp(cam.zoom, 45.0, 65.0));
+              if (!isSel && zPill > 45.0) {
+                gAlpha *= (1.0 - 0.88 * smoothRamp(zPill, 45.0, 65.0));
                 if (gAlpha < 0.08) return;
               }
               const isNarrow = Boolean(gt.is_narrow !== undefined ? gt.is_narrow : (Number(gt.width_m || 400) <= 250));
@@ -39617,9 +40026,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const gBase = gt.short || gt.name;
               const dispW = prof ? Math.round(prof.throatW18M) : Math.round(Number(gt.width_m || 300));
               const gLbl = hCnt > 0
-                ? (conciseTheater ? `${gBase} (${qCnt}v·H)` : `${gBase} (${qCnt}v · HALTED)`)
-                : (qCnt > 0 ? (conciseTheater ? `${gBase} (${qCnt}v)` : `${gBase} (${qCnt}v · ${passM}m)`) : (conciseTheater ? gBase : `${gBase} (${dispW >= 1500 ? (dispW / 1000).toFixed(1) + "k" : dispW + "m"})`));
-              const deepSubTxt = (cam.zoom >= 10.0 && prof)
+                ? (conciseTheaterPill ? `${gBase} (${qCnt}v·H)` : `${gBase} (${qCnt}v · HALTED)`)
+                : (qCnt > 0 ? (conciseTheaterPill ? `${gBase} (${qCnt}v)` : `${gBase} (${qCnt}v · ${passM}m)`) : (conciseTheaterPill ? gBase : `${gBase} (${dispW >= 1500 ? (dispW / 1000).toFixed(1) + "k" : dispW + "m"})`));
+              const deepSubTxt = (zPill >= 10.0 && prof)
                 ? `${Math.round(prof.saddleElevM)}m · ${Math.round(prof.throatW18M)}m whl · ${prof.slopeP90Deg.toFixed(1)}°`
                 : "";
               solveUtmWorld(xy[0], xy[1], cleanDisplay(gLbl),
@@ -39635,6 +40044,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
                   haloOnly: (!isSel && hCnt === 0 && qCnt === 0),
                   haloFg: isNarrow ? (state.mapStyle === "topo" ? "#8a4b0d" : "#e0aa48") : (state.mapStyle === "topo" ? "#26231e" : "#dfd9cb")
                 });
+              const gwx = Number(xy[0]), gwy = Number(xy[1]);
+              placedWorldBoxes.push({ wx: gwx, wy: gwy, ax: (gwx - XMIN) * sPxPill, ay: (YMAX - gwy) * sPxPill, ox0: -3.5, oy0: -3.5, ox1: 3.5, oy1: 3.5 });
             });
 
             NON_GATE_PASSES.forEach((p) => {
@@ -39644,8 +40055,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const isSeam = mob === "TRACKED_RECON_SEAM";
               const isSel = (state.selectedPassId === p.id);
               const minZ = ((isCrag || isSeam) && state.isvEdgeOn) ? 3.5 : 4.5;
-              if (!isSel && cam.zoom < minZ - 0.25) return;
-              const pAlpha = isSel ? 1.0 : smoothRamp(cam.zoom, minZ - 0.25, minZ + 0.45);
+              if (!isSel && zPill < minZ - 0.25) return;
+              const pAlpha = isSel ? 1.0 : smoothRamp(zPill, minZ - 0.25, minZ + 0.45);
               if (pAlpha < 0.06) return;
               const prof = resolvePassProfile(p);
               const strokeCol = isSel ? "#fde047" : (isCrag ? "#34d399" : (isSeam ? "#fb923c" : "#fcd34d"));
@@ -39654,7 +40065,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               const mobTag = isCrag ? "ISV CRAG" : (isSeam ? "SEAM" : "PASS");
               const pBase = p.short_name || p.name;
               const pLbl = `${pBase} · ${Math.round(Number(p.saddle_elev_m || 700))}m · ${mobTag}`;
-              const deepSubTxt = (cam.zoom >= 10.0 && prof)
+              const deepSubTxt = (zPill >= 10.0 && prof)
                 ? `${Math.round(prof.throatW18M)}m whl / ${Math.round(prof.throatW25M)}m trk · ${prof.slopeP90Deg.toFixed(1)}°`
                 : "";
               solveUtmWorld(pxy[0], pxy[1], cleanDisplay(pLbl), bgCol, strokeCol, fgCol,
@@ -39667,6 +40078,8 @@ window.__createStep3IsvS2Edge = function(ctx) {
                   haloOnly: !isSel,
                   haloFg: isCrag ? (state.mapStyle === "topo" ? "#1f6137" : "#6ec288") : (isSeam ? (state.mapStyle === "topo" ? "#944210" : "#e68a45") : (state.mapStyle === "topo" ? "#453f35" : "#cfc8b8"))
                 });
+              const pwx = Number(pxy[0]), pwy = Number(pxy[1]);
+              placedWorldBoxes.push({ wx: pwx, wy: pwy, ax: (pwx - XMIN) * sPxPill, ay: (YMAX - pwy) * sPxPill, ox0: -4.0, oy0: -4.0, ox1: 4.0, oy1: 4.0 });
             });
           }
 
@@ -39674,7 +40087,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           if (state.layers.coPills) {
             const pltPillUnits = new Set();
             const allNonReconPltXY = [];
-            if (state.layers.platoonBps && cam.zoom >= 3.0 && Array.isArray(frameData.occupiedBps)) {
+            if (state.layers.platoonBps && zPill >= 3.0 && Array.isArray(frameData.occupiedBps)) {
               frameData.occupiedBps.forEach((bp) => {
                 if (bp.isReconOp || !Array.isArray(bp.platoons)) return;
                 bp.platoons.forEach((plt) => {
@@ -39692,7 +40105,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               return cnt;
             };
             const formatBpPltPillText = (rawLbl, ivTag, tSuffix, isSel, bpKind, localCnt) => {
-              const forceCompactLoc = (cam.zoom < 26.0) || (localCnt >= 5);
+              const forceCompactLoc = (zPill < 26.0) || (localCnt >= 5);
               const baseLbl = String(rawLbl || "").replace(/\s*·\s*/g, " ").replace(/\s+/g, " ").trim();
               if (isSel || !forceCompactLoc) {
                 return `${rawLbl} · ${ivTag}${tSuffix}`;
@@ -39704,9 +40117,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
               return shortBadge ? `${baseLbl} · ${shortBadge}` : baseLbl;
             };
             const unitFowAlpha = (uid) => (!fowActive ? 1.0 : Math.max(0.24, (fowState.byUnitState[uid] && fowState.byUnitState[uid].alpha) || 0.24));
-            const semBnPillAlpha = cam.zoom >= 7.0 ? semZoom.bnMacroAlpha : 1.0;
-            const semCoPillAlpha = cam.zoom >= 11.0 ? semZoom.coPillAlpha : 1.0;
-            const semPltPillAlpha = cam.zoom >= 35.0 ? 0.55 : Math.max(0.65, semZoom.pltPillAlpha);
+            const semBnPillAlpha = zPill >= 7.0 ? semZoomPill.bnMacroAlpha : 1.0;
+            const semCoPillAlpha = zPill >= 11.0 ? semZoomPill.coPillAlpha : 1.0;
+            const semPltPillAlpha = zPill >= 35.0 ? 0.55 : Math.max(0.65, semZoomPill.pltPillAlpha);
 
             const solveBnMacroPills = () => {
               Object.keys(frameData.bnMap).forEach((bid) => {
@@ -39716,7 +40129,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                 const bnAlpha = isSel ? 1.0 : (semBnPillAlpha * bnFow);
                 if (bn.activeVeh > 0) {
                   const shortBn = String(bn.bn_name || "").replace(/\s*\(\+\)/g, "+").replace(/\s+BN\b/i, "");
-                  const lbl = conciseTheater
+                  const lbl = conciseTheaterPill
                     ? `${shortBn} (${bn.activeVeh}v)`
                     : `${bn.bn_name} (${bn.activeVeh}v · ${bn.widthKm.toFixed(1)}k)`;
                   solveUtmWorld(bn.cx, bn.cy, cleanDisplay(lbl),
@@ -39724,7 +40137,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                     isSel ? "#38bdf8" : bn.color, "#f8fafc",
                     { type: "bn", id: bid },
                     { alpha: bnAlpha, selected: isSel, key: "bn:" + bid });
-                } else if (bn.stagedVeh > 0 && bn.stagingPad && Array.isArray(bn.stagingPad.xy) && (cam.zoom >= 1.5 || isSel)) {
+                } else if (bn.stagedVeh > 0 && bn.stagingPad && Array.isArray(bn.stagingPad.xy) && (zPill >= 1.5 || isSel)) {
                   const lbl = `${bn.bn_name} · STAGED (${bn.stagedVeh}v)`;
                   solveUtmWorld(bn.stagingPad.xy[0], bn.stagingPad.xy[1], cleanDisplay(lbl),
                     isSel ? "rgba(12,74,110,0.94)" : "rgba(15,23,42,0.84)",
@@ -39735,23 +40148,23 @@ window.__createStep3IsvS2Edge = function(ctx) {
               });
             };
 
-            const bnPlacedEarly = cam.zoom < 8.5;
+            const bnPlacedEarly = zPill < 8.5;
             if (bnPlacedEarly) solveBnMacroPills();
 
             // 6a. Coral STRIKE & CAR STRIKE pills
-            if (state.layers.platoonBps && cam.zoom >= 1.4 && Array.isArray(frameData.occupiedBps)) {
+            if (state.layers.platoonBps && zPill >= 1.4 && Array.isArray(frameData.occupiedBps)) {
               frameData.occupiedBps.forEach((bp) => {
                 if (!bp.isAtkPos || (bp.atkRole !== "MOBILE_STRIKE" && bp.atkRole !== "CAR_STRIKE")) return;
                 const bpFade = smoothRamp(bp.uBp !== undefined ? Number(bp.uBp) : 1.0, 0.55, 0.85);
                 if (bpFade < 0.06) return;
                 const isMobStrike = (bp.atkRole === "MOBILE_STRIKE");
-                if (cam.zoom >= 3.0 && Array.isArray(bp.platoons) && bp.platoons.length) {
+                if (zPill >= 3.0 && Array.isArray(bp.platoons) && bp.platoons.length) {
                   if ((bp.uBp === undefined || bp.uBp >= 0.68)) pltPillUnits.add(bp.unitId);
                   bp.platoons.forEach((plt) => {
                     const locCnt = countLocalPltDensity(plt.cx, plt.cy);
-                    const forceCompactLoc = (cam.zoom < 26.0) || (locCnt >= 5);
-                    const showZoomTaskLoc = Boolean(state.layers.voaGraphics && cam.zoom >= 26.0 && locCnt < 5);
-                    const compactPltLoc = forceCompactLoc || showZoomTaskLoc || (cam.zoom < 7.0);
+                    const forceCompactLoc = (zPill < 26.0) || (locCnt >= 5);
+                    const showZoomTaskLoc = Boolean(state.layers.voaGraphics && zPill >= 26.0 && locCnt < 5);
+                    const compactPltLoc = forceCompactLoc || showZoomTaskLoc || (zPill < 7.0);
                     const isSel = (state.selectedBpUnitId === bp.unitId && state.selectedBpPltId === plt.plt_id);
                     const ivTag = shortIvBadge(plt.hull_down_class, plt.iv_tier, false, false, compactPltLoc && !isSel, false, bp.isCombatMan, true, bp.atkRole);
                     const tSuffix = ((isSel || showZoomTaskLoc) && plt.task_tag) ? ` · ${plt.task_tag}` : "";
@@ -39761,7 +40174,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                     const fg = isSel ? "#fef9c3" : (isMobStrike ? "#ffe4e6" : "#ffedd5");
                     solveUtmWorld(plt.cx, plt.cy, cleanDisplay(lbl), bg, stroke, fg,
                       { type: "bp_plt", unitId: bp.unitId, pltId: plt.plt_id, bnId: bp.bnId },
-                      { alpha: (isSel ? 1.0 : (semPltPillAlpha * unitFowAlpha(bp.unitId))) * bpFade, selected: isSel, clearVehHull: cam.zoom >= 14.0, key: `bp_plt:${bp.unitId}:${plt.plt_id}` });
+                      { alpha: (isSel ? 1.0 : (semPltPillAlpha * unitFowAlpha(bp.unitId))) * bpFade, selected: isSel, clearVehHull: zPill >= 14.0, key: `bp_plt:${bp.unitId}:${plt.plt_id}` });
                   });
                 } else {
                   if ((bp.uBp === undefined || bp.uBp >= 0.68)) pltPillUnits.add(bp.unitId);
@@ -39778,7 +40191,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
 
             // 6b. Non-strike Combat / FA Platoon BP pills at >= 3.0x zoom
-            if (state.layers.platoonBps && cam.zoom >= 3.0 && Array.isArray(frameData.occupiedBps)) {
+            if (state.layers.platoonBps && zPill >= 3.0 && Array.isArray(frameData.occupiedBps)) {
               frameData.occupiedBps.forEach((bp) => {
                 if (bp.isReconOp || pltPillUnits.has(bp.unitId)) return;
                 if (bp.isAtkPos && (bp.atkRole === "MOBILE_STRIKE" || bp.atkRole === "CAR_STRIKE")) return;
@@ -39788,10 +40201,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
                 if ((bp.uBp === undefined || bp.uBp >= 0.68)) pltPillUnits.add(bp.unitId);
                 bp.platoons.forEach((plt) => {
                   const locCnt = countLocalPltDensity(plt.cx, plt.cy);
-                  const forceCompactLoc = (cam.zoom < 26.0) || (locCnt >= 5);
-                  const showZoomTaskLoc = Boolean(state.layers.voaGraphics && cam.zoom >= 26.0 && locCnt < 5);
-                  const compactPltLoc = forceCompactLoc || showZoomTaskLoc || (cam.zoom < 7.0);
-                  const crowdDamp = (!state.selectedBpPltId && cam.zoom >= 15.0 && locCnt >= 6) ? 0.82 : 1.0;
+                  const forceCompactLoc = (zPill < 26.0) || (locCnt >= 5);
+                  const showZoomTaskLoc = Boolean(state.layers.voaGraphics && zPill >= 26.0 && locCnt < 5);
+                  const compactPltLoc = forceCompactLoc || showZoomTaskLoc || (zPill < 7.0);
+                  const crowdDamp = (!state.selectedBpPltId && zPill >= 15.0 && locCnt >= 6) ? 0.82 : 1.0;
                   const isSel = (state.selectedBpUnitId === bp.unitId && state.selectedBpPltId === plt.plt_id);
                   const isPltCbp = String(plt.bp_kind || "").toUpperCase() === "CBP";
                   const ivTag = shortIvBadge(plt.hull_down_class, plt.iv_tier, bp.isHide, bp.isFa, compactPltLoc && !isSel, false, bp.isCombatMan, bp.isAtkPos, bp.atkRole, plt.bp_kind);
@@ -39808,7 +40221,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                   const fg = isSel ? "#fef9c3" : (isDivResPlt ? "#e0e7ff" : (bp.isAtkPos ? "#fef3c7" : (bp.isHide ? "#ecfccb" : (isPltCbp ? "#ffedd5" : "#e0f2fe"))));
                   solveUtmWorld(plt.cx, plt.cy, cleanDisplay(lbl), bg, stroke, fg,
                     { type: "bp_plt", unitId: bp.unitId, pltId: plt.plt_id, bnId: bp.bnId },
-                    { alpha: (isSel ? 1.0 : (semPltPillAlpha * unitFowAlpha(bp.unitId) * crowdDamp)) * bpFade, selected: isSel, clearVehHull: cam.zoom >= 14.0, key: `bp_plt:${bp.unitId}:${plt.plt_id}` });
+                    { alpha: (isSel ? 1.0 : (semPltPillAlpha * unitFowAlpha(bp.unitId) * crowdDamp)) * bpFade, selected: isSel, clearVehHull: zPill >= 14.0, key: `bp_plt:${bp.unitId}:${plt.plt_id}` });
                 });
               });
             }
@@ -39817,7 +40230,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             if (!bnPlacedEarly) solveBnMacroPills();
 
             // 6d. Compact Passive Purple Recon CRP pills
-            if (state.layers.platoonBps && cam.zoom >= 2.0 && Array.isArray(frameData.occupiedBps)) {
+            if (state.layers.platoonBps && zPill >= 2.0 && Array.isArray(frameData.occupiedBps)) {
               frameData.occupiedBps.forEach((bp) => {
                 if (!bp.isReconOp || !Array.isArray(bp.platoons) || !bp.platoons.length) return;
                 const bpFade = smoothRamp(bp.uBp !== undefined ? Number(bp.uBp) : 1.0, 0.55, 0.85);
@@ -39825,11 +40238,11 @@ window.__createStep3IsvS2Edge = function(ctx) {
                 if ((bp.uBp === undefined || bp.uBp >= 0.68)) pltPillUnits.add(bp.unitId);
                 bp.platoons.forEach((plt, pi) => {
                   const locCnt = countLocalPltDensity(plt.cx, plt.cy);
-                  const forceCompactLoc = (cam.zoom < 26.0) || (locCnt >= 5);
-                  const showZoomTaskLoc = Boolean(state.layers.voaGraphics && cam.zoom >= 26.0 && locCnt < 5);
+                  const forceCompactLoc = (zPill < 26.0) || (locCnt >= 5);
+                  const showZoomTaskLoc = Boolean(state.layers.voaGraphics && zPill >= 26.0 && locCnt < 5);
                   const isSel = (state.selectedBpUnitId === bp.unitId && state.selectedBpPltId === plt.plt_id);
                   let lbl;
-                  if (isSel || (cam.zoom >= 4.5 && !forceCompactLoc)) {
+                  if (isSel || (zPill >= 4.5 && !forceCompactLoc)) {
                     const ivTag = shortIvBadge(plt.hull_down_class, plt.iv_tier, false, false, showZoomTaskLoc, true, false, false, null);
                     const tSuffix = (showZoomTaskLoc && plt.task_tag) ? ` · ${plt.task_tag}` : "";
                     lbl = `${plt.label} · ${ivTag}${tSuffix}`;
@@ -39849,17 +40262,17 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
 
             // 6e. Remaining Company BP & Unit marching pills
-            if (cam.zoom >= 1.8 && effDetail !== "battalions") {
+            if (zPill >= 1.8 && effDetailPill !== "battalions") {
               UNITS.forEach((u) => {
                 if (pltPillUnits.has(u.id)) return;
                 const sn = frameData.serialSnap[u.id];
                 if (!sn || !sn.active || !sn.vehPts.length) return;
                 const bpOcc = state.layers.platoonBps && frameData.occupiedBpByUnit ? frameData.occupiedBpByUnit[u.id] : null;
                 const midV = sn.vehPts[Math.floor(sn.vehPts.length / 2)];
-                const wx = (bpOcc && cam.zoom < 3.0) ? bpOcc.cx : midV.x;
-                const wy = (bpOcc && cam.zoom < 3.0) ? bpOcc.cy : midV.y;
+                const wx = (bpOcc && zPill < 3.0) ? bpOcc.cx : midV.x;
+                const wy = (bpOcc && zPill < 3.0) ? bpOcc.cy : midV.y;
                 const uAlpha = semCoPillAlpha * unitFowAlpha(u.id);
-                if (bpOcc && cam.zoom < 3.0) {
+                if (bpOcc && zPill < 3.0) {
                   const bpFade = smoothRamp(bpOcc.uBp !== undefined ? Number(bpOcc.uBp) : 1.0, 0.55, 0.85);
                   const isCoSel = (state.selectedBpUnitId === u.id && !state.selectedBpPltId);
                   const ivTag = shortIvBadge(bpOcc.meta.hull_down_class, bpOcc.meta.iv_tier, bpOcc.isHide, bpOcc.isFa, true, bpOcc.isReconOp, bpOcc.isCombatMan, bpOcc.isAtkPos, bpOcc.atkRole);
@@ -39873,7 +40286,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
                     { type: "bp_co", unitId: u.id, bnId: u.bn_id },
                     { alpha: (isCoSel ? 1.0 : uAlpha) * bpFade, selected: isCoSel, key: `unit:${u.id}` });
                 } else {
-                  const marchFade = (state.layers.platoonBps && cam.zoom >= 3.0 && sn.uBp)
+                  const marchFade = (state.layers.platoonBps && zPill >= 3.0 && sn.uBp)
                     ? (1.0 - smoothRamp(Number(sn.uBp), 0.50, 0.72))
                     : 1.0;
                   if (marchFade < 0.08) return;
@@ -39886,7 +40299,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
 
             // Peeled Static OP pills (>= 1.8x)
-            if (state.layers.reaVisuals && cam.zoom >= 1.8 && Array.isArray(frameData.peeledOps)) {
+            if (state.layers.reaVisuals && zPill >= 1.8 && Array.isArray(frameData.peeledOps)) {
               frameData.peeledOps.forEach((op) => {
                 const cleanOp = op.label.replace(/\s+OP$/i, "");
                 solveUtmWorld(op.x, op.y, `OP · ${cleanOp}`, "rgba(59, 7, 100, 0.92)", "#d8b4fe", "#f3e8ff",
@@ -39895,7 +40308,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               });
             }
             // Dismounted Infantry / ATGM cluster tags (>= 2.8x)
-            if (state.layers.reaVisuals && cam.zoom >= 2.8 && Array.isArray(frameData.dismountSquads) && frameData.dismountSquads.length) {
+            if (state.layers.reaVisuals && zPill >= 2.8 && Array.isArray(frameData.dismountSquads) && frameData.dismountSquads.length) {
               const dismByUnit = {};
               frameData.dismountSquads.forEach((ds) => {
                 const sa = ds.spawnAlpha !== undefined ? Number(ds.spawnAlpha) : 1.0;
@@ -39911,7 +40324,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
               });
             }
             // TacAI Smoke pills (>= 1.8x)
-            if (cam.zoom >= 1.8 && Array.isArray(frameData.smokeClouds) && frameData.smokeClouds.length) {
+            if (zPill >= 1.8 && Array.isArray(frameData.smokeClouds) && frameData.smokeClouds.length) {
               const smkByUnit = {};
               frameData.smokeClouds.forEach((smk) => {
                 if (!smkByUnit[smk.unitId]) smkByUnit[smk.unitId] = { sx: 0, sy: 0, n: 0, kind: smk.kind, short: smk.short };
@@ -39953,12 +40366,16 @@ window.__createStep3IsvS2Edge = function(ctx) {
           _worldPillLayoutCache.items = solvedItems;
         }
 
-        // 21C. Project & Render Visible World-Locked Pills at Full Retina dpr (identical on drag and settle!)
+        // 21B2. Pan-invariant per-tile micro-contour elevation tags (10m/5m/2m at >=5.65x) checked in pure world coordinates against base labels & resolved tactical pills!
+        drawWorldMicroContourLabels(ctx, topLeft, boxW, boxH, sPx, th, readyTilesToBlit, activeBaseLbls, _worldPillLayoutCache.items, frameData);
+
+        // 21C. Project & Render Visible World-Locked Pills via live worldToScreen(item.wx, item.wy) at Full Retina dpr!
         const cachedWorldPills = _worldPillLayoutCache.items;
         for (let wi = 0; wi < cachedWorldPills.length; wi++) {
           const item = cachedWorldPills[wi];
-          const ax = topLeft[0] + item.uxPx;
-          const ay = topLeft[1] + item.uyPx;
+          const sp = worldToScreen(item.wx, item.wy);
+          const ax = sp[0];
+          const ay = sp[1];
           const rawBx = ax + item.offX;
           const rawBy = ay + item.offY;
           if (rawBx + item.tw < -4 || rawBx > viewW + 4 || rawBy + item.th < -4 || rawBy > viewH + 4) continue;
@@ -39973,6 +40390,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
           drawnPillRects.push({
             x0: bx, y0: by, x1: bx + item.tw, y1: by + item.th,
             rawX0: rawBx, rawY0: rawBy,
+            ax, ay, wx: item.wx, wy: item.wy,
+            offX: item.offX, offY: item.offY,
+            haloOnly: item.haloOnly,
+            hitObj: item.hitObj || null,
             txt: item.txt, key: item.key,
             worldAnchored: true, bezelPinned: false
           });
@@ -39981,8 +40402,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         }
 
-        // 21D. Post-Pass Bezel-Pinned Phase Line Tags (PL PENELOPE, PL ANNIE, etc. — drawn AFTER world pills so they NEVER snowplow world formations!)
+        // 21D. Post-Pass Bezel-Pinned Phase Line Tags (PL PENELOPE, PL ANNIE, PL DEBBIE, etc. — checks BOTH drawnPillRects AND drawnBaseLabelRects!)
         if (deferredPills.phaseLines.length) {
+          const baseRectsNow = window.__lastDrawnBaseLabelRects || [];
           const pScalePl = 0.95 + 0.18 * (state.uiScale - 1.0);
           const fPxPl = (11.3 * pScalePl).toFixed(1);
           const subFPxPl = (9.7 * pScalePl).toFixed(1);
@@ -39995,13 +40417,17 @@ window.__createStep3IsvS2Edge = function(ctx) {
           const maxYPl = scalebarTopY - 4;
           const plSlideCands = [
             [0, -Math.round(thPl * 0.5)],
-            [60, -Math.round(thPl * 0.5)],
-            [120, -Math.round(thPl * 0.5)],
+            [56, -Math.round(thPl * 0.5)],
+            [112, -Math.round(thPl * 0.5)],
+            [168, -Math.round(thPl * 0.5)],
+            [224, -Math.round(thPl * 0.5)],
             [0, -(thPl + 4)],
             [0, 6],
-            [60, -(thPl + 4)],
-            [60, 6],
-            [180, -Math.round(thPl * 0.5)]
+            [56, -(thPl + 4)],
+            [56, 6],
+            [112, -(thPl + 4)],
+            [112, 6],
+            [280, -Math.round(thPl * 0.5)]
           ];
           for (let pli = 0; pli < deferredPills.phaseLines.length; pli++) {
             const p = deferredPills.phaseLines[pli];
@@ -40026,6 +40452,15 @@ window.__createStep3IsvS2Edge = function(ctx) {
                 }
               }
               if (hitWorldPill) continue;
+              let hitBaseLbl = false;
+              for (let bi = 0; bi < baseRectsNow.length; bi++) {
+                const br = baseRectsNow[bi];
+                if (!(bx + twPl + 4 <= br.x0 || bx - 4 >= br.x1 || by + thPl + 4 <= br.y0 || by - 4 >= br.y1)) {
+                  hitBaseLbl = true;
+                  break;
+                }
+              }
+              if (hitBaseLbl) continue;
               renderResolvedPillItem(
                 p.ax, p.ay, bx, by, twPl, thPl,
                 txtPl, "", p.bg, p.stroke, p.fg,
@@ -40043,7 +40478,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
           }
         }
 
-        // Exact self-verification of zero pairwise pill overlaps across ALL frames (both dragging & settled!)
+        // Exact self-verification of zero pairwise pill overlaps AND zero base-label vs pill overlaps across ALL frames!
         pillOverlapCount = 0;
         for (let pi = 0; pi < drawnPillRects.length; pi++) {
           const a = drawnPillRects[pi];
@@ -40054,7 +40489,34 @@ window.__createStep3IsvS2Edge = function(ctx) {
             }
           }
         }
+        let baseVsPillOverlapCount = 0;
+        const allBaseRectsForAudit = window.__lastDrawnBaseLabelRects || [];
+        for (let bi = 0; bi < allBaseRectsForAudit.length; bi++) {
+          const br = allBaseRectsForAudit[bi];
+          for (let pi = 0; pi < drawnPillRects.length; pi++) {
+            const pr = drawnPillRects[pi];
+            if (!(br.x1 <= pr.x0 || br.x0 >= pr.x1 || br.y1 <= pr.y0 || br.y0 >= pr.y1)) {
+              baseVsPillOverlapCount += 1;
+            }
+          }
+        }
         window.__lastDrawnPillRects = drawnPillRects;
+        window.__tilePyramidStats = {
+          lruSize: _baseTileLru.size,
+          lruMax: BASE_TILE_LRU_MAX,
+          qTierIdx,
+          zTile,
+          tileDpr,
+          reliefPoolSize: TILE_RELIEF_POOL_SIZE,
+          reliefPoolCursor: _tileReliefPoolCursor,
+          builtThisFrame: builtThisFrameCount,
+          missingInViewCount,
+          fallbackSlotsUsed,
+          vectorSpineSlotsUsed,
+          hasPendingBaseTiles: _hasPendingBaseTiles,
+          pillOverlapCount,
+          baseVsPillOverlapCount
+        };
 
         if (typeof window.__drawCofm2dOverlay === "function") {
           window.__drawCofm2dOverlay(ctx, worldToScreen, pxPerM(), viewW, viewH);
@@ -40270,7 +40732,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         ctx.save();
         const isLightSb = (state.uiTheme === "vellum" && state.mapStyle === "topo");
         drawRoundRect(ctx, sbx - 5, sby - 17, barW + 58, 25, 2);
-        ctx.fillStyle = isLightSb ? "rgba(246, 243, 235, 0.94)" : "rgba(23, 23, 21, 0.92)";
+        ctx.fillStyle = isLightSb ? "rgba(246, 243, 235, 0.98)" : "rgba(23, 23, 21, 0.98)";
         ctx.fill();
         ctx.strokeStyle = isLightSb ? "#c6beae" : "#363632";
         ctx.lineWidth = 1.0;
@@ -47938,11 +48400,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
         }
 
         if (touchState.mode === "pinch") {
-          if (!touchState.pinchMoved && (performance.now() - touchState.tStart < 260) && (!ev.touches || ev.touches.length === 0)) {
+          const stPinch = touchState;
+          if (!stPinch.pinchMoved && (performance.now() - stPinch.tStart < 260) && (!ev.touches || ev.touches.length === 0)) {
+            touchState = null;
             const baseZ = zoomAnim.active ? zoomAnim.targetZoom : cam.zoom;
             state.activeBookmark = "";
             updateBookmarkUI();
-            animateZoomTo(baseZ / 1.65, touchState.lastMidX, touchState.lastMidY);
+            animateZoomTo(baseZ / 1.65, stPinch.lastMidX, stPinch.lastMidY);
           } else if (ev.touches && ev.touches.length === 1) {
             // Smooth handoff from 2-finger pinch back to 1-finger pan without camera jump!
             const r = getHudLayoutSnapshot().cRect;
@@ -47959,10 +48423,10 @@ window.__createStep3IsvS2Edge = function(ctx) {
             };
             return;
           } else {
+            touchState = null;
             syncCursorToCamera();
             flushInteractiveRenderNow(true);
           }
-          touchState = null;
           return;
         }
 
@@ -48969,6 +49433,13 @@ window.__createStep3IsvS2Edge = function(ctx) {
         getAxes: () => AXES,
         getQuadrantNais: () => (Array.isArray(INTEL.nais) ? INTEL.nais : []),
         getRedPaas: () => RED_PAAS,
+        getGates: () => GATES,
+        getNonGatePasses: () => NON_GATE_PASSES,
+        getUnits: () => UNITS,
+        getLastFrameData: () => lastFrameData,
+        worldToScreen,
+        screenToWorld,
+        pxPerM,
         resolvePassProfile,
         clampCamera,
         requestRender: () => renderFrame({ reuseSim: true }),
@@ -50115,6 +50586,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
     const paas = Array.isArray(redPaas) ? redPaas : [];
 
     // 1. Dispersed 3-platoon wadi sub-hide rings (800-1,500 m) inside PAA-1..6
+    const zPillTier = Math.pow(2, Math.round(Math.log2(Math.max(0.5, zoom)) * 4) * 0.25);
     paas.forEach((paa) => {
       if (!paa || !Array.isArray(paa.xy)) return;
       const pb = playbooks[paa.id];
@@ -50133,7 +50605,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         const wy = cy + Number(sh[1] || 0);
         const sp = worldToScreen(wx, wy);
         const label = String(sh[2] || "");
-        if (zoom >= 2.35 && label && deferredPills && Array.isArray(deferredPills.overlays)) {
+        if (zPillTier >= 2.35 && label && deferredPills && Array.isArray(deferredPills.overlays)) {
           const shortPlt = label.split("(")[0].trim();
           deferredPills.overlays.push({
             ax: sp[0],
@@ -50147,7 +50619,7 @@ window.__createStep3IsvS2Edge = function(ctx) {
         return { sp, label };
       });
 
-      if (zoom >= 1.35 && zoom < 2.35 && deferredPills && Array.isArray(deferredPills.overlays)) {
+      if (zPillTier >= 1.35 && zPillTier < 2.35 && deferredPills && Array.isArray(deferredPills.overlays)) {
         const rngKm = Math.round(Number(pb.maxRangeM || 40000) / 1000);
         deferredPills.overlays.push({
           ax: centerSp[0],
@@ -50216,9 +50688,9 @@ window.__createStep3IsvS2Edge = function(ctx) {
       const sp = worldToScreen(wx, wy);
       const pocketRadPx = Math.max(7.0, Math.min(24.0, 290 * sPx));
 
-      if (zoom >= 1.18 && deferredPills && Array.isArray(deferredPills.overlays)) {
+      if (zPillTier >= 1.18 && deferredPills && Array.isArray(deferredPills.overlays)) {
         const cleanTail = String(pkt.label || "").replace(/^AFT-10\s+Pocket\s+\d+\s*·\s*/i, "").trim();
-        const badgeTxt = zoom >= 2.05 && cleanTail
+        const badgeTxt = zPillTier >= 2.05 && cleanTail
           ? `AFT-10 10km NLOS · ${cleanTail}`
           : "AFT-10 · 10km NLOS Defilade";
         deferredPills.overlays.push({
