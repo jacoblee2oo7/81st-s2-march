@@ -24,6 +24,7 @@ import {
   type WebViewProps,
 } from 'react-native-webview';
 
+import { setCofmMapOverlayBridge } from '@/components/CofmWargameModal';
 import {
   getCachedHeadlessEngineUri,
   KeyTerrain3dSandTableEmbed,
@@ -45,6 +46,7 @@ import {
   triggerHaptic,
   useAppleGlassMode,
   type AppleGlassMode,
+  type TacticalHapticKind,
 } from '@/components/TacticalGlass';
 import {
   ingestLiveMapCofmTransect,
@@ -330,7 +332,12 @@ export default function LiveMapScreen() {
   } | null>(null);
   const [mapCofmTransect, setMapCofmTransect] = useState<Omit<CofmSwathTransect, 'source'> | null>(null);
   const [mapCofmHalfPin, setMapCofmHalfPin] = useState<string | null>(null);
+  const [cofmSwathActive, setCofmSwathActive] = useState<boolean>(false);
   const isDraggingCofmRef = useRef(false);
+
+  const isCofmPicking = activeMapTool === 'cofm';
+  const hasCofmSwath = Boolean(mapCofmTransect || mapCofmHalfPin || cofmSwathActive);
+  const hasActiveCofmOnMap = isCofmPicking || hasCofmSwath;
 
   // On iOS 26 NativeTabs, `insets.bottom` (~86pt) ALREADY reaches the top of the floating UITabBar!
   const dockBottomOffset =
@@ -349,6 +356,43 @@ export default function LiveMapScreen() {
     } else if (webRef.current) {
       webRef.current.injectJavaScript(`window.__expoNativeCmd && window.__expoNativeCmd(${msg}); true;`);
     }
+  }, []);
+
+  const clearCofmFromMap = useCallback(() => {
+    isDraggingCofmRef.current = false;
+    setMapCofmTransect(null);
+    setMapCofmHalfPin(null);
+    setCofmSwathActive(false);
+    setActiveMapTool((cur) => {
+      if (cur === 'cofm') {
+        sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool: 'cofm', forceOn: false });
+        return null;
+      }
+      return cur;
+    });
+    sendEngineCmd({ type: 'SET_COFM_VISIBLE', visible: false });
+    sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
+    if (Platform.OS === 'web') {
+      try {
+        const cw = iframeRef.current?.contentWindow as any;
+        cw?.__clearCofmMapPoints?.(true);
+      } catch {}
+    } else if (webRef.current) {
+      webRef.current.injectJavaScript(
+        'try { window.__clearCofmMapPoints && window.__clearCofmMapPoints(true); } catch(e) {} true;',
+      );
+    }
+    triggerHaptic('light', 40);
+  }, [sendEngineCmd]);
+
+  useEffect(() => {
+    setCofmMapOverlayBridge(hasActiveCofmOnMap, clearCofmFromMap);
+  }, [hasActiveCofmOnMap, clearCofmFromMap]);
+
+  useEffect(() => {
+    return () => {
+      setCofmMapOverlayBridge(false, null);
+    };
   }, []);
 
   const sessionSnapshotRef = useRef<Record<string, any>>({});
@@ -491,7 +535,8 @@ export default function LiveMapScreen() {
         telemetry.caliperText ||
         telemetry.followLabel ||
         mapCofmTransect ||
-        mapCofmHalfPin
+        mapCofmHalfPin ||
+        cofmSwathActive
     );
     const topPx = Math.round(
       topPad +
@@ -530,6 +575,12 @@ export default function LiveMapScreen() {
     layers.nais,
     selectedNai,
     selectedRedTarget,
+    activeMapTool,
+    telemetry.caliperText,
+    telemetry.followLabel,
+    mapCofmTransect,
+    mapCofmHalfPin,
+    cofmSwathActive,
     sendEngineCmd,
   ]);
 
@@ -657,17 +708,19 @@ export default function LiveMapScreen() {
         setSelectedUnit(null);
         setSelectedNai(null);
         setSelectedRedTarget(null);
+        sendEngineCmd({ type: 'SET_COFM_VISIBLE', visible: true });
+        if (cmd.origin && cmd.objective) {
+          setCofmSwathActive(true);
+        }
         if (cmd.activatePicker) {
           setActiveMapTool('cofm');
           sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool: 'cofm', forceOn: true });
         }
       } else if (cmd.type === 'CLEAR_COFM_SWATH') {
-        setMapCofmTransect(null);
-        setMapCofmHalfPin(null);
-        if (activeMapTool === 'cofm') setActiveMapTool(null);
+        clearCofmFromMap();
       }
     },
-    [activeMapTool, sendEngineCmd]
+    [clearCofmFromMap, sendEngineCmd]
   );
 
   useEffect(() => {
@@ -757,6 +810,9 @@ export default function LiveMapScreen() {
       } else if (data.type === 'TELEMETRY') {
         clearPongWatchdog();
         const activelyScrubbing = Date.now() < scrubActiveUntilRef.current;
+        if (!activelyScrubbing && typeof data.currentT === 'number') {
+          scrubLastMinRef.current = data.currentT;
+        }
         setTelemetry((prev) => ({
           currentT: activelyScrubbing ? prev.currentT : (data.currentT ?? prev.currentT),
           playing: Boolean(data.playing),
@@ -874,6 +930,8 @@ export default function LiveMapScreen() {
         setSelectedUnit(null);
         setSelectedNai(null);
         setSelectedRedTarget(null);
+      } else if (data.type === 'HAPTIC') {
+        triggerHaptic((data.kind as TacticalHapticKind) || 'selection', 40);
       } else if (data.type === 'COFM_PIN_STATUS') {
         isDraggingCofmRef.current = Boolean(data.isDragging);
         if (data.origin && !data.objective) {
@@ -890,13 +948,18 @@ export default function LiveMapScreen() {
               ? `Red [B] @ ${shortMgrs} · Tap Blue [A] or drag [B]`
               : `Red [B] @ ${data.objective.mgrs} — drag [B] or right-click / tap Blue [A]`,
           );
+        } else if (!data.origin && !data.objective) {
+          setMapCofmHalfPin(null);
         }
       } else if (data.type === 'COFM_TRANSECT') {
         const isDragging = Boolean(data.isDragging);
         isDraggingCofmRef.current = isDragging;
         setMapCofmHalfPin(null);
         setMapCofmTransect(data);
-        if (!isDragging && activeMapTool === 'cofm') setActiveMapTool(null);
+        setCofmSwathActive(true);
+        if (!isDragging) {
+          setActiveMapTool((cur) => (cur === 'cofm' ? null : cur));
+        }
         if (!data.fromSync) {
           if (!isDragging) {
             triggerHaptic('success');
@@ -907,7 +970,9 @@ export default function LiveMapScreen() {
         isDraggingCofmRef.current = false;
         setMapCofmTransect(null);
         setMapCofmHalfPin(null);
-        if (activeMapTool === 'cofm') setActiveMapTool(null);
+        setCofmSwathActive(false);
+        setActiveMapTool((cur) => (cur === 'cofm' ? null : cur));
+        triggerHaptic('light', 40);
       }
     } catch {}
   }
@@ -992,9 +1057,12 @@ export default function LiveMapScreen() {
 
   const activateInteractiveTool = (tool: Exclude<ActiveMapTool, null>) => {
     triggerHaptic('medium');
+    if (tool === 'cofm') {
+      sendEngineCmd({ type: 'SET_COFM_VISIBLE', visible: true });
+    }
     setActiveMapTool(tool);
     setOpenDrawer(null);
-    sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool });
+    sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool, ...(tool === 'cofm' ? { forceOn: true } : {}) });
   };
 
   const handleNativeSliderChange = useCallback(
@@ -1004,12 +1072,27 @@ export default function LiveMapScreen() {
       const now = Date.now();
       scrubActiveUntilRef.current = now + 260;
 
-      // Subtle Taptic detent whenever crossing a major H-Hour doctrinal gate
+      // Watch-crown H-Hour timeline detents:
+      // - 'medium' (95ms) on major H+0 LD (0m) & 2E (320m) gates
+      // - 'selection' (48ms) on quantized 30-min buckets & milestone gates (H-1:30, H+2, H+3, H+4)
       const prevMin = scrubLastMinRef.current;
-      for (const pj of PHASE_JUMPS) {
-        if ((prevMin < pj.min && roundedHalf >= pj.min) || (prevMin > pj.min && roundedHalf <= pj.min)) {
-          triggerHaptic('selection');
-          break;
+      if (roundedHalf !== prevMin) {
+        const crossedMajorGate = [0, 320].some(
+          (g) => (prevMin < g && roundedHalf >= g) || (prevMin > g && roundedHalf <= g),
+        );
+        const crossedMinorMilestone = PHASE_JUMPS.some(
+          (pj) =>
+            pj.min !== 0 &&
+            pj.min !== 320 &&
+            ((prevMin < pj.min && roundedHalf >= pj.min) ||
+              (prevMin > pj.min && roundedHalf <= pj.min)),
+        );
+        const prevBucket30 = Math.floor(prevMin / 30);
+        const nextBucket30 = Math.floor(roundedHalf / 30);
+        if (crossedMajorGate) {
+          triggerHaptic('medium', 95);
+        } else if (nextBucket30 !== prevBucket30 || crossedMinorMilestone) {
+          triggerHaptic('selection', 48);
         }
       }
       scrubLastMinRef.current = roundedHalf;
@@ -1157,12 +1240,23 @@ export default function LiveMapScreen() {
           />
 
           <TacticalPillButton
+            testID="top-toolbar-cofm-btn"
             label="COFM"
-            active={Boolean(mapCofmTransect) || activeMapTool === 'cofm'}
-            ember={Boolean(mapCofmTransect) || activeMapTool === 'cofm'}
+            active={hasActiveCofmOnMap}
+            ember={hasActiveCofmOnMap}
             floating
             onPress={() => {
-              if (winWidth < 700 && !mapCofmTransect && activeMapTool !== 'cofm') {
+              if (isCofmPicking) {
+                if (!mapCofmTransect) {
+                  clearCofmFromMap();
+                } else {
+                  sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool: 'cofm', forceOn: false });
+                  setActiveMapTool(null);
+                  triggerHaptic('light', 40);
+                }
+                return;
+              }
+              if (winWidth < 700 && !hasCofmSwath) {
                 activateInteractiveTool('cofm');
               } else {
                 openCofmWargame({ step: 1 });
@@ -1170,7 +1264,23 @@ export default function LiveMapScreen() {
             }}
           />
 
-          {isZoomedIn ? (
+          {hasActiveCofmOnMap ? (
+            <Pressable
+              testID="top-toolbar-hide-cofm-btn"
+              accessibilityRole="button"
+              accessibilityLabel={hasCofmSwath ? 'Hide COFM map overlay' : 'Cancel COFM map picking'}
+              onPress={clearCofmFromMap}
+              style={({ pressed }) => [
+                styles.topCofmClearPill,
+                pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 },
+              ]}>
+              <Text style={styles.topCofmClearPillTxt} numberOfLines={1}>
+                {hasCofmSwath ? '✕ Hide COFM' : '✕ Cancel'}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {isZoomedIn && !(winWidth < 430 && hasActiveCofmOnMap) ? (
             <TacticalPillButton
               label="Fit"
               floating
@@ -1369,9 +1479,10 @@ export default function LiveMapScreen() {
           <View style={styles.statusChipWrap}>
             <TacticalGlassView variant="ember" borderRadius={16} contentStyle={styles.statusChipInner}>
               <Text style={styles.statusChipTxt} numberOfLines={1}>
-                Tap 1: Blue [A] · Tap 2: Red [B]
+                Pick Blue [A] &amp; Red [B] on Map
               </Text>
               <Pressable
+                style={styles.cofmFloatingLinkHit}
                 onPress={() => {
                   triggerHaptic('selection');
                   openCofmWargame({ step: 1 });
@@ -1381,11 +1492,15 @@ export default function LiveMapScreen() {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={() => {
-                  sendEngineCmd({ type: 'ACTIVATE_MAP_TOOL', tool: 'cofm', forceOn: false });
-                  setActiveMapTool(null);
-                }}>
-                <Text style={styles.statusChipClose}>✕</Text>
+                testID="floating-cofm-cancel-pill"
+                accessibilityRole="button"
+                accessibilityLabel="Cancel COFM picking on map"
+                onPress={clearCofmFromMap}
+                style={({ pressed }) => [
+                  styles.cofmFloatingClearPill,
+                  pressed && { opacity: 0.86, transform: [{ scale: 0.97 }] },
+                ]}>
+                <Text style={styles.cofmFloatingClearPillTxt}>Cancel ✕</Text>
               </Pressable>
             </TacticalGlassView>
           </View>
@@ -1431,35 +1546,43 @@ export default function LiveMapScreen() {
                 {mapCofmHalfPin}
               </Text>
               <Pressable
-                onPress={() => {
-                  sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
-                  setMapCofmHalfPin(null);
-                }}>
-                <Text style={styles.statusChipClose}>✕</Text>
+                testID="floating-cofm-halfpin-cancel-pill"
+                accessibilityRole="button"
+                accessibilityLabel="Cancel COFM pin picking on map"
+                onPress={clearCofmFromMap}
+                style={({ pressed }) => [
+                  styles.cofmFloatingClearPill,
+                  pressed && { opacity: 0.86, transform: [{ scale: 0.97 }] },
+                ]}>
+                <Text style={styles.cofmFloatingClearPillTxt}>Cancel ✕</Text>
               </Pressable>
             </TacticalGlassView>
           </View>
         ) : null}
 
-        {mapCofmTransect ? (
-          <View style={[styles.statusChipWrap, winWidth < 520 && { width: '100%' }]}>
+        {mapCofmTransect || (cofmSwathActive && !mapCofmHalfPin && activeMapTool !== 'cofm') ? (
+          <View style={[styles.statusChipWrap, winWidth < 540 && { width: '100%' }]}>
             <TacticalGlassView
               variant="regular"
               borderRadius={16}
               contentStyle={[
                 styles.statusChipInner,
-                winWidth < 520 && { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
+                winWidth < 540 && { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6 },
               ]}>
               <Text style={styles.statusChipTxt} numberOfLines={1}>
-                {`COFM [A→B]: ${mapCofmTransect.distKm}km · ΔZ ${mapCofmTransect.deltaElevM >= 0 ? '+' : ''}${Math.round(mapCofmTransect.deltaElevM)}m · Crag ${mapCofmTransect.cragPct18}%`}
+                {mapCofmTransect
+                  ? `COFM [A→B]: ${mapCofmTransect.distKm}km · ΔZ ${mapCofmTransect.deltaElevM >= 0 ? '+' : ''}${Math.round(mapCofmTransect.deltaElevM)}m · Crag ${mapCofmTransect.cragPct18}%`
+                  : 'COFM [A→B] Swath Active on Map'}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Pressable
+                  style={styles.cofmFloatingLinkHit}
                   onPress={() => {
                     triggerHaptic('selection');
                     sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
                     setMapCofmTransect(null);
                     setMapCofmHalfPin(null);
+                    setCofmSwathActive(false);
                     activateInteractiveTool('cofm');
                   }}>
                   <Text style={[styles.statusChipClose, { color: '#fdba74' }]}>
@@ -1467,20 +1590,29 @@ export default function LiveMapScreen() {
                   </Text>
                 </Pressable>
                 <Pressable
+                  style={styles.cofmFloatingLinkHit}
                   onPress={() => {
                     triggerHaptic('medium');
-                    ingestLiveMapCofmTransect(mapCofmTransect, true);
+                    if (mapCofmTransect) {
+                      ingestLiveMapCofmTransect(mapCofmTransect, true);
+                    } else {
+                      openCofmWargame({ step: 1 });
+                    }
                   }}>
                   <Text style={[styles.statusChipClose, { color: '#7dd3fc' }]}>
-                    Open in COFM Calculator →
+                    {winWidth < 430 ? 'Calculator →' : 'Open Calculator →'}
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => {
-                    sendEngineCmd({ type: 'CLEAR_COFM_SWATH' });
-                    setMapCofmTransect(null);
-                  }}>
-                  <Text style={styles.statusChipClose}>✕</Text>
+                  testID="floating-cofm-hide-pill"
+                  accessibilityRole="button"
+                  accessibilityLabel="Hide COFM overlay from map"
+                  onPress={clearCofmFromMap}
+                  style={({ pressed }) => [
+                    styles.cofmFloatingClearPill,
+                    pressed && { opacity: 0.86, transform: [{ scale: 0.97 }] },
+                  ]}>
+                  <Text style={styles.cofmFloatingClearPillTxt}>Hide ✕</Text>
                 </Pressable>
               </View>
             </TacticalGlassView>
@@ -1944,6 +2076,55 @@ export default function LiveMapScreen() {
               <TacticalPillButton label="Close" onPress={() => setOpenDrawer(null)} />
             </View>
             <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
+              {/* Dedicated COFM [A->B] Swath Overlay Toggle / Clear Row */}
+              <Pressable
+                testID="layers-cofm-swath-row"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  hasActiveCofmOnMap
+                    ? 'COFM A to B Swath Overlay Active, Tap to Hide'
+                    : 'COFM A to B Swath Overlay Hidden, Tap to Pick on Map'
+                }
+                onPress={() => {
+                  if (hasActiveCofmOnMap) {
+                    clearCofmFromMap();
+                  } else {
+                    activateInteractiveTool('cofm');
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.layersCofmRow,
+                  hasActiveCofmOnMap && styles.layersCofmRowActive,
+                  pressed && { opacity: 0.9 },
+                ]}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text style={styles.layersCofmTitle} numberOfLines={1}>
+                    COFM [A→B] Swath Overlay
+                  </Text>
+                  <Text
+                    style={[
+                      styles.layersCofmSub,
+                      hasActiveCofmOnMap && { color: '#fed7aa' },
+                    ]}
+                    numberOfLines={1}>
+                    {hasActiveCofmOnMap
+                      ? mapCofmTransect
+                        ? `Active · Tap to Hide (${mapCofmTransect.distKm} km · Crag ${mapCofmTransect.cragPct18}%)`
+                        : 'Active · Tap to Hide'
+                      : 'Hidden on Map · Tap to Pick [A→B]'}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.cofmFloatingClearPill,
+                    !hasActiveCofmOnMap && styles.layersCofmPickPill,
+                  ]}>
+                  <Text style={styles.cofmFloatingClearPillTxt}>
+                    {hasActiveCofmOnMap ? 'Hide ✕' : 'Pick [A→B]'}
+                  </Text>
+                </View>
+              </Pressable>
+
               <Text style={styles.secLbl}>Apple iOS 26 Liquid Glass Material</Text>
               <View style={styles.wrapRow}>
                 {(
@@ -2379,8 +2560,9 @@ export default function LiveMapScreen() {
                   setBlueFlot('off');
                   setMfrcTlsOn(false);
                   setBlueSentinelsOn(false);
+                  clearCofmFromMap();
                   setActiveMapTool(null);
-                  sendEngineCmd({ type: 'CLEAR_MEASURE_AND_SPOT' });
+                  sendEngineCmd({ type: 'CLEAR_MEASURE_AND_SPOT', clearCofm: true });
                   sendEngineCmd({ type: 'TOGGLE_MFRC_TLS', value: false });
                   sendEngineCmd({ type: 'SET_BLUE_SENTINELS', value: false });
                   sendEngineCmd({ type: 'CLEAR_SANDBOX' });
@@ -3361,8 +3543,10 @@ export default function LiveMapScreen() {
                   id: pj.id,
                   label: pj.label,
                   flex: pj.flex,
+                  hapticKind: 'light',
                   active: Math.abs(telemetry.currentT - pj.min) <= 28,
                   onPress: () => {
+                    triggerHaptic('light');
                     scrubActiveUntilRef.current = Date.now() + 200;
                     scrubLastMinRef.current = pj.min;
                     setTelemetry((prev) => ({
@@ -3506,6 +3690,80 @@ const styles = StyleSheet.create({
     color: '#fed7aa',
     fontSize: 12.2,
     fontWeight: '800',
+  },
+  topCofmClearPill: {
+    minHeight: 36,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 18,
+    backgroundColor: 'rgba(153, 27, 27, 0.88)',
+    borderWidth: 1.2,
+    borderColor: '#fca5a5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#090807',
+    shadowOpacity: 0.34,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
+  },
+  topCofmClearPillTxt: {
+    color: '#ffffff',
+    fontSize: 12.2,
+    fontWeight: '800',
+    ...CRYSTAL_TEXT_SHADOW,
+  },
+  cofmFloatingLinkHit: {
+    minHeight: 30,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cofmFloatingClearPill: {
+    minHeight: 31,
+    paddingHorizontal: 11,
+    paddingVertical: 5.5,
+    borderRadius: 9,
+    backgroundColor: 'rgba(153, 27, 27, 0.82)',
+    borderWidth: 1.2,
+    borderColor: '#fca5a5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cofmFloatingClearPillTxt: {
+    color: '#ffffff',
+    fontSize: 12.2,
+    fontWeight: '800',
+  },
+  layersCofmRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 13,
+    backgroundColor: 'rgba(18, 16, 13, 0.62)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+  },
+  layersCofmRowActive: {
+    backgroundColor: 'rgba(154, 52, 18, 0.38)',
+    borderColor: '#fb923c',
+  },
+  layersCofmTitle: {
+    color: '#ffffff',
+    fontSize: 13.2,
+    fontWeight: '800',
+  },
+  layersCofmSub: {
+    color: '#cbd5e1',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  layersCofmPickPill: {
+    backgroundColor: 'rgba(234, 88, 12, 0.84)',
+    borderColor: '#fdba74',
   },
   mareyCtrlRow: {
     flexDirection: 'row',

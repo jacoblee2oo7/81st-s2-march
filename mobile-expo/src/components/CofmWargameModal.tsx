@@ -1,6 +1,6 @@
 import { Slider } from '@expo/ui/community/slider';
 import { router } from 'expo-router';
-import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -71,7 +71,9 @@ import {
   updateCofmEnv,
   updateCofmState,
   useCofmStore,
+  type CofmAmmoCategory,
   type CofmCatalogLandmark,
+  type CofmClassVLedgerState,
   type CofmCorridorSlotId,
   type CofmEnvironmentConfig,
   type CofmEvaluationResult,
@@ -705,7 +707,60 @@ function CalmActionButton({
 }
 
 // ============================================================================
-// CROSS-PLATFORM STARTING STRENGTH SLIDER (10% - 100%)
+// REACTIVE LIVE-MAP COFM OVERLAY BRIDGE (SYNCS WITH map.tsx & EXPLICIT PROPS)
+// ============================================================================
+
+export interface CofmWargameModalProps {
+  hasActiveMapOverlay?: boolean;
+  onClearMapOverlay?: () => void;
+}
+
+interface CofmMapOverlayBridgeState {
+  active: boolean;
+  clearFn: (() => void) | null;
+}
+
+let _cofmMapOverlayBridge: CofmMapOverlayBridgeState = {
+  active: false,
+  clearFn: null,
+};
+const _cofmMapOverlayListeners = new Set<() => void>();
+
+export function setCofmMapOverlayBridge(
+  active: boolean,
+  clearFn?: (() => void) | null,
+): void {
+  const nextClear = clearFn === undefined ? _cofmMapOverlayBridge.clearFn : clearFn;
+  if (
+    _cofmMapOverlayBridge.active === active &&
+    _cofmMapOverlayBridge.clearFn === nextClear
+  ) {
+    return;
+  }
+  _cofmMapOverlayBridge = { active, clearFn: nextClear };
+  _cofmMapOverlayListeners.forEach((fn) => fn());
+}
+
+export function useCofmMapOverlayBridge(): CofmMapOverlayBridgeState {
+  const [snap, setSnap] = useState<CofmMapOverlayBridgeState>(_cofmMapOverlayBridge);
+  useEffect(() => {
+    setSnap(_cofmMapOverlayBridge);
+    const fn = () => setSnap(_cofmMapOverlayBridge);
+    _cofmMapOverlayListeners.add(fn);
+    return () => {
+      _cofmMapOverlayListeners.delete(fn);
+    };
+  }, []);
+  return snap;
+}
+
+function classifyReadinessThresholdBand(pct: number): 0 | 1 | 2 {
+  return pct >= 75 ? 2 : pct >= 50 ? 1 : 0;
+}
+
+// ============================================================================
+// CROSS-PLATFORM STARTING STRENGTH & CLASS V UBL % SLIDER
+// (Fires 65ms tactile threshold detents when crossing 75% Green<->Amber or 50% Amber<->Red)
 // ============================================================================
 
 function CrossPlatformPercentSlider({
@@ -713,6 +768,8 @@ function CrossPlatformPercentSlider({
   min = 10,
   max = 100,
   accentColor = '#ea580c',
+  enableThresholdDetents = false,
+  ariaLabel = 'Unit Starting Strength Percent',
   onChange,
   testId,
 }: {
@@ -720,9 +777,31 @@ function CrossPlatformPercentSlider({
   min?: number;
   max?: number;
   accentColor?: string;
+  enableThresholdDetents?: boolean;
+  ariaLabel?: string;
   onChange: (next: number) => void;
   testId?: string;
 }) {
+  const prevValRef = useRef<number>(value);
+  useEffect(() => {
+    prevValRef.current = value;
+  }, [value]);
+
+  const handleSliderNext = (rawNext: number) => {
+    const next = Math.max(min, Math.min(max, Math.round(rawNext)));
+    const prev = prevValRef.current;
+    if (next !== prev) {
+      if (
+        enableThresholdDetents &&
+        classifyReadinessThresholdBand(prev) !== classifyReadinessThresholdBand(next)
+      ) {
+        triggerHaptic('selection', 65);
+      }
+      prevValRef.current = next;
+      onChange(next);
+    }
+  };
+
   if (Platform.OS === 'web') {
     const HtmlInput = 'input' as any;
     return (
@@ -733,10 +812,9 @@ function CrossPlatformPercentSlider({
         step={1}
         value={value}
         data-testid={testId}
-        aria-label="Unit Starting Strength Percent"
+        aria-label={ariaLabel}
         onChange={(ev: any) => {
-          const n = Math.max(min, Math.min(max, Math.round(Number(ev?.target?.value ?? value))));
-          onChange(n);
+          handleSliderNext(Number(ev?.target?.value ?? value));
         }}
         style={{
           width: '100%',
@@ -755,7 +833,7 @@ function CrossPlatformPercentSlider({
       minimumTrackTintColor={accentColor}
       maximumTrackTintColor="rgba(255, 255, 255, 0.22)"
       thumbTintColor="#ffffff"
-      onValueChange={(v) => onChange(Math.max(min, Math.min(max, Math.round(v))))}
+      onValueChange={handleSliderNext}
       style={{ width: '100%', height: 24 }}
     />
   );
@@ -1283,12 +1361,17 @@ export function CofmWaterfallSvg({
 // MAIN MODAL COMPONENT
 // ============================================================================
 
-export function CofmWargameModal() {
+export function CofmWargameModal({
+  hasActiveMapOverlay,
+  onClearMapOverlay,
+}: CofmWargameModalProps = {}) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isWideDesktop = width >= 1040;
   const isCompactMobile = width < 700;
   const isTwoColStep2 = width >= 520;
+  const mapOverlayBridge = useCofmMapOverlayBridge();
+  const showHideMapOverlayBtn = Boolean(hasActiveMapOverlay ?? mapOverlayBridge.active);
 
   // Accurate SVG container widths so SVG text renders 1:1 >= 12px on every screen
   const modalPixelW = Math.min(isWideDesktop ? 1380 : 980, width - (isCompactMobile ? 12 : 20));
@@ -1328,6 +1411,50 @@ export function CofmWargameModal() {
   );
 
   const evalRes = useMemo(() => evaluateCofmScenario(state), [state]);
+
+  // Fire authoritative FM 6-0 Verdict Tier flip haptics (skipping initial mount & corridor tab switches)
+  const prevVerdictRef = useRef<{
+    mounted: boolean;
+    corridorIdx: CofmCorridorSlotId;
+    verdict: CofmEvaluationResult['verdict'];
+  }>({
+    mounted: false,
+    corridorIdx: activeCorridorIndex,
+    verdict: evalRes.verdict,
+  });
+  const wasModalOpenRef = useRef<boolean>(modalOpen);
+
+  useEffect(() => {
+    if (!modalOpen) {
+      wasModalOpenRef.current = false;
+      return;
+    }
+    if (
+      !prevVerdictRef.current.mounted ||
+      !wasModalOpenRef.current ||
+      prevVerdictRef.current.corridorIdx !== activeCorridorIndex
+    ) {
+      wasModalOpenRef.current = true;
+      prevVerdictRef.current = {
+        mounted: true,
+        corridorIdx: activeCorridorIndex,
+        verdict: evalRes.verdict,
+      };
+      return;
+    }
+    if (prevVerdictRef.current.verdict !== evalRes.verdict) {
+      prevVerdictRef.current = {
+        mounted: true,
+        corridorIdx: activeCorridorIndex,
+        verdict: evalRes.verdict,
+      };
+      if (evalRes.verdict === 'FAVORABLE') {
+        triggerHaptic('success', 180);
+      } else if (evalRes.verdict === 'UNFAVORABLE') {
+        triggerHaptic('warning', 180);
+      }
+    }
+  }, [modalOpen, activeCorridorIndex, evalRes.verdict]);
   const corridorQuickSummaries = useMemo(
     () =>
       corridorSlots.map((slotState, idx) => {
@@ -1442,6 +1569,18 @@ export function CofmWargameModal() {
     } as any);
     closeCofmWargame();
     router.navigate('/map');
+  };
+
+  const handleClearMapOverlayFromModal = () => {
+    triggerHaptic('light', 40);
+    if (onClearMapOverlay) {
+      onClearMapOverlay();
+    } else if (mapOverlayBridge.clearFn) {
+      mapOverlayBridge.clearFn();
+    } else {
+      dispatchMapCommand({ type: 'CLEAR_COFM_SWATH' });
+    }
+    showQuickToast('Hidden COFM [A→B] overlay on Live Map (forces & sliders preserved).');
   };
 
   const handleSaveAssessment = () => {
@@ -1570,6 +1709,22 @@ export function CofmWargameModal() {
                       style={{ flex: 1 }}
                       onPress={() => handleViewSwathOnLiveMap(false)}
                     />
+                    {showHideMapOverlayBtn ? (
+                      <Pressable
+                        testID="cofm-header-hide-map-btn"
+                        accessibilityRole="button"
+                        accessibilityLabel="Hide COFM overlay from Live Map"
+                        onPress={handleClearMapOverlayFromModal}
+                        style={({ pressed }) => [
+                          styles.hideMapOverlayBtn,
+                          styles.hideMapOverlayBtnCompact,
+                          pressed && { opacity: 0.86, transform: [{ scale: 0.98 }] },
+                        ]}>
+                        <Text style={styles.hideMapOverlayBtnTxt} numberOfLines={1}>
+                          Hide Map ✕
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <CalmActionButton
                       label="Save ★"
                       compact
@@ -1704,6 +1859,21 @@ export function CofmWargameModal() {
                       label="Map A→B"
                       onPress={() => handleViewSwathOnLiveMap(false)}
                     />
+                    {showHideMapOverlayBtn ? (
+                      <Pressable
+                        testID="cofm-header-hide-map-btn"
+                        accessibilityRole="button"
+                        accessibilityLabel="Hide COFM overlay from Live Map"
+                        onPress={handleClearMapOverlayFromModal}
+                        style={({ pressed }) => [
+                          styles.hideMapOverlayBtn,
+                          pressed && { opacity: 0.86, transform: [{ scale: 0.98 }] },
+                        ]}>
+                        <Text style={styles.hideMapOverlayBtnTxt} numberOfLines={1}>
+                          Hide Map ✕
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <CalmActionButton
                       label="Save ★"
                       onPress={handleSaveAssessment}
@@ -1777,7 +1947,7 @@ export function CofmWargameModal() {
                           testID={`cofm-corridor-tab-${c.idx + 1}`}
                           accessibilityRole="button"
                           onPress={() => {
-                            triggerHaptic('selection');
+                            triggerHaptic('selection', 45);
                             setActiveCofmCorridor(c.idx);
                           }}
                           style={[
@@ -1865,6 +2035,8 @@ export function CofmWargameModal() {
                           setLandmarkGroupFilter('ALL');
                           setLandmarkPickerSlot(slot);
                         }}
+                        hasActiveMapOverlay={showHideMapOverlayBtn}
+                        onClearMapOverlay={handleClearMapOverlayFromModal}
                         onPickOnLiveMap={() => handleViewSwathOnLiveMap(true)}
                       />
                     ) : null}
@@ -1924,6 +2096,8 @@ export function CofmWargameModal() {
                         setLandmarkGroupFilter('ALL');
                         setLandmarkPickerSlot(slot);
                       }}
+                      hasActiveMapOverlay={showHideMapOverlayBtn}
+                      onClearMapOverlay={handleClearMapOverlayFromModal}
                       onPickOnLiveMap={() => handleViewSwathOnLiveMap(true)}
                     />
                   ) : activeStep === 2 ? (
@@ -2290,7 +2464,7 @@ export function CofmWargameModal() {
                       const roleMeta = getCofmRoleMeta(tpl.roleCategory);
                       const isInfoOpen = expandedPickerNotesId === tpl.id;
                       const handleAddThisUnit = () => {
-                        triggerHaptic('light');
+                        triggerHaptic('selection', 45);
                         const nextRow = createForceRow(tpl.id, 1, 100);
                         updateCofmState((prev) =>
                           addUnitSide === 'BLUE'
@@ -2398,6 +2572,8 @@ function Step1LidarVectorPane({
   evalRes,
   svgAvailWidth,
   isCompactMobile,
+  hasActiveMapOverlay,
+  onClearMapOverlay,
   onOpenLandmarkPicker,
   onPickOnLiveMap,
 }: {
@@ -2405,6 +2581,8 @@ function Step1LidarVectorPane({
   evalRes: CofmEvaluationResult;
   svgAvailWidth: number;
   isCompactMobile: boolean;
+  hasActiveMapOverlay: boolean;
+  onClearMapOverlay: () => void;
   onOpenLandmarkPicker: (slot: 'A' | 'B') => void;
   onPickOnLiveMap: () => void;
 }) {
@@ -2465,6 +2643,22 @@ function Step1LidarVectorPane({
             compact
             onPress={onPickOnLiveMap}
           />
+          {hasActiveMapOverlay ? (
+            <Pressable
+              testID="cofm-step1-hide-map-btn"
+              accessibilityRole="button"
+              accessibilityLabel="Hide COFM overlay from Live Map"
+              onPress={onClearMapOverlay}
+              style={({ pressed }) => [
+                styles.hideMapOverlayBtn,
+                styles.hideMapOverlayBtnCompact,
+                pressed && { opacity: 0.86, transform: [{ scale: 0.98 }] },
+              ]}>
+              <Text style={styles.hideMapOverlayBtnTxt} numberOfLines={1}>
+                Hide Map ✕
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -2871,7 +3065,7 @@ function Step3ForceComposerPane({
   };
 
   const removeRow = (side: 'BLUE' | 'RED', rowId: string) => {
-    triggerHaptic('light');
+    triggerHaptic('selection', 45);
     updateCofmState((prev) => {
       const key = side === 'BLUE' ? 'blueForces' : 'redForces';
       return {
@@ -2915,7 +3109,10 @@ function Step3ForceComposerPane({
               ember
               compact
               testId="cofm-add-blue-unit-btn"
-              onPress={() => onOpenAddModal('BLUE')}
+              onPress={() => {
+                triggerHaptic('selection', 45);
+                onOpenAddModal('BLUE');
+              }}
             />
           </View>
         </View>
@@ -2968,7 +3165,10 @@ function Step3ForceComposerPane({
               ember
               compact
               testId="cofm-add-red-unit-btn"
-              onPress={() => onOpenAddModal('RED')}
+              onPress={() => {
+                triggerHaptic('selection', 45);
+                onOpenAddModal('RED');
+              }}
             />
           </View>
         </View>
@@ -3127,6 +3327,8 @@ function ForceUnitRowCard({
             min={10}
             max={100}
             accentColor={side === 'BLUE' ? '#38bdf8' : '#ef4444'}
+            enableThresholdDetents
+            ariaLabel={`Unit Starting Strength Percent for ${row.customTitle || tpl.shortName}`}
             testId={`slider-strength-${row.rowId}`}
             onChange={(nextPct) =>
               onPatch((r) => ({ ...r, strengthPct: nextPct, subElementOverrides: undefined }))
@@ -3454,14 +3656,26 @@ function CofmS3OutputPanel({
             <View style={styles.accordionBody}>
               <Text style={styles.subDescTxt}>{evalRes.killBudgetDetail}</Text>
 
-              <View style={{ gap: 7 }}>
+              <View style={{ gap: 8 }}>
                 {evalRes.ammoLedger.map((am) => {
+                  const carryKeyMap: Record<CofmAmmoCategory, keyof CofmClassVLedgerState> = {
+                    ATGM_MISSILE: 'atgmPct',
+                    TANK_MAIN_GUN: 'atgmPct',
+                    LOITERING_MUNITION: 'loiteringPct',
+                    MORTAR_ROUND: 'mortarPct',
+                    ARTILLERY_ROUND: 'artilleryPct',
+                    SMALL_ARMS: 'smallArmsPct',
+                  };
+                  const carryKey = carryKeyMap[am.id] || 'atgmPct';
+                  const curUblPct = state.classVCarryover[carryKey];
                   const barColor =
                     am.status === 'GREEN'
                       ? '#22c55e'
                       : am.status === 'AMBER'
                         ? '#f59e0b'
                         : '#ef4444';
+                  const ublSliderAccent =
+                    curUblPct >= 75 ? '#22c55e' : curUblPct >= 50 ? '#f59e0b' : '#ef4444';
                   return (
                     <View key={am.id} style={styles.ammoRow}>
                       <View style={styles.rowBetween}>
@@ -3473,6 +3687,29 @@ function CofmS3OutputPanel({
                             ? `${am.startAvailable}% → ${am.remainingAfterTurn}% UBL`
                             : `${am.startAvailable} → ${am.remainingAfterTurn} ${am.unitLabel} (${am.remainingUblPct}%)`}
                         </Text>
+                      </View>
+                      <View style={styles.singleLineSliderRow}>
+                        <Text style={styles.sliderInlineLbl}>{`UBL ${curUblPct}%`}</Text>
+                        <View style={{ flex: 1 }}>
+                          <CrossPlatformPercentSlider
+                            value={curUblPct}
+                            min={0}
+                            max={100}
+                            accentColor={ublSliderAccent}
+                            enableThresholdDetents
+                            ariaLabel={`${am.label} Class V UBL Percent`}
+                            testId={`slider-ubl-${am.id}`}
+                            onChange={(nextUbl) =>
+                              updateCofmState((prev) => ({
+                                ...prev,
+                                classVCarryover: {
+                                  ...prev.classVCarryover,
+                                  [carryKey]: nextUbl,
+                                },
+                              }))
+                            }
+                          />
+                        </View>
                       </View>
                       <View style={styles.progressTrack}>
                         <View
@@ -4139,6 +4376,28 @@ const styles = StyleSheet.create({
   },
   calmBtnTxtCompact: {
     fontSize: 11.9,
+  },
+  hideMapOverlayBtn: {
+    minHeight: 31,
+    paddingHorizontal: 10.5,
+    paddingVertical: 6.5,
+    borderRadius: 9,
+    backgroundColor: 'rgba(153, 27, 27, 0.72)',
+    borderWidth: 1.2,
+    borderColor: '#fca5a5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hideMapOverlayBtnCompact: {
+    minHeight: 30,
+    paddingHorizontal: 10,
+    paddingVertical: 5.5,
+    borderRadius: 8,
+  },
+  hideMapOverlayBtnTxt: {
+    color: '#ffffff',
+    fontSize: 12.1,
+    fontWeight: '800',
   },
   fieldLabelTxt: {
     color: '#cbd5e1',

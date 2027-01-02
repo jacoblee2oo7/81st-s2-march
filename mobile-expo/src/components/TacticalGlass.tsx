@@ -84,18 +84,72 @@ export const CRYSTAL_TEXT_SHADOW: TextStyle = HAS_NATIVE_APPLE_LIQUID_GLASS
     }
   : {};
 
-export function triggerHaptic(kind: 'selection' | 'light' | 'medium' | 'success' | 'error' = 'selection') {
+export type TacticalHapticKind =
+  | 'selection'
+  | 'light'
+  | 'medium'
+  | 'heavy'
+  | 'success'
+  | 'warning'
+  | 'error';
+
+const _hapticLastFiredByKind: Record<TacticalHapticKind, number> = {
+  selection: 0,
+  light: 0,
+  medium: 0,
+  heavy: 0,
+  success: 0,
+  warning: 0,
+  error: 0,
+};
+
+export function triggerHaptic(
+  kind: TacticalHapticKind = 'selection',
+  minIntervalMs = 42,
+): void {
+  const safeKind: TacticalHapticKind =
+    kind in _hapticLastFiredByKind ? kind : 'selection';
+  const now = Date.now();
+  const throttleMs = Math.max(0, Number.isFinite(minIntervalMs) ? minIntervalMs : 42);
+  if (now - _hapticLastFiredByKind[safeKind] < throttleMs) {
+    return;
+  }
+  _hapticLastFiredByKind[safeKind] = now;
+
   try {
-    if (Platform.OS === 'ios') {
-      if (kind === 'selection') Haptics.selectionAsync();
-      else if (kind === 'light') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      else if (kind === 'medium') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      else if (kind === 'success') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      else if (kind === 'error') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } else if (Platform.OS === 'android') {
-      if (kind === 'success') Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
-      else if (kind === 'error') Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject);
-      else Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Clock_Tick);
+    if (Platform.OS === 'web') {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(12);
+      }
+      return;
+    }
+
+    if (Platform.OS === 'ios' || Platform.OS === 'android') {
+      let pending: Promise<void> | undefined;
+      switch (safeKind) {
+        case 'selection':
+          pending = Haptics.selectionAsync();
+          break;
+        case 'light':
+          pending = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          break;
+        case 'medium':
+          pending = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          break;
+        case 'heavy':
+          pending = Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+          break;
+        case 'success':
+          pending = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          break;
+        case 'warning':
+          pending = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          break;
+        case 'error':
+          pending = Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          break;
+      }
+      pending?.catch(() => {});
     }
   } catch {
     // Ignore on simulator/web without haptics engine
@@ -313,6 +367,7 @@ export interface SegmentedGlassItem {
   flex?: number;
   active?: boolean;
   accentDot?: boolean;
+  hapticKind?: TacticalHapticKind;
   onPress: () => void;
 }
 
@@ -343,7 +398,7 @@ export function TacticalSegmentedGlassBar({
         <Pressable
           key={item.id}
           onPress={() => {
-            triggerHaptic('selection');
+            triggerHaptic(item.hapticKind ?? 'selection');
             item.onPress();
           }}
           style={({ pressed }) => [
@@ -403,6 +458,8 @@ export function TacticalPillButton({
   active = false,
   ember = false,
   floating = false,
+  hapticKind = 'selection',
+  testID,
   onPress,
   style,
 }: {
@@ -411,14 +468,17 @@ export function TacticalPillButton({
   ember?: boolean;
   /** Set true ONLY when pill floats directly over the map/backdrop (avoids nested Glass-in-Glass). */
   floating?: boolean;
+  hapticKind?: TacticalHapticKind;
+  testID?: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   if (floating) {
     return (
       <Pressable
+        testID={testID}
         onPress={() => {
-          triggerHaptic('selection');
+          triggerHaptic(hapticKind);
           onPress();
         }}
         style={({ pressed }) => [
@@ -440,8 +500,9 @@ export function TacticalPillButton({
 
   return (
     <Pressable
+      testID={testID}
       onPress={() => {
-        triggerHaptic('selection');
+        triggerHaptic(hapticKind);
         onPress();
       }}
       style={({ pressed }) => [
@@ -576,9 +637,9 @@ export function DesertTopoBackdrop({ children }: { children: React.ReactNode }) 
           <Path d="M-20,762 C82,726 182,804 282,754 C348,722 384,762 420,746" fill="none" stroke="rgba(232, 210, 175, 0.16)" strokeWidth={1.1} />
           <Path d="M-20,814 C88,778 188,850 290,804 C354,774 386,812 420,798" fill="none" stroke="rgba(240, 218, 182, 0.28)" strokeWidth={1.8} />
           <Line x1={0} y1={792} x2={400} y2={776} stroke="rgba(56, 189, 248, 0.24)" strokeDasharray="8,6" strokeWidth={1.5} />
-          <SvgText x={44} y={204} fontSize={11} fontWeight="700" fill="rgba(238, 216, 180, 0.34)">940m</SvgText>
-          <SvgText x={316} y={414} fontSize={11} fontWeight="700" fill="rgba(238, 216, 180, 0.34)">1045m</SvgText>
-          <SvgText x={78} y={810} fontSize={11} fontWeight="700" fill="rgba(238, 216, 180, 0.38)">1155m</SvgText>
+          <SvgText x={44} y={204} fontSize={11.8} fontWeight="700" fill="rgba(238, 216, 180, 0.34)">940m</SvgText>
+          <SvgText x={316} y={414} fontSize={11.8} fontWeight="700" fill="rgba(238, 216, 180, 0.34)">1045m</SvgText>
+          <SvgText x={78} y={810} fontSize={11.8} fontWeight="700" fill="rgba(238, 216, 180, 0.38)">1155m</SvgText>
         </Svg>
       </View>
       {children}
@@ -773,9 +834,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(56, 189, 248, 0.68)',
   },
   threatActorPillTxt: {
-    fontSize: 11,
+    fontSize: 11.8,
     fontWeight: '800',
-    letterSpacing: 0.2,
+    letterSpacing: 0.15,
   },
   threatActorPillTxtOlvana: {
     color: '#fde68a',
@@ -791,7 +852,7 @@ const styles = StyleSheet.create({
   },
   glassChipTxt: {
     color: '#ffb070',
-    fontSize: 11.5,
+    fontSize: 11.8,
     fontWeight: '800',
   },
 });

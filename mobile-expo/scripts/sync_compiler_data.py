@@ -4669,10 +4669,15 @@ def main() -> None:
     if (
         b"__cofmUnifiedOverlayV2" in existing_eng_bytes
         and b"__cofmHitBoxes" in existing_eng_bytes
-        and ("__cofmUnifiedOverlayV2" not in headless_html or "__cofmHitBoxes" not in headless_html)
+        and b"__s2Kinetic120HzV3" in existing_eng_bytes
+        and (
+            "__cofmUnifiedOverlayV2" not in headless_html
+            or "__cofmHitBoxes" not in headless_html
+            or "__s2Kinetic120HzV3" not in headless_html
+        )
     ):
         print(
-            f"      Preserved existing {eng_path.relative_to(EXPO_ROOT)} with __cofmUnifiedOverlayV2 & __cofmHitBoxes "
+            f"      Preserved existing {eng_path.relative_to(EXPO_ROOT)} with __cofmUnifiedOverlayV2, __cofmHitBoxes & __s2Kinetic120HzV3 "
             f"({len(existing_eng_bytes) / 1048576:.2f} MiB)"
         )
     else:
