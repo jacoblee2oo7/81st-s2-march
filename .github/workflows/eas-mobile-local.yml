@@ -1,4 +1,4 @@
-name: EAS Mobile Local Build (iOS 28, Android APK v32 & Play AAB v33)
+name: EAS Mobile Local Build (iOS 29, Android APK v34 & Play AAB v35)
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   ios-ipa:
-    name: iOS Build 28 (.ipa)
+    name: iOS Build 29 (.ipa)
     if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'ios' }}
     runs-on: macos-latest
     timeout-minutes: 45
@@ -25,7 +25,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify World-Locked Build 28 source parity
+      - name: Verify World-Locked Build 29 source parity
         run: |
           python3 - <<'PY'
           import hashlib
@@ -34,9 +34,10 @@ jobs:
           raw = eng.read_bytes()
           sha = hashlib.sha256(raw).hexdigest()
           print("Engine size:", len(raw), "SHA-256:", sha)
-          assert len(raw) == 18_518_172, f"Expected 18518172 B engine, got {len(raw)}"
-          assert sha == "a270256cbb95349805047dd6e3f8aaef2db1c790d937ff050a087cd275fede9b", f"Unexpected engine sha256: {sha}"
-          assert b"_worldPillLayoutCache" in raw and b"buildTileSelfContainedTerrain" in raw
+          assert len(raw) == 18_542_451, f"Expected 18542451 B engine, got {len(raw)}"
+          assert sha == "1c7f869eb1aa9b41da64ceb6b426f680ff03e53ea6c370cd6b04ff76a2069b18", f"Unexpected engine sha256: {sha}"
+          assert b"OffscreenCanvas" not in raw, "OffscreenCanvas must not appear in headless_map_engine.html"
+          assert b"_tileReliefPool" in raw and b"_worldPillOffsetMemoryScope" in raw and b"_worldPillLayoutCache" in raw and b"buildTileSelfContainedTerrain" in raw
           app_json = Path("mobile-expo/app.json").read_text()
           assert "baseUrl" not in app_json, "baseUrl must not appear in mobile-expo/app.json"
           map_tsx = Path("mobile-expo/src/app/map.tsx").read_text()
@@ -89,7 +90,7 @@ jobs:
         working-directory: mobile-expo
         run: npm ci
 
-      - name: Pin remote iOS buildNumber to 27 before autoIncrement -> 28
+      - name: Pin remote iOS buildNumber to 28 before autoIncrement -> 29
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -102,7 +103,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("buildNumber")
           print("Current remote iOS buildNumber:", ver)
-          if str(ver) != "27":
+          if str(ver) != "28":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "ios", "--profile", "production"],
@@ -120,17 +121,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"27\r")
+                              os.write(master, b"28\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote iOS buildNumber -> 27 (sent=", sent, ")")
+              print("Reset remote iOS buildNumber -> 28 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local iOS production build (Build 28)
+      - name: Run EAS local iOS production build (Build 29)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -140,38 +141,39 @@ jobs:
             --profile production \
             --local \
             --non-interactive \
-            --output "$RUNNER_TEMP/81st-S2-NTC-28.ipa"
+            --output "$RUNNER_TEMP/81st-S2-NTC-29.ipa"
 
-      - name: Verify iOS Build 28 .ipa Info.plist & World-Locked engine
+      - name: Verify iOS Build 29 .ipa Info.plist & World-Locked engine
         run: |
-          ls -lh "$RUNNER_TEMP/81st-S2-NTC-28.ipa"
+          ls -lh "$RUNNER_TEMP/81st-S2-NTC-29.ipa"
           python3 - <<'PY'
           import hashlib, os, plistlib, zipfile
-          ipa = os.path.join(os.environ["RUNNER_TEMP"], "81st-S2-NTC-28.ipa")
+          ipa = os.path.join(os.environ["RUNNER_TEMP"], "81st-S2-NTC-29.ipa")
           with zipfile.ZipFile(ipa) as zf:
               plist_name = next(n for n in zf.namelist() if n.startswith("Payload/") and n.endswith(".app/Info.plist"))
               info = plistlib.loads(zf.read(plist_name))
               eng_ok = False
               for n in zf.namelist():
                   zi = zf.getinfo(n)
-                  if zi.file_size == 18_518_172:
+                  if zi.file_size == 18_542_451:
                       b = zf.read(n)
-                      if hashlib.sha256(b).hexdigest() == "a270256cbb95349805047dd6e3f8aaef2db1c790d937ff050a087cd275fede9b":
-                          assert b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
+                      if hashlib.sha256(b).hexdigest() == "1c7f869eb1aa9b41da64ceb6b426f680ff03e53ea6c370cd6b04ff76a2069b18":
+                          assert b"OffscreenCanvas" not in b
+                          assert b"_tileReliefPool" in b and b"_worldPillOffsetMemoryScope" in b and b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
                           eng_ok = True
                           break
           print("Bundle ID:", info.get("CFBundleIdentifier"))
           print("ShortVersion:", info.get("CFBundleShortVersionString"))
           print("BuildVersion:", info.get("CFBundleVersion"))
-          assert str(info.get("CFBundleVersion")) == "28", f"Expected CFBundleVersion 28, got {info.get('CFBundleVersion')}"
-          assert eng_ok, "Bundled IPA missing World-Locked headless_map_engine.html a270256cbb953498..."
+          assert str(info.get("CFBundleVersion")) == "29", f"Expected CFBundleVersion 29, got {info.get('CFBundleVersion')}"
+          assert eng_ok, "Bundled IPA missing World-Locked headless_map_engine.html 1c7f869eb1aa9b41..."
           PY
 
-      - name: Upload iOS Build 28 .ipa artifact
+      - name: Upload iOS Build 29 .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ipa-28
-          path: ${{ runner.temp }}/81st-S2-NTC-28.ipa
+          name: ios-ipa-29
+          path: ${{ runner.temp }}/81st-S2-NTC-29.ipa
           if-no-files-found: error
           retention-days: 3
 
@@ -180,7 +182,7 @@ jobs:
         run: rm -rf "$HOME/.expo"
 
   android-builds:
-    name: Android APK v32 & Play AAB v33
+    name: Android APK v34 & Play AAB v35
     if: ${{ github.event.inputs.platform == '' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -198,7 +200,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify World-Locked Build 28 source parity
+      - name: Verify World-Locked Build 29 source parity
         run: |
           python3 - <<'PY'
           import hashlib
@@ -207,9 +209,10 @@ jobs:
           raw = eng.read_bytes()
           sha = hashlib.sha256(raw).hexdigest()
           print("Engine size:", len(raw), "SHA-256:", sha)
-          assert len(raw) == 18_518_172, f"Expected 18518172 B engine, got {len(raw)}"
-          assert sha == "a270256cbb95349805047dd6e3f8aaef2db1c790d937ff050a087cd275fede9b", f"Unexpected engine sha256: {sha}"
-          assert b"_worldPillLayoutCache" in raw and b"buildTileSelfContainedTerrain" in raw
+          assert len(raw) == 18_542_451, f"Expected 18542451 B engine, got {len(raw)}"
+          assert sha == "1c7f869eb1aa9b41da64ceb6b426f680ff03e53ea6c370cd6b04ff76a2069b18", f"Unexpected engine sha256: {sha}"
+          assert b"OffscreenCanvas" not in raw, "OffscreenCanvas must not appear in headless_map_engine.html"
+          assert b"_tileReliefPool" in raw and b"_worldPillOffsetMemoryScope" in raw and b"_worldPillLayoutCache" in raw and b"buildTileSelfContainedTerrain" in raw
           app_json = Path("mobile-expo/app.json").read_text()
           assert "baseUrl" not in app_json, "baseUrl must not appear in mobile-expo/app.json"
           map_tsx = Path("mobile-expo/src/app/map.tsx").read_text()
@@ -254,7 +257,7 @@ jobs:
           npm ci
           EAS_BUILD=true node ./scripts/eas_install_gradle_mirror.js
 
-      - name: Pin remote Android versionCode to 31 before autoIncrement -> 32 (APK)
+      - name: Pin remote Android versionCode to 33 before autoIncrement -> 34 (APK)
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -267,7 +270,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("versionCode")
           print("Current remote Android versionCode:", ver)
-          if str(ver) != "31":
+          if str(ver) != "33":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "android", "--profile", "preview"],
@@ -285,17 +288,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"31\r")
+                              os.write(master, b"33\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote Android versionCode -> 31 (sent=", sent, ")")
+              print("Reset remote Android versionCode -> 33 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local Android preview APK build (v32)
+      - name: Run EAS local Android preview APK build (v34)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -307,7 +310,7 @@ jobs:
             --non-interactive \
             --output "$RUNNER_TEMP/81st-S2-NTC.apk"
 
-      - name: Verify Android v32 .apk integrity, versionCode & World-Locked engine
+      - name: Verify Android v34 .apk integrity, versionCode & World-Locked engine
         run: |
           ls -lh "$RUNNER_TEMP/81st-S2-NTC.apk"
           unzip -tq "$RUNNER_TEMP/81st-S2-NTC.apk"
@@ -315,7 +318,7 @@ jobs:
           if [ -n "$AAPT2" ]; then
             BADGING=$("$AAPT2" dump badging "$RUNNER_TEMP/81st-S2-NTC.apk" | head -n 5)
             echo "$BADGING"
-            echo "$BADGING" | grep -q "versionCode='32'"
+            echo "$BADGING" | grep -q "versionCode='34'"
           fi
           python3 - <<'PY'
           import hashlib, os, zipfile
@@ -324,26 +327,27 @@ jobs:
           with zipfile.ZipFile(apk) as zf:
               for n in zf.namelist():
                   zi = zf.getinfo(n)
-                  if zi.file_size == 18_518_172:
+                  if zi.file_size == 18_542_451:
                       b = zf.read(n)
-                      if hashlib.sha256(b).hexdigest() == "a270256cbb95349805047dd6e3f8aaef2db1c790d937ff050a087cd275fede9b":
-                          assert b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
+                      if hashlib.sha256(b).hexdigest() == "1c7f869eb1aa9b41da64ceb6b426f680ff03e53ea6c370cd6b04ff76a2069b18":
+                          assert b"OffscreenCanvas" not in b
+                          assert b"_tileReliefPool" in b and b"_worldPillOffsetMemoryScope" in b and b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
                           eng_ok = True
                           break
-          assert eng_ok, "Bundled APK missing World-Locked headless_map_engine.html a270256cbb953498..."
+          assert eng_ok, "Bundled APK missing World-Locked headless_map_engine.html 1c7f869eb1aa9b41..."
           PY
           rm -rf /tmp/eas-build-local-nodejs/* || true
           df -h
 
-      - name: Upload Android v32 .apk artifact
+      - name: Upload Android v34 .apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-v32
+          name: android-apk-v34
           path: ${{ runner.temp }}/81st-S2-NTC.apk
           if-no-files-found: error
           retention-days: 3
 
-      - name: Verify remote Android versionCode is 32 before autoIncrement -> 33 (Play AAB)
+      - name: Verify remote Android versionCode is 34 before autoIncrement -> 35 (Play AAB)
         working-directory: mobile-expo
         run: |
           python3 - <<'PY'
@@ -356,7 +360,7 @@ jobs:
           )
           ver = json.loads(cur[cur.find("{"):]).get("versionCode")
           print("Current remote Android versionCode before AAB:", ver)
-          if str(ver) != "32":
+          if str(ver) != "34":
               master, slave = pty.openpty()
               p = subprocess.Popen(
                   ["npx", "-y", "eas-cli@28.5.0", "build:version:set", "--platform", "android", "--profile", "production"],
@@ -374,17 +378,17 @@ jobs:
                           buf += chunk
                           if ("What version would you like" in buf) and not sent:
                               time.sleep(0.2)
-                              os.write(master, b"32\r")
+                              os.write(master, b"34\r")
                               sent = True
                       except OSError:
                           break
                   if p.poll() is not None:
                       break
               os.close(master)
-              print("Reset remote Android versionCode -> 32 (sent=", sent, ")")
+              print("Reset remote Android versionCode -> 34 (sent=", sent, ")")
           PY
 
-      - name: Run EAS local Android production Play Store AAB build (v33)
+      - name: Run EAS local Android production Play Store AAB build (v35)
         working-directory: mobile-expo
         run: |
           EAS_PROJECT_ROOT="$GITHUB_WORKSPACE/mobile-expo" \
@@ -396,7 +400,7 @@ jobs:
             --non-interactive \
             --output "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
 
-      - name: Verify Android v33 .aab integrity, versionCode & World-Locked engine
+      - name: Verify Android v35 .aab integrity, versionCode & World-Locked engine
         run: |
           ls -lh "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
           unzip -tq "$RUNNER_TEMP/81st-S2-NTC-playstore.aab"
@@ -408,24 +412,25 @@ jobs:
               data = zf.read("base/manifest/AndroidManifest.xml")
               for n in zf.namelist():
                   zi = zf.getinfo(n)
-                  if zi.file_size == 18_518_172:
+                  if zi.file_size == 18_542_451:
                       b = zf.read(n)
-                      if hashlib.sha256(b).hexdigest() == "a270256cbb95349805047dd6e3f8aaef2db1c790d937ff050a087cd275fede9b":
-                          assert b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
+                      if hashlib.sha256(b).hexdigest() == "1c7f869eb1aa9b41da64ceb6b426f680ff03e53ea6c370cd6b04ff76a2069b18":
+                          assert b"OffscreenCanvas" not in b
+                          assert b"_tileReliefPool" in b and b"_worldPillOffsetMemoryScope" in b and b"_worldPillLayoutCache" in b and b"buildTileSelfContainedTerrain" in b
                           eng_ok = True
                           break
           m = re.search(b"\x12\x0bversionCode\x1a([\x01-\x10])([0-9]+)", data)
           assert m, "Could not locate versionCode in AAB proto AndroidManifest.xml"
           vc = int(m.group(2)[:m.group(1)[0]].decode("ascii"))
           print("Verified AAB versionCode:", vc)
-          assert vc == 33, f"Expected AAB versionCode 33, got {vc}"
-          assert eng_ok, "Bundled AAB missing World-Locked headless_map_engine.html a270256cbb953498..."
+          assert vc == 35, f"Expected AAB versionCode 35, got {vc}"
+          assert eng_ok, "Bundled AAB missing World-Locked headless_map_engine.html 1c7f869eb1aa9b41..."
           PY
 
-      - name: Upload Android v33 Play Store .aab artifact
+      - name: Upload Android v35 Play Store .aab artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-aab-v33
+          name: android-aab-v35
           path: ${{ runner.temp }}/81st-S2-NTC-playstore.aab
           if-no-files-found: error
           retention-days: 3
